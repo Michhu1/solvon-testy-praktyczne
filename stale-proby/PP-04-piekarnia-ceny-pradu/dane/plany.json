@@ -1,0 +1,50 @@
+[
+  {
+    "dzien": "{{data:dzis-5}}",
+    "start": "02:00",
+    "koniec": "05:00",
+    "srednia_cena": 412.37,
+    "koszt": 44.54,
+    "oszczednosc": 4.12
+  },
+  {
+    "dzien": "{{data:dzis-4}}",
+    "start": "02:15",
+    "koniec": "05:15",
+    "srednia_cena": 398.02,
+    "koszt": 42.99,
+    "oszczednosc": 3.87
+  },
+  {
+    "dzien": "{{data:dzis-3}}",
+    "start": "09:00",
+    "koniec": "12:00",
+    "srednia_cena": 301.55,
+    "koszt": 32.57,
+    "oszczednosc": 5.4
+  },
+  {
+    "dzien": "{{data:dzis-2}}",
+    "start": "02:00",
+    "koniec": "05:00",
+    "srednia_cena": 455.8,
+    "koszt": 49.23,
+    "oszczednosc": 2.95
+  },
+  {
+    "dzien": "{{data:dzis-1}}",
+    "start": "08:45",
+    "koniec": "11:45",
+    "srednia_cena": 288.14,
+    "koszt": 31.12,
+    "oszczednosc": 6.1
+  },
+  {
+    "dzien": "{{data:dzis-6}}",
+    "start": "02:30",
+    "koniec": "05:30",
+    "srednia_cena": 420.66,
+    "koszt": 45.43,
+    "oszczednosc": 4.48
+  }
+]

@@ -1,0 +1,53 @@
+{
+  "name": "Firma A — błędy automatów",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "45a7ea2e-890a-4d80-a28c-3782173cdb08",
+      "name": "Błąd w automacie",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{mailpit}}/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'automaty@firma-a.test', Name: 'Automaty' }, To: [{ Email: 'it@firma-a.test' }], Subject: 'Błąd automatu: ' + $json.workflow.name, Text: 'Automat „' + $json.workflow.name + '” zatrzymał się na kroku „' + ($json.execution.lastNodeExecuted ?? '?') + '”.\\nBłąd: ' + ($json.execution.error?.message ?? '?') + '\\nWykonanie: ' + ($json.execution.url ?? '-') }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "37d7cac0-a629-4268-a5af-df01806cc7f9",
+      "name": "Mail do IT",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Błąd w automacie": {
+      "main": [
+        [
+          {
+            "node": "Mail do IT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

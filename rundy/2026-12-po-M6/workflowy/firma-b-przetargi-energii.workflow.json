@@ -1,0 +1,714 @@
+{
+  "name": "Firma B — przetargi na prąd i kto wygrywa (TED)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Przetargi na energię (TED)\nCodziennie: nowe przetargi publiczne na dostawę prądu w Polsce (CPV 09310000) → tylko nowe → tabela; równolegle **wyniki przetargów**: kto wygrał i za ile → ranking sprzedawców. Jeden mail dla działu przetargów.\n\nDane prawdziwe (TED, UE). Atrapa: adres maila.",
+        "height": 240,
+        "width": 480,
+        "color": 7
+      },
+      "id": "3ca258e7-608d-45e9-a7fb-6da6b0f7e442",
+      "name": "Opis",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 6 * * *"
+            }
+          ]
+        }
+      },
+      "id": "6799f1f7-e591-44f1-a791-a49d39428f73",
+      "name": "Codziennie 6:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "282c8589-0151-4e59-a875-b96e7a441f9f",
+      "name": "Uruchom teraz",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7808e08f-e18b-45f8-a354-873beffe2198",
+              "name": "od",
+              "value": "={{ $now.minus({ days: 14 }).toFormat('yyyyLLdd') }}",
+              "type": "string"
+            },
+            {
+              "id": "caf46ea3-ca1c-4232-a52d-332681de5f5c",
+              "name": "mailDo",
+              "value": "przetargi@firma-b.test",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7942cc4c-5c79-4e21-a9e4-e1827ebb0c62",
+      "name": "Parametry",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.ted.europa.eu/v3/notices/search",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'classification-cpv IN (09310000) AND buyer-country=POL AND publication-date>=' + $('Parametry').first().json.od + ' AND notice-type IN (cn-standard cn-social)', fields: ['publication-number', 'notice-title', 'buyer-name', 'buyer-city', 'deadline-receipt-tender-date-lot', 'total-value', 'estimated-value-lot', 'winner-name', 'tender-value'], limit: 100, page: 1 }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "4548038e-894f-4f8e-a209-6e06559a3acd",
+      "name": "TED — nowe przetargi",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.ted.europa.eu/v3/notices/search",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'classification-cpv IN (09310000) AND buyer-country=POL AND publication-date>=' + $('Parametry').first().json.od + ' AND notice-type IN (can-standard)', fields: ['publication-number', 'notice-title', 'buyer-name', 'buyer-city', 'deadline-receipt-tender-date-lot', 'total-value', 'estimated-value-lot', 'winner-name', 'tender-value'], limit: 100, page: 1 }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "17f1ca8f-afcb-4eb9-a213-774b2f83f5e5",
+      "name": "TED — wyniki przetargów",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const teraz = new Date();\nconst pl = (o) => [].concat(o?.pol ?? o?.mul ?? Object.values(o ?? {})[0] ?? []);\nconst wynik = [];\nfor (const n of $input.first().json.notices ?? []) {\n  const terminy = (n['deadline-receipt-tender-date-lot'] ?? []).map((d) => d.slice(0, 10)).sort();\n  const termin = terminy[0];\n  if (!termin) continue;\n  const dni = Math.ceil((new Date(termin) - teraz) / 864e5);\n  if (dni < 2) continue; // po terminie albo za późno\n  const tytul = String(n['notice-title']?.pol ?? '').split(' – ').slice(2).join(' – ');\n  const wartosc = Number(n['total-value'] ?? n['estimated-value-lot']?.[0] ?? 0) || null;\n  wynik.push({ json: {\n    nr: n['publication-number'], zamawiajacy: pl(n['buyer-name']).join('; '), miasto: pl(n['buyer-city']).join(', '),\n    tytul, termin, dni, wartosc, pilne: dni <= 7, link: 'https://ted.europa.eu/pl/notice/-/detail/' + n['publication-number'],\n  } });\n}\nreturn wynik;\n"
+      },
+      "id": "ffbcb458-c42d-4f80-a4de-cf971bc5b45a",
+      "name": "Uporządkuj ogłoszenia",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:przetargi_energia}}",
+          "mode": "id"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "nr",
+              "condition": "eq",
+              "keyValue": "={{ $json.nr }}"
+            }
+          ]
+        }
+      },
+      "id": "fd18128d-b474-454e-a4b0-abda86bc48d8",
+      "name": "Tylko nowe",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:przetargi_energia}}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "nr": "={{ $json.nr }}",
+            "zamawiajacy": "={{ $json.zamawiajacy }}",
+            "miasto": "={{ $json.miasto }}",
+            "tytul": "={{ $json.tytul }}",
+            "termin": "={{ $json.termin }}",
+            "wartosc": "={{ $json.wartosc }}",
+            "link": "={{ $json.link }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "nr",
+              "displayName": "nr",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "zamawiajacy",
+              "displayName": "zamawiajacy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "miasto",
+              "displayName": "miasto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "tytul",
+              "displayName": "tytul",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "termin",
+              "displayName": "termin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "wartosc",
+              "displayName": "wartosc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "link",
+              "displayName": "link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "f8c504c2-28e3-47ce-a29f-20ebae121a06",
+      "name": "Zapisz przetarg",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "ogloszenia",
+        "options": {}
+      },
+      "id": "8ebbb561-3bb8-468b-a3b7-dab66c39f291",
+      "name": "Zestaw nowych",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const pl = (o) => [].concat(o?.pol ?? o?.mul ?? Object.values(o ?? {})[0] ?? []);\nconst wynik = [];\nfor (const n of $input.first().json.notices ?? []) {\n  const zwyciezcy = pl(n['winner-name']);\n  if (zwyciezcy.length === 0) continue; // unieważniony albo bez nazwy\n  const wartosc = (n['tender-value'] ?? []).map(Number).reduce((a, b) => a + b, 0) || Number(n['total-value'] ?? 0) || 0;\n  wynik.push({ json: { nr: n['publication-number'], zwyciezca: zwyciezcy[0], zamawiajacy: pl(n['buyer-name']).join('; '), wartosc } });\n}\nreturn wynik;\n"
+      },
+      "id": "e2cd7e50-2b79-4eb2-a60f-5183593144f6",
+      "name": "Kto wygrał",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:wyniki_rynku}}",
+          "mode": "id"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "nr",
+              "condition": "eq",
+              "keyValue": "={{ $json.nr }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "nr": "={{ $json.nr }}",
+            "zwyciezca": "={{ $json.zwyciezca }}",
+            "zamawiajacy": "={{ $json.zamawiajacy }}",
+            "wartosc": "={{ $json.wartosc }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "nr",
+              "displayName": "nr",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "zwyciezca",
+              "displayName": "zwyciezca",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "zamawiajacy",
+              "displayName": "zamawiajacy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "wartosc",
+              "displayName": "wartosc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "882a10b5-18c6-4ac6-a9b1-88effb7545a0",
+      "name": "Zapisz wynik rynku",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "field": "nr",
+              "aggregation": "count"
+            },
+            {
+              "field": "wartosc",
+              "aggregation": "sum"
+            }
+          ]
+        },
+        "fieldsToSplitBy": "zwyciezca",
+        "options": {}
+      },
+      "id": "b533173e-8648-4d41-adba-9a908f63cb79",
+      "name": "Ranking sprzedawców",
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "sum_wartosc",
+              "order": "descending"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "66b1d5df-ea4c-4a51-a928-6b6265938cdd",
+      "name": "Od największych",
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "ranking",
+        "options": {}
+      },
+      "id": "a733ba82-9432-41ad-a7e9-c6379d3d3bdd",
+      "name": "Ranking",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        300
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "02e42d0a-e9da-49f1-a627-8ac7422d11da",
+      "name": "Oba zestawienia",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1760,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const zl = (x) => (x == null ? '—' : Math.round(x).toLocaleString('pl-PL') + ' zł');\nconst nowe = $json.ogloszenia ?? [];\nconst ranking = $json.ranking ?? [];\nconst linie = nowe.map((o) => (o.termin && (new Date(o.termin) - new Date()) / 864e5 <= 7 ? '[PILNE] ' : '') + o.tytul + '\\n   ' + o.zamawiajacy + ' (' + o.miasto + '), termin ' + o.termin + ', wartość ' + zl(o.wartosc) + '\\n   ' + o.link);\nconst top = ranking.slice(0, 10).map((r, i) => (i + 1) + '. ' + r.zwyciezca + ' — wygranych: ' + r.count_nr + ', razem ' + zl(r.sum_wartosc));\nreturn [{ json: {\n  temat: 'Przetargi na prąd: ' + nowe.length + ' nowych, ranking ' + ranking.length + ' sprzedawców',\n  tekst: 'Nowe przetargi na dostawę energii (TED, Polska):\\n\\n' + (linie.join('\\n\\n') || 'brak nowych') + '\\n\\nKto wygrywał przetargi w ostatnich 14 dniach (wg wartości):\\n' + (top.join('\\n') || 'brak danych') + '\\n\\nŹródło: TED (Dziennik Urzędowy UE). Automat — eksperyment E-M6.',\n} }];\n"
+      },
+      "id": "523151c0-57c2-40ca-ac16-bf97034ce0f6",
+      "name": "Treść maila",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{mailpit}}/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'radar@firma-b.test', Name: 'Radar przetargów' }, To: [{ Email: $('Parametry').first().json.mailDo }], Subject: $json.temat, Text: $json.tekst }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "613adf84-f52a-4b7d-af2c-93eefe280714",
+      "name": "Mail do działu przetargów",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{mailpit}}/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'radar@firma-b.test', Name: 'Radar przetargów' }, To: [{ Email: $('Parametry').first().json.mailDo }], Subject: 'Radar przetargów: TED nie odpowiada', Text: 'TED nie odpowiedział po 3 próbach (' + ($json.error?.message ?? 'brak szczegółów') + '). Następny przebieg sprawdzi 14 dni wstecz.' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "1e022eaf-62df-4998-a3eb-3b7a3dba2916",
+      "name": "Mail: TED nie odpowiada",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        520
+      ]
+    }
+  ],
+  "connections": {
+    "Codziennie 6:30": {
+      "main": [
+        [
+          {
+            "node": "Parametry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uruchom teraz": {
+      "main": [
+        [
+          {
+            "node": "Parametry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parametry": {
+      "main": [
+        [
+          {
+            "node": "TED — nowe przetargi",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "TED — wyniki przetargów",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TED — nowe przetargi": {
+      "main": [
+        [
+          {
+            "node": "Uporządkuj ogłoszenia",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mail: TED nie odpowiada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TED — wyniki przetargów": {
+      "main": [
+        [
+          {
+            "node": "Kto wygrał",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mail: TED nie odpowiada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uporządkuj ogłoszenia": {
+      "main": [
+        [
+          {
+            "node": "Tylko nowe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tylko nowe": {
+      "main": [
+        [
+          {
+            "node": "Zapisz przetarg",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Zestaw nowych",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kto wygrał": {
+      "main": [
+        [
+          {
+            "node": "Zapisz wynik rynku",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz wynik rynku": {
+      "main": [
+        [
+          {
+            "node": "Ranking sprzedawców",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ranking sprzedawców": {
+      "main": [
+        [
+          {
+            "node": "Od największych",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Od największych": {
+      "main": [
+        [
+          {
+            "node": "Ranking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zestaw nowych": {
+      "main": [
+        [
+          {
+            "node": "Oba zestawienia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ranking": {
+      "main": [
+        [
+          {
+            "node": "Oba zestawienia",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Oba zestawienia": {
+      "main": [
+        [
+          {
+            "node": "Treść maila",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Treść maila": {
+      "main": [
+        [
+          {
+            "node": "Mail do działu przetargów",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

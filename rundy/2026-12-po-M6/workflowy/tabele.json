@@ -1,0 +1,261 @@
+{
+  "_opis": "Tabele danych do workflowów rundy po M6. Wiersze to ATRAPY. Profile spółek Firmy A są zmyślone. Lista podwykonawców: numery SIREN z publicznego rejestru Sirene (osoby prawne) albo celowo fałszywe; nie twierdzimy, że którakolwiek z tych firm lub instytucji jest czyimś podwykonawcą, a statusy pokazują tylko, jak działa sprawdzanie (np. urząd miasta ma inną branżę niż elektryka, dawny urząd regionu jest zamknięty w rejestrze od połączenia regionów w 2016).",
+  "spolki": {
+    "columns": [
+      {
+        "name": "spolka",
+        "type": "string"
+      },
+      {
+        "name": "departamenty",
+        "type": "string"
+      },
+      {
+        "name": "opisy",
+        "type": "string"
+      },
+      {
+        "name": "mail",
+        "type": "string"
+      }
+    ],
+    "rows": [
+      {
+        "spolka": "Spółka A1 — Île-de-France",
+        "departamenty": "75,77,78,91,92,93,94,95",
+        "opisy": "Electricité (travaux);Eclairage public;Sécurité incendie;Signalisation",
+        "mail": "idf@firma-a.test"
+      },
+      {
+        "spolka": "Spółka A2 — Południe",
+        "departamenty": "13,30,34,66,11,83,84,6",
+        "opisy": "Electricité (travaux);Eclairage public;Sécurité incendie",
+        "mail": "poludnie@firma-a.test"
+      },
+      {
+        "spolka": "Spółka A3 — Rodan (sygnalizacja)",
+        "departamenty": "69,1,38,42,26,73,74",
+        "opisy": "Signalisation;Eclairage public",
+        "mail": "rodan@firma-a.test"
+      },
+      {
+        "spolka": "Spółka A4 — Bretania",
+        "departamenty": "35,22,29,56,44,53",
+        "opisy": "Electricité (travaux);Eclairage public;Sécurité incendie",
+        "mail": "bretania@firma-a.test"
+      },
+      {
+        "spolka": "Spółka A5 — Północ",
+        "departamenty": "59,62,80,2,60",
+        "opisy": "Electricité (travaux);Eclairage public;Signalisation",
+        "mail": "polnoc@firma-a.test"
+      }
+    ]
+  },
+  "przetargi": {
+    "columns": [
+      {
+        "name": "idweb",
+        "type": "string"
+      },
+      {
+        "name": "spolka",
+        "type": "string"
+      },
+      {
+        "name": "objet",
+        "type": "string"
+      },
+      {
+        "name": "acheteur",
+        "type": "string"
+      },
+      {
+        "name": "departement",
+        "type": "string"
+      },
+      {
+        "name": "termin",
+        "type": "string"
+      },
+      {
+        "name": "pilne",
+        "type": "boolean"
+      },
+      {
+        "name": "url",
+        "type": "string"
+      }
+    ],
+    "rows": []
+  },
+  "podwykonawcy": {
+    "columns": [
+      {
+        "name": "siren",
+        "type": "string"
+      },
+      {
+        "name": "nazwa",
+        "type": "string"
+      },
+      {
+        "name": "wymagaRge",
+        "type": "boolean"
+      },
+      {
+        "name": "status",
+        "type": "string"
+      },
+      {
+        "name": "powod",
+        "type": "string"
+      },
+      {
+        "name": "sprawdzono",
+        "type": "string"
+      },
+      {
+        "name": "zablokowany",
+        "type": "boolean"
+      }
+    ],
+    "rows": [
+      {
+        "siren": "056800659",
+        "nazwa": "Podwykonawca 1 — instalacje elektryczne",
+        "wymagaRge": true,
+        "status": "OK",
+        "zablokowany": false
+      },
+      {
+        "siren": "440055861",
+        "nazwa": "Podwykonawca 2 — instalacje elektryczne",
+        "wymagaRge": true,
+        "status": "OK",
+        "zablokowany": false
+      },
+      {
+        "siren": "844606723",
+        "nazwa": "Podwykonawca 3 — instalacje elektryczne",
+        "wymagaRge": false,
+        "status": "OK",
+        "zablokowany": false
+      },
+      {
+        "siren": "702000522",
+        "nazwa": "Podwykonawca 4 — systemy bezpieczeństwa",
+        "wymagaRge": false,
+        "status": "OK",
+        "zablokowany": false
+      },
+      {
+        "siren": "217500016",
+        "nazwa": "Przykład: urząd miasta (inna branża)",
+        "wymagaRge": false,
+        "status": "OK",
+        "zablokowany": false
+      },
+      {
+        "siren": "236300018",
+        "nazwa": "Przykład: dawny urząd regionu (zamknięty)",
+        "wymagaRge": false,
+        "status": "OK",
+        "zablokowany": false
+      },
+      {
+        "siren": "123456789",
+        "nazwa": "Atrapa: numer z literówką",
+        "wymagaRge": false,
+        "status": "OK",
+        "zablokowany": false
+      },
+      {
+        "siren": "111111118",
+        "nazwa": "Atrapa: numer, którego nie ma w rejestrze",
+        "wymagaRge": false,
+        "status": "OK",
+        "zablokowany": false
+      }
+    ]
+  },
+  "przetargi_energia": {
+    "columns": [
+      {
+        "name": "nr",
+        "type": "string"
+      },
+      {
+        "name": "zamawiajacy",
+        "type": "string"
+      },
+      {
+        "name": "miasto",
+        "type": "string"
+      },
+      {
+        "name": "tytul",
+        "type": "string"
+      },
+      {
+        "name": "termin",
+        "type": "string"
+      },
+      {
+        "name": "wartosc",
+        "type": "number"
+      },
+      {
+        "name": "link",
+        "type": "string"
+      }
+    ],
+    "rows": []
+  },
+  "wyniki_rynku": {
+    "columns": [
+      {
+        "name": "nr",
+        "type": "string"
+      },
+      {
+        "name": "zwyciezca",
+        "type": "string"
+      },
+      {
+        "name": "zamawiajacy",
+        "type": "string"
+      },
+      {
+        "name": "wartosc",
+        "type": "number"
+      }
+    ],
+    "rows": []
+  },
+  "problemy_rozliczen": {
+    "columns": [
+      {
+        "name": "dzien",
+        "type": "string"
+      },
+      {
+        "name": "ppe",
+        "type": "string"
+      },
+      {
+        "name": "rodzaj",
+        "type": "string"
+      },
+      {
+        "name": "opis",
+        "type": "string"
+      },
+      {
+        "name": "kwota",
+        "type": "number"
+      }
+    ],
+    "rows": []
+  }
+}

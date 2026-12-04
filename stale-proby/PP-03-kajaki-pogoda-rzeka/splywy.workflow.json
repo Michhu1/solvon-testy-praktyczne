@@ -1,0 +1,661 @@
+{
+  "name": "PP-03 Spływy kajakowe — pogoda i rzeka",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 18 * * *"
+            }
+          ]
+        }
+      },
+      "id": "d559e276-4b6c-4bb7-8cf5-8ec5f50c10ea",
+      "name": "Codziennie 18:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "splywy-jutro",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "72ea8ec9-2bd1-4184-8def-0f9b9334ac47",
+      "name": "Uruchom teraz",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [0, 200],
+      "webhookId": "2760d6e5-296d-4467-8532-0d8dc75b553e"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6ac725af-bb88-4777-8f85-dc55a3159177",
+              "name": "dzien",
+              "value": "={{ $json.body?.dzien ?? $now.plus({ days: 1 }).toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "d17c302a-afb6-4012-8c98-f85fa7eeb6cf",
+              "name": "wlasciciel",
+              "value": "biuro@splywy-zimowe.test",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "38836cad-00f0-40cd-8a0a-c01ae414fcb2",
+      "name": "Parametry",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 100]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:splywy}}",
+          "mode": "id"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "dzien",
+              "condition": "eq",
+              "keyValue": "={{ $json.dzien }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "f2f4d5d8-86ad-4e12-80a4-c21575155791",
+      "name": "Spływy na jutro",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [440, 100]
+    },
+    {
+      "parameters": {
+        "url": "{{zrodlo:imgw}}/api/data/warningsmeteo",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "6a2307a8-1fbc-45d8-8e39-3be8438ee2bf",
+      "name": "Ostrzeżenia meteo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 100],
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "url": "{{zrodlo:imgw}}/api/data/warningshydro",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "56c182e3-55bc-4c62-840b-d1342ff22b2d",
+      "name": "Ostrzeżenia hydro",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [880, 100],
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "url": "{{zrodlo:imgw}}/api/data/hydro",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "a7ab2ce4-c020-4d20-8263-172c5f27dd3c",
+      "name": "Stany wód",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1100, 100],
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Jeden element na spływ: trasa + ostrzeżenia IMGW dla jej powiatu i rzeki + pomiar z jej wodowskazu.\nconst bezBledu = (name) => {\n  const items = $(name).all().map((i) => i.json);\n  return items.some((j) => j.error !== undefined) ? null : items.filter((j) => Object.keys(j).length > 0);\n};\nconst meteo = bezBledu('Ostrzeżenia meteo');\nconst hydro = bezBledu('Ostrzeżenia hydro');\nconst stany = bezBledu('Stany wód');\nconst dzien = $('Parametry').first().json.dzien;\nreturn $('Spływy na jutro').all().map((item) => {\n  const s = item.json;\n  if (meteo === null || hydro === null || stany === null) {\n    return { json: { ...s, daneKompletne: false } };\n  }\n  const pomiar = stany.find((x) => x.id_stacji === s.stacja_id) ?? null;\n  return { json: {\n    dzien,\n    trasa: s.trasa,\n    rzeka: s.rzeka,\n    grupa_email: s.grupa_email,\n    uczestnicy: s.uczestnicy,\n    zaliczka: s.zaliczka,\n    min_stan: s.min_stan,\n    daneKompletne: true,\n    pomiar: pomiar && {\n      stacja: pomiar.stacja,\n      stan: pomiar.stan_wody === null ? null : Number(pomiar.stan_wody),\n      ostrzegawczy: pomiar.stan_ostrzegawczy === null ? null : Number(pomiar.stan_ostrzegawczy),\n      alarmowy: pomiar.stan_alarmowy === null ? null : Number(pomiar.stan_alarmowy),\n      data: pomiar.stan_wody_data_pomiaru,\n    },\n    meteo: meteo\n      .filter((w) => (w.teryt ?? []).includes(s.teryt) && w.obowiazuje_od <= dzien + ' 23:59:59' && w.obowiazuje_do >= dzien + ' 00:00:00')\n      .map((w) => ({ zdarzenie: w.nazwa_zdarzenia, stopien: Number(w.stopien) })),\n    hydro: hydro\n      .filter((w) => (w.obszary ?? []).some((o) => String(o.opis).includes(s.rzeka)) && w.data_od <= dzien + ' 23:59:59' && w.data_do >= dzien + ' 00:00:00')\n      .map((w) => ({ zdarzenie: w.zdarzenie, stopien: Number(w['stopień']) })),\n  } };\n});"
+      },
+      "id": "1d7833e4-1396-414a-8171-7fcc4bca075f",
+      "name": "Zbierz dane",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1320, 100]
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "# Reguły wypożyczalni (bez importów — Python w Code nie pozwala importować modułów).\n# ODWOŁANY > KRÓTSZA TRASA > BEZ ZMIAN; każdy powód zapisany dla klienta.\nWAGA = {\"BEZ ZMIAN\": 0, \"KRÓTSZA TRASA\": 1, \"ODWOŁANY\": 2, \"DO DECYZJI\": 3}\nwyniki = []\nfor item in _items:\n    s = item[\"json\"]\n    stan = [\"BEZ ZMIAN\"]\n    powody = []\n\n    def podnies(nowa, powod):\n        if WAGA[nowa] > WAGA[stan[0]]:\n            stan[0] = nowa\n        powody.append(powod)\n\n    if not s.get(\"daneKompletne\"):\n        stan[0] = \"DO DECYZJI\"\n        powody.append(\"IMGW nie odpowiada — zdecyduj ręcznie\")\n    else:\n        for w in s[\"meteo\"]:\n            if w[\"zdarzenie\"] == \"Silny mróz\":\n                podnies(\"ODWOŁANY\", \"silny mróz (stopień \" + str(w[\"stopien\"]) + \") — ryzyko wychłodzenia po wywrotce\")\n            elif w[\"stopien\"] >= 2:\n                podnies(\"ODWOŁANY\", w[\"zdarzenie\"].lower() + \" (stopień \" + str(w[\"stopien\"]) + \")\")\n            elif w[\"zdarzenie\"] in (\"Burze\", \"Silny wiatr\"):\n                podnies(\"KRÓTSZA TRASA\", w[\"zdarzenie\"].lower() + \" (stopień 1) — krótszy odcinek z miejscami zejścia\")\n        for w in s[\"hydro\"]:\n            if \"Susza\" in w[\"zdarzenie\"]:\n                podnies(\"KRÓTSZA TRASA\", \"susza hydrologiczna — niski stan, krótszy odcinek bez przenosek\")\n            elif w[\"stopien\"] >= 2:\n                podnies(\"ODWOŁANY\", w[\"zdarzenie\"].lower() + \" (stopień \" + str(w[\"stopien\"]) + \")\")\n        p = s.get(\"pomiar\")\n        if p is None or p[\"stan\"] is None:\n            podnies(\"KRÓTSZA TRASA\", \"brak pomiaru z wodowskazu — tylko odcinek znany z ostatnich dni\")\n        else:\n            if p[\"alarmowy\"] is not None and p[\"stan\"] >= p[\"alarmowy\"]:\n                podnies(\"ODWOŁANY\", \"stan alarmowy na wodowskazie \" + p[\"stacja\"])\n            elif p[\"ostrzegawczy\"] is not None and p[\"stan\"] >= p[\"ostrzegawczy\"]:\n                podnies(\"KRÓTSZA TRASA\", \"stan ostrzegawczy na wodowskazie \" + p[\"stacja\"])\n            if p[\"stan\"] < s[\"min_stan\"]:\n                podnies(\"KRÓTSZA TRASA\", \"za płytko: \" + str(p[\"stan\"]) + \" cm przy minimum \" + str(s[\"min_stan\"]) + \" cm (\" + p[\"stacja\"] + \")\")\n    decyzja = stan[0]\n    zwrot = s.get(\"uczestnicy\", 0) * s.get(\"zaliczka\", 0) if decyzja == \"ODWOŁANY\" else 0\n    wyniki.append({\"json\": {\n        \"dzien\": s.get(\"dzien\"),\n        \"trasa\": s[\"trasa\"],\n        \"grupa_email\": s[\"grupa_email\"],\n        \"decyzja\": decyzja,\n        \"powody\": \"; \".join(powody) if powody else \"warunki w normie\",\n        \"zwrot\": zwrot,\n    }})\nreturn wyniki"
+      },
+      "id": "c447243a-3c3b-48c4-8d1c-e0c88ab8bd9f",
+      "name": "Reguły bezpieczeństwa",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1540, 100]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:decyzje}}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "dzien": "={{ $('Parametry').first().json.dzien }}",
+            "trasa": "={{ $json.trasa }}",
+            "decyzja": "={{ $json.decyzja }}",
+            "powody": "={{ $json.powody }}",
+            "zwrot": "={{ $json.zwrot }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "dzien",
+              "displayName": "dzien",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "trasa",
+              "displayName": "trasa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "decyzja",
+              "displayName": "decyzja",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "powody",
+              "displayName": "powody",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "zwrot",
+              "displayName": "zwrot",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "d31d6974-f138-4a50-8170-d6320af29ece",
+      "name": "Zapisz decyzję",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [1760, 100]
+    },
+    {
+      "parameters": {
+        "jsCode": "const decyzje = $('Reguły bezpieczeństwa').all().map((i) => i.json);\nconst ile = {};\nfor (const d of decyzje) ile[d.decyzja] = (ile[d.decyzja] ?? 0) + 1;\nreturn [{ json: { dzien: $('Parametry').first().json.dzien, splywow: decyzje.length, decyzje: ile, trasy: decyzje.map((d) => d.trasa + ': ' + d.decyzja) } }];"
+      },
+      "id": "f2f677bd-7943-4498-87e5-788b3a2474ca",
+      "name": "Podsumowanie",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1980, 260]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "27c98bf2-8e9b-47e7-82d3-be7cb85d54d2",
+      "name": "Odpowiedź",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [2200, 260]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "33f688e8-a930-4ea2-8f2e-01cfe5d83070",
+                    "leftValue": "={{ $('Reguły bezpieczeństwa').item.json.decyzja }}",
+                    "rightValue": "ODWOŁANY",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ODWOŁANY"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b606ef2c-c3ce-4293-8656-61017cefc885",
+                    "leftValue": "={{ $('Reguły bezpieczeństwa').item.json.decyzja }}",
+                    "rightValue": "KRÓTSZA TRASA",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "KRÓTSZA TRASA"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4a8cc51b-0c3b-4848-83b6-6846f1e94ded",
+                    "leftValue": "={{ $('Reguły bezpieczeństwa').item.json.decyzja }}",
+                    "rightValue": "BEZ ZMIAN",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "BEZ ZMIAN"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "do decyzji"
+        }
+      },
+      "id": "0adb4414-e69b-4604-865d-0ae6a17450c0",
+      "name": "Co z grupą?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [1980, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{mailpit}}/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'biuro@splywy-zimowe.test', Name: 'Spływy zimowe' }, To: [{ Email: $('Reguły bezpieczeństwa').item.json.grupa_email }], Subject: 'Spływ odwołany: ' + $('Reguły bezpieczeństwa').item.json.trasa, Text: 'Jutrzejszy spływ (' + $('Reguły bezpieczeństwa').item.json.trasa + ') jest odwołany: ' + $('Reguły bezpieczeństwa').item.json.powody + '. Zaliczka (' + $('Reguły bezpieczeństwa').item.json.zwrot + ' zł za grupę) wróci na konto w ciągu 3 dni roboczych.' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "3daba4b5-9623-42ac-8f8c-288cc42729e9",
+      "name": "Mail: spływ odwołany",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2200, -160]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:zwroty}}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "dzien": "={{ $('Parametry').first().json.dzien }}",
+            "trasa": "={{ $('Reguły bezpieczeństwa').item.json.trasa }}",
+            "kwota": "={{ $('Reguły bezpieczeństwa').item.json.zwrot }}",
+            "status": "do zwrotu"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "dzien",
+              "displayName": "dzien",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "trasa",
+              "displayName": "trasa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kwota",
+              "displayName": "kwota",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "bcca84a7-3b82-460e-812b-366f29c9cb96",
+      "name": "Zwrot zaliczki",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [2420, -160]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{mailpit}}/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'biuro@splywy-zimowe.test', Name: 'Spływy zimowe' }, To: [{ Email: $('Reguły bezpieczeństwa').item.json.grupa_email }], Subject: 'Zmiana trasy jutro: ' + $('Reguły bezpieczeństwa').item.json.trasa, Text: 'Płyniemy krótszym odcinkiem (' + $('Reguły bezpieczeństwa').item.json.trasa + '): ' + $('Reguły bezpieczeństwa').item.json.powody + '. Zbiórka bez zmian.' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "927bcb43-63b7-4046-8c83-07f4285a1a62",
+      "name": "Mail: krótsza trasa",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2200, -20]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{mailpit}}/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'biuro@splywy-zimowe.test', Name: 'Spływy zimowe' }, To: [{ Email: $('Reguły bezpieczeństwa').item.json.grupa_email }], Subject: 'Do zobaczenia jutro: ' + $('Reguły bezpieczeństwa').item.json.trasa, Text: 'Warunki w normie (' + $('Reguły bezpieczeństwa').item.json.trasa + '). Ubierzcie się na cebulkę, suche ubranie w worku.' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "224ff460-cb95-4a96-8979-4b6a81db296b",
+      "name": "Mail: do zobaczenia",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2200, 120]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{mailpit}}/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'automat@splywy-zimowe.test', Name: 'Automat spływów' }, To: [{ Email: $('Parametry').first().json.wlasciciel }], Subject: 'Brak danych IMGW — zdecyduj ręcznie: ' + $('Reguły bezpieczeństwa').item.json.trasa, Text: 'Nie udało się pobrać ostrzeżeń lub stanów wód. Sprawdź IMGW i zdecyduj o spływie ' + $('Reguły bezpieczeństwa').item.json.trasa + '.' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "817a6009-e694-419d-83b9-8628f1ca7d02",
+      "name": "Mail do biura: zdecyduj",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2200, 400]
+    }
+  ],
+  "connections": {
+    "Codziennie 18:00": {
+      "main": [
+        [
+          {
+            "node": "Parametry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uruchom teraz": {
+      "main": [
+        [
+          {
+            "node": "Parametry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parametry": {
+      "main": [
+        [
+          {
+            "node": "Spływy na jutro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Spływy na jutro": {
+      "main": [
+        [
+          {
+            "node": "Ostrzeżenia meteo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ostrzeżenia meteo": {
+      "main": [
+        [
+          {
+            "node": "Ostrzeżenia hydro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ostrzeżenia hydro": {
+      "main": [
+        [
+          {
+            "node": "Stany wód",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stany wód": {
+      "main": [
+        [
+          {
+            "node": "Zbierz dane",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zbierz dane": {
+      "main": [
+        [
+          {
+            "node": "Reguły bezpieczeństwa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reguły bezpieczeństwa": {
+      "main": [
+        [
+          {
+            "node": "Zapisz decyzję",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz decyzję": {
+      "main": [
+        [
+          {
+            "node": "Podsumowanie",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Co z grupą?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Podsumowanie": {
+      "main": [
+        [
+          {
+            "node": "Odpowiedź",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Co z grupą?": {
+      "main": [
+        [
+          {
+            "node": "Mail: spływ odwołany",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mail: krótsza trasa",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mail: do zobaczenia",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mail do biura: zdecyduj",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail: spływ odwołany": {
+      "main": [
+        [
+          {
+            "node": "Zwrot zaliczki",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

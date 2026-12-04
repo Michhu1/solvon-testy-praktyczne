@@ -1,0 +1,385 @@
+{
+  "name": "Firma B — kontrola rozliczeń 15-min (wolumen)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Kontrola rozliczeń 15‑min\nNa każdy dzień: 96 cen RCE z PSE × odczyty liczników wszystkich punktów poboru → koszt na cenach rynku vs cena z umowy, liczniki, które stoją, skoki odczytów, klienci, którym opłaci się produkt dynamiczny. Zapis tylko problemów + mail + odpowiedź.\n\nAtrapa: odczyty liczników (generowane, profile biuro/sklep/chłodnia/ładowarki/prosument). Ceny: prawdziwe (PSE).",
+        "height": 260,
+        "width": 500,
+        "color": 7
+      },
+      "id": "e337b5ee-6217-46b0-a40f-02177d9a22b5",
+      "name": "Opis",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "firma-b-rozliczenia",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "8261baa0-80e0-4f93-a4e0-b7f1fd1e78c7",
+      "name": "Sprawdź dzień (webhook)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "becdb610-6c47-461d-afe0-c258ce0683ec"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 15 * * *"
+            }
+          ]
+        }
+      },
+      "id": "f5ba42bd-1917-41da-a3de-1842745a27e1",
+      "name": "Codziennie 15:00 (za wczoraj)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "40112c0b-9c71-4670-a052-10f2454b066e",
+              "name": "dzien",
+              "value": "={{ $json.body?.dzien ?? $now.minus({ days: 1 }).toFormat('yyyy-LL-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "3c753596-a261-41ed-a172-264ff9f3ee6e",
+              "name": "ppe",
+              "value": "={{ Number($json.body?.ppe ?? 1000) }}",
+              "type": "number"
+            },
+            {
+              "id": "c5be1c41-abd2-4708-a2a7-3665484c81a8",
+              "name": "cenaUmowna",
+              "value": "650",
+              "type": "number"
+            },
+            {
+              "id": "4a7b6e1f-35e5-4d41-a065-b968e7f693f4",
+              "name": "progOszczednosci",
+              "value": "40",
+              "type": "number"
+            },
+            {
+              "id": "a6f9cbe4-22e9-4e41-a63c-cf110ff5390e",
+              "name": "mailDo",
+              "value": "rozliczenia@firma-b.test",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f3151896-d9cf-4183-a0e1-73b816d16471",
+      "name": "Parametry",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.raporty.pse.pl/api/rce-pln?$filter=business_date eq '{{ $json.dzien }}'",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "fd0405a1-59d0-4955-a3d4-3d561523443b",
+      "name": "PSE — ceny RCE (96 × 15 min)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Atrapa danych z liczników (AMI): deterministyczna dla dnia i numeru punktu.\nconst p = $('Parametry').first().json;\nconst ziarnoDnia = Number(String(p.dzien).replace(/-/g, ''));\nconst los = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };\nconst profile = ['biuro', 'sklep', 'chlodnia', 'ladowarki', 'prosument'];\nconst wynik = [];\nfor (let i = 0; i < p.ppe; i++) {\n  const r = los(i * 7919 + ziarnoDnia);\n  const profil = profile[i % profile.length];\n  const skala = 0.5 + r() * 20;\n  const odczyty = [];\n  for (let q = 0; q < 96; q++) {\n    const h = q / 4;\n    const f = profil === 'biuro' ? (h >= 8 && h < 18 ? 1 : 0.15)\n      : profil === 'sklep' ? (h >= 6 && h < 22 ? 0.9 : 0.2)\n      : profil === 'chlodnia' ? 0.7 + 0.1 * Math.sin(q / 6)\n      : profil === 'ladowarki' ? (h >= 17 && h < 23 ? 1 : h >= 7 && h < 9 ? 0.6 : 0.05)\n      : (h >= 10 && h < 15 ? -0.4 : 0.5);\n    odczyty.push(Math.round(skala * f * (0.85 + 0.3 * r()) * 100) / 100);\n  }\n  if (i % 211 === 5) for (let q = 20; q < 60; q++) odczyty[q] = 0; // licznik stoi 10 h\n  if (i % 337 === 7) odczyty[50] = Math.round(odczyty[50] * 25 * 100) / 100; // skok odczytu\n  wynik.push({ json: { ppe: 'PL-ATRAPA-' + String(i + 1).padStart(6, '0'), profil, odczyty } });\n}\nreturn wynik;\n"
+      },
+      "id": "45fabdb7-82c5-44f7-a76a-101e6df49e83",
+      "name": "Odczyty liczników (atrapa)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $('Parametry').first().json;\nconst ceny = ($('PSE — ceny RCE (96 × 15 min)').first().json.value ?? []).map((v) => v.rce_pln);\nif (ceny.length !== 96) throw new Error('PSE zwróciło ' + ceny.length + ' cen zamiast 96 dla dnia ' + p.dzien + ' — ceny jeszcze nieopublikowane?');\nconst start = Date.now();\nlet energia = 0, kosztRce = 0, kosztUmowa = 0, przyUjemnej = 0;\nconst problemy = [];\nconst punkty = $input.all();\nfor (const { json: x } of punkty) {\n  let e = 0, k = 0, zera = 0, maxZer = 0, max = 0;\n  for (let q = 0; q < 96; q++) {\n    const kwh = x.odczyty[q];\n    e += kwh; k += (kwh * ceny[q]) / 1000;\n    if (ceny[q] < 0 && kwh > 0) przyUjemnej += kwh;\n    if (kwh === 0) { zera++; if (zera > maxZer) maxZer = zera; } else zera = 0;\n    if (kwh > max) max = kwh;\n  }\n  const umowa = (e * p.cenaUmowna) / 1000;\n  energia += e; kosztRce += k; kosztUmowa += umowa;\n  const srednia = e / 96;\n  if (maxZer >= 32) problemy.push({ ppe: x.ppe, rodzaj: 'LICZNIK_STOI', opis: 'brak poboru przez ' + maxZer / 4 + ' h z rzędu — sprawdź licznik albo dane od OSD', kwota: 0 });\n  if (x.profil !== 'prosument' && srednia > 0 && max > 12 * srednia) problemy.push({ ppe: x.ppe, rodzaj: 'SKOK_ODCZYTU', opis: 'odczyt ' + max + ' kWh przy średniej ' + srednia.toFixed(2) + ' kWh — możliwy błąd odczytu', kwota: 0 });\n  if (x.profil !== 'prosument' && umowa - k > p.progOszczednosci) problemy.push({ ppe: x.ppe, rodzaj: 'KANDYDAT_NA_CENY_DYNAMICZNE', opis: 'na cenach RCE tego dnia zapłaciłby o ' + (umowa - k).toFixed(2) + ' zł mniej', kwota: Math.round((umowa - k) * 100) / 100 });\n}\nconst ile = (r) => problemy.filter((x) => x.rodzaj === r).length;\nreturn [{ json: {\n  dzien: p.dzien, punktow: punkty.length, odczytow: punkty.length * 96,\n  energiaMWh: +(energia / 1000).toFixed(3), kosztRCE: +kosztRce.toFixed(2), kosztUmowa: +kosztUmowa.toFixed(2),\n  energiaPrzyUjemnejCenieKWh: +przyUjemnej.toFixed(2), cenaMin: Math.min(...ceny), cenaMax: Math.max(...ceny),\n  licznikiStoja: ile('LICZNIK_STOI'), skokiOdczytu: ile('SKOK_ODCZYTU'), kandydaciDynamiczne: ile('KANDYDAT_NA_CENY_DYNAMICZNE'),\n  liczenieMs: Date.now() - start, problemy,\n} }];\n"
+      },
+      "id": "5c2fad51-7295-4f0a-a6cf-c82aec80b01e",
+      "name": "Policz koszty i anomalie",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "problemy",
+        "include": "noOtherFields",
+        "options": {}
+      },
+      "id": "7686a171-89e6-4f52-a24e-0f357f35107a",
+      "name": "Rozbij problemy",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:problemy_rozliczen}}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "dzien": "={{ $('Parametry').first().json.dzien }}",
+            "ppe": "={{ $json.ppe }}",
+            "rodzaj": "={{ $json.rodzaj }}",
+            "opis": "={{ $json.opis }}",
+            "kwota": "={{ $json.kwota }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "dzien",
+              "displayName": "dzien",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ppe",
+              "displayName": "ppe",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rodzaj",
+              "displayName": "rodzaj",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "opis",
+              "displayName": "opis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kwota",
+              "displayName": "kwota",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "b07f7517-3027-41d0-acd0-9b5d07484b2c",
+      "name": "Zapisz problemy",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{mailpit}}/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'rozliczenia@firma-b.test', Name: 'Kontrola rozliczeń' }, To: [{ Email: $('Parametry').first().json.mailDo }], Subject: 'Kontrola rozliczeń ' + $json.dzien + ': ' + $json.punktow + ' punktów, problemów ' + $json.problemy.length, Text: 'Dzień ' + $json.dzien + ' (ceny RCE od ' + $json.cenaMin + ' do ' + $json.cenaMax + ' zł/MWh)\\n\\nPunktów poboru: ' + $json.punktow + ' (' + $json.odczytow + ' odczytów 15-min)\\nEnergia: ' + $json.energiaMWh + ' MWh\\nKoszt na cenach RCE: ' + $json.kosztRCE + ' zł; według umów: ' + $json.kosztUmowa + ' zł\\nPobór przy ujemnej cenie: ' + $json.energiaPrzyUjemnejCenieKWh + ' kWh\\n\\nLiczniki, które stoją: ' + $json.licznikiStoja + '\\nSkoki odczytu: ' + $json.skokiOdczytu + '\\nKlienci do oferty na ceny dynamiczne: ' + $json.kandydaciDynamiczne + '\\n\\nSzczegóły w tabeli „problemy_rozliczen”.' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "a27414ca-4f52-4e52-a8f0-5e48cc292627",
+      "name": "Mail do działu rozliczeń",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ dzien: $('Policz koszty i anomalie').first().json.dzien, punktow: $('Policz koszty i anomalie').first().json.punktow, odczytow: $('Policz koszty i anomalie').first().json.odczytow, problemow: $('Policz koszty i anomalie').first().json.problemy.length, liczenieMs: $('Policz koszty i anomalie').first().json.liczenieMs }) }}",
+        "options": {}
+      },
+      "id": "14fa587a-8fcc-4215-a3e3-1627a30fefd1",
+      "name": "Odpowiedź",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1320,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Sprawdź dzień (webhook)": {
+      "main": [
+        [
+          {
+            "node": "Parametry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Codziennie 15:00 (za wczoraj)": {
+      "main": [
+        [
+          {
+            "node": "Parametry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parametry": {
+      "main": [
+        [
+          {
+            "node": "PSE — ceny RCE (96 × 15 min)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PSE — ceny RCE (96 × 15 min)": {
+      "main": [
+        [
+          {
+            "node": "Odczyty liczników (atrapa)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczyty liczników (atrapa)": {
+      "main": [
+        [
+          {
+            "node": "Policz koszty i anomalie",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Policz koszty i anomalie": {
+      "main": [
+        [
+          {
+            "node": "Rozbij problemy",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Mail do działu rozliczeń",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rozbij problemy": {
+      "main": [
+        [
+          {
+            "node": "Zapisz problemy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail do działu rozliczeń": {
+      "main": [
+        [
+          {
+            "node": "Odpowiedź",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -1,0 +1,510 @@
+{
+  "name": "Firma A — radar przetargów BOAMP (rodzina spółek)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Radar przetargów BOAMP\nCodziennie rano: nowe ogłoszenia z BOAMP (otwarte dane, Francja) z branży elektrycznej → dopasowanie do **profili spółek** (region + rodzaj robót, tabela) → tylko nowe → zapis → jeden mail na spółkę.\n\nAtrapa: profile spółek i adresy mailowe. Dane przetargów: prawdziwe.",
+        "height": 240,
+        "width": 460,
+        "color": 7
+      },
+      "id": "c05fd927-1591-4c3b-abbc-74dadc25610c",
+      "name": "Opis",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "375a275c-2a04-489f-a7ef-3b58a86abe09",
+      "name": "Codziennie 7:00 (pn–pt)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "20716312-b493-4a3d-a831-b188628068bd",
+      "name": "Uruchom teraz",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ba21248c-1228-4260-a6d0-baea12bf18af",
+              "name": "dni",
+              "value": "14",
+              "type": "number"
+            },
+            {
+              "id": "73ff89b6-68d9-46d4-a7a2-fa2906f9dfb4",
+              "name": "od",
+              "value": "={{ $now.minus({ days: 14 }).toFormat('yyyy-LL-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "8a0b90f1-3bf0-4f5f-a9a5-1aad86e14ab4",
+              "name": "mailAdmin",
+              "value": "it@firma-a.test",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "13381a56-2387-4688-a882-243585b894ef",
+      "name": "Parametry",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:spolki}}",
+          "mode": "id"
+        },
+        "returnAll": true
+      },
+      "id": "05cf601b-64e6-48e4-ac52-ed0b1d905449",
+      "name": "Profile spółek",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "where",
+              "value": "=dateparution>=\"{{ $('Parametry').first().json.od }}\" and nature=\"APPEL_OFFRE\" and descripteur_libelle in (\"Electricité (travaux)\",\"Eclairage public\",\"Signalisation\",\"Sécurité incendie\")"
+            },
+            {
+              "name": "select",
+              "value": "idweb,objet,nomacheteur,code_departement,datelimitereponse,descripteur_libelle,url_avis"
+            },
+            {
+              "name": "order_by",
+              "value": "dateparution desc"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "offset",
+                    "value": "={{ $pageCount * 100 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.body.results.length < 100 }}",
+              "limitPagesFetched": true,
+              "maxRequests": 10,
+              "requestInterval": 300
+            }
+          }
+        }
+      },
+      "id": "50dfb9dd-6b21-4823-add2-3bf5a1134042",
+      "name": "BOAMP — nowe ogłoszenia",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        100
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Jedno ogłoszenie może pasować do kilku spółek (sąsiednie regiony) — każda dostaje swoją kopię.\nconst profile = $('Profile spółek').all().map((i) => i.json);\nconst teraz = new Date();\nconst wynik = [];\n// Każda strona odpowiedzi (po 100 ogłoszeń) to osobny element.\nfor (const a of $input.all().flatMap((s) => s.json.results ?? [])) {\n  const regiony = a.code_departement ?? [];\n  const opisy = a.descripteur_libelle ?? [];\n  const termin = a.datelimitereponse ?? '';\n  const dni = termin ? Math.ceil((new Date(termin) - teraz) / 864e5) : null;\n  if (dni !== null && dni < 3) continue; // za mało czasu na ofertę\n  for (const p of profile) {\n    const pRegiony = String(p.departamenty).split(',').map((s) => s.trim());\n    const pOpisy = String(p.opisy).split(';').map((s) => s.trim());\n    if (!regiony.some((r) => pRegiony.includes(r)) || !opisy.some((o) => pOpisy.includes(o))) continue;\n    const pilne = dni !== null && dni <= 10;\n    wynik.push({ json: {\n      idweb: a.idweb, spolka: p.spolka, mail: p.mail, objet: a.objet, acheteur: a.nomacheteur,\n      departement: regiony.join(','), termin: termin.slice(0, 10), dni, pilne, pilneN: pilne ? 1 : 0, url: a.url_avis,\n      linia: (pilne ? '[PILNE] ' : '') + a.objet + ' — ' + a.nomacheteur + ' (dep. ' + regiony.join(',') + '), ' + (termin ? 'termin ' + termin.slice(0, 10) + ' (' + dni + ' dni)' : 'termin w ogłoszeniu') + '\\n   ' + a.url_avis,\n    } });\n  }\n}\nreturn wynik;\n"
+      },
+      "id": "69536bca-a765-4ff8-ae17-656563daa8ed",
+      "name": "Dopasuj do spółek",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:przetargi}}",
+          "mode": "id"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "idweb",
+              "condition": "eq",
+              "keyValue": "={{ $json.idweb }}"
+            },
+            {
+              "keyName": "spolka",
+              "condition": "eq",
+              "keyValue": "={{ $json.spolka }}"
+            }
+          ]
+        }
+      },
+      "id": "a779059c-1f53-47ff-ae3c-951e91e69d4e",
+      "name": "Tylko nowe",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:przetargi}}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "idweb": "={{ $json.idweb }}",
+            "spolka": "={{ $json.spolka }}",
+            "objet": "={{ $json.objet }}",
+            "acheteur": "={{ $json.acheteur }}",
+            "departement": "={{ $json.departement }}",
+            "termin": "={{ $json.termin }}",
+            "pilne": "={{ $json.pilne }}",
+            "url": "={{ $json.url }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "idweb",
+              "displayName": "idweb",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "spolka",
+              "displayName": "spolka",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "objet",
+              "displayName": "objet",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "acheteur",
+              "displayName": "acheteur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "departement",
+              "displayName": "departement",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "termin",
+              "displayName": "termin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pilne",
+              "displayName": "pilne",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "d7a45264-99e6-454e-a3a1-ec79d0ca5405",
+      "name": "Zapisz przetarg",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "field": "idweb",
+              "aggregation": "count"
+            },
+            {
+              "field": "pilneN",
+              "aggregation": "sum"
+            },
+            {
+              "field": "linia",
+              "aggregation": "concatenate",
+              "separateBy": "other",
+              "customSeparator": "\n"
+            }
+          ]
+        },
+        "fieldsToSplitBy": "spolka, mail",
+        "options": {}
+      },
+      "id": "654fffdc-55e6-4a3b-ac86-ba47ee48fabb",
+      "name": "Zestaw na spółkę",
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{mailpit}}/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'radar@firma-a.test', Name: 'Radar przetargów' }, To: [{ Email: $json.mail }], Subject: 'Nowe przetargi BOAMP: ' + $json.count_idweb + ' (pilne: ' + $json.sum_pilneN + ') — ' + $json.spolka, Text: 'Dzień dobry,\\n\\nnowe ogłoszenia z BOAMP pasujące do profilu spółki ' + $json.spolka + ':\\n\\n' + $json.concatenated_linia + '\\n\\nŹródło: BOAMP (otwarte dane DILA). Automat — eksperyment E-M6.' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "d5f6bb44-c165-4c31-a29c-dce8d71e35d9",
+      "name": "Mail do handlowców spółki",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{mailpit}}/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'radar@firma-a.test', Name: 'Radar przetargów' }, To: [{ Email: $('Parametry').first().json.mailAdmin }], Subject: 'Radar przetargów: BOAMP nie odpowiada', Text: 'Po 3 próbach BOAMP nadal nie odpowiada (' + ($json.error?.message ?? 'brak szczegółów') + '). Jutrzejszy przebieg sprawdzi znowu ' + $('Parametry').first().json.dni + ' dni wstecz, więc nic nie przepadnie.' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "c64e5e9c-3b2b-4d90-a252-96d943c11fba",
+      "name": "Mail: BOAMP nie odpowiada",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Codziennie 7:00 (pn–pt)": {
+      "main": [
+        [
+          {
+            "node": "Parametry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uruchom teraz": {
+      "main": [
+        [
+          {
+            "node": "Parametry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parametry": {
+      "main": [
+        [
+          {
+            "node": "Profile spółek",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Profile spółek": {
+      "main": [
+        [
+          {
+            "node": "BOAMP — nowe ogłoszenia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BOAMP — nowe ogłoszenia": {
+      "main": [
+        [
+          {
+            "node": "Dopasuj do spółek",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mail: BOAMP nie odpowiada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dopasuj do spółek": {
+      "main": [
+        [
+          {
+            "node": "Tylko nowe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tylko nowe": {
+      "main": [
+        [
+          {
+            "node": "Zapisz przetarg",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Zestaw na spółkę",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zestaw na spółkę": {
+      "main": [
+        [
+          {
+            "node": "Mail do handlowców spółki",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "{{workflowId:firma-a-bledy}}"
+  },
+  "pinData": {}
+}

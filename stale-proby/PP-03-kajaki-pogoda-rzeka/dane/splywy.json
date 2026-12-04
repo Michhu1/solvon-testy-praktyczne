@@ -1,0 +1,57 @@
+[
+  {
+    "dzien": "{{data:jutro}}",
+    "trasa": "Przełom Dunajca: Sromowce Niżne – Szczawnica",
+    "rzeka": "Dunajec",
+    "stacja_id": "149200160",
+    "teryt": "1211",
+    "min_stan": 100,
+    "grupa_email": "grupa-dunajec@splywy-zimowe.test",
+    "uczestnicy": 12,
+    "zaliczka": 80
+  },
+  {
+    "dzien": "{{data:jutro}}",
+    "trasa": "Wda: Błędno – Krąplewice",
+    "rzeka": "Wda",
+    "stacja_id": "153180060",
+    "teryt": "0414",
+    "min_stan": 90,
+    "grupa_email": "grupa-wda@splywy-zimowe.test",
+    "uczestnicy": 8,
+    "zaliczka": 60
+  },
+  {
+    "dzien": "{{data:jutro}}",
+    "trasa": "Brda: Rytel – Tuchola",
+    "rzeka": "Brda",
+    "stacja_id": "153170120",
+    "teryt": "0416",
+    "min_stan": 60,
+    "grupa_email": "grupa-brda@splywy-zimowe.test",
+    "uczestnicy": 10,
+    "zaliczka": 60
+  },
+  {
+    "dzien": "{{data:jutro}}",
+    "trasa": "Drwęca: Brodnica – Golub-Dobrzyń",
+    "rzeka": "Drwęca",
+    "stacja_id": "153190050",
+    "teryt": "0402",
+    "min_stan": 140,
+    "grupa_email": "grupa-drweca@splywy-zimowe.test",
+    "uczestnicy": 6,
+    "zaliczka": 60
+  },
+  {
+    "dzien": "{{data:dzis+2}}",
+    "trasa": "Krutynia: Sorkwity – Babięta (pojutrze, nie dziś)",
+    "rzeka": "Krutynia",
+    "stacja_id": "000000000",
+    "teryt": "2802",
+    "min_stan": 50,
+    "grupa_email": "grupa-krutynia@splywy-zimowe.test",
+    "uczestnicy": 14,
+    "zaliczka": 60
+  }
+]

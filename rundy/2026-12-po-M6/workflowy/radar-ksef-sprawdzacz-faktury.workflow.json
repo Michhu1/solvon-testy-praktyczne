@@ -1,0 +1,234 @@
+{
+  "name": "Radar — sprawdzacz e-faktury KSeF FA(3) przed wysłaniem",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Sprawdzacz faktury przed KSeF\nWklejasz XML faktury FA(3) → automat sprawdza to, na czym ludzie najczęściej się potykają: NIP-y, daty, stawki, sumy netto/VAT/brutto, rachunek, czy kontrahenci są czynnymi podatnikami VAT (biała lista MF). Odpowiedź po polsku: co jest źle i **jak to naprawić**.\n\nBez AI, bez kluczy. Faktury testowe: atrapy.",
+        "height": 240,
+        "width": 480,
+        "color": 7
+      },
+      "id": "9d39bdb6-8077-49e8-a7c8-0ec532dfe14d",
+      "name": "Opis",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sprawdz-fakture",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1f7284d8-bac6-46ec-a625-31fd147b59a7",
+      "name": "Faktura do sprawdzenia",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "bb53542d-34ac-4e97-a600-3a3301ff5f3f"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Solvon nie ma jeszcze węzła XML — czytamy potrzebne pola wyrażeniami regularnymi.\nconst xml = String($json.body?.xml ?? '');\nif (!xml.includes('<Faktura')) return [{ json: { bladWejscia: 'To nie jest faktura FA(3): brak elementu <Faktura>.' } }];\nconst wzor = (n, g) => new RegExp('<(?:\\\\w+:)?' + n + '(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</(?:\\\\w+:)?' + n + '>', g);\nconst tag = (src, n) => { const m = String(src ?? '').match(wzor(n, '')); return m ? m[1].trim() : null; };\nconst wszystkie = (src, n) => [...String(src ?? '').matchAll(wzor(n, 'g'))].map((m) => m[1]);\nconst liczba = (v) => (v == null ? null : Number(v));\nconst p1 = tag(xml, 'Podmiot1');\nconst p2 = tag(xml, 'Podmiot2');\nconst fa = tag(xml, 'Fa');\nreturn [{ json: {\n  sprzedawca: { nip: tag(p1, 'NIP'), nazwa: tag(p1, 'Nazwa') },\n  nabywca: { nip: tag(p2, 'NIP'), nazwa: tag(p2, 'Nazwa') },\n  waluta: tag(fa, 'KodWaluty'), data: tag(fa, 'P_1'), numer: tag(fa, 'P_2'),\n  netto23: liczba(tag(fa, 'P_13_1')), vat23: liczba(tag(fa, 'P_14_1')),\n  netto8: liczba(tag(fa, 'P_13_2')), vat8: liczba(tag(fa, 'P_14_2')),\n  netto5: liczba(tag(fa, 'P_13_3')), vat5: liczba(tag(fa, 'P_14_3')),\n  brutto: liczba(tag(fa, 'P_15')), nrb: tag(tag(fa, 'Platnosc'), 'NrRB'),\n  wiersze: wszystkie(fa, 'FaWiersz').map((w) => ({ lp: tag(w, 'NrWierszaFa'), nazwa: tag(w, 'P_7'), ilosc: liczba(tag(w, 'P_8B')), cena: liczba(tag(w, 'P_9A')), netto: liczba(tag(w, 'P_11')), stawka: tag(w, 'P_12') })),\n} }];\n"
+      },
+      "id": "7333f686-46ca-4724-a5fa-14b6e44fd341",
+      "name": "Wyciągnij pola z XML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $json;\nif (f.bladWejscia) return [{ json: { numer: null, nipyOk: false, bledy: [{ pole: 'plik', komunikat: f.bladWejscia, jakNaprawic: 'Wyślij XML faktury w strukturze FA(3).' }], ostrzezenia: [] } }];\nconst bledy = [], ostrzezenia = [];\nconst B = (pole, komunikat, jakNaprawic) => bledy.push({ pole, komunikat, jakNaprawic });\nconst nipOk = (n) => { if (!/^\\d{10}$/.test(n ?? '')) return false; const w = [6, 5, 7, 2, 3, 4, 5, 6, 7]; const s = w.reduce((a, x, i) => a + x * Number(n[i]), 0) % 11; return s !== 10 && s === Number(n[9]); };\nfor (const [kto, pole, n] of [['sprzedawcy', 'Podmiot1/NIP', f.sprzedawca.nip], ['nabywcy', 'Podmiot2/NIP', f.nabywca.nip]])\n  if (!nipOk(n)) B(pole, 'NIP ' + kto + ' „' + (n ?? 'brak') + '” jest błędny (zła suma kontrolna albo nie 10 cyfr).', 'Przepisz NIP z dokumentów firmy: 10 cyfr, bez kresek i bez „PL”.');\nif (!f.numer) B('Fa/P_2', 'Brak numeru faktury.', 'Wpisz numer z Twojej numeracji faktur.');\nif (f.waluta !== 'PLN') ostrzezenia.push('Waluta ' + f.waluta + ': VAT trzeba podać też w złotych (kurs NBP z dnia przed powstaniem obowiązku podatkowego).');\nconst dzis = new Date().toISOString().slice(0, 10);\nif (!/^\\d{4}-\\d{2}-\\d{2}$/.test(f.data ?? '')) B('Fa/P_1', 'Data wystawienia „' + (f.data ?? 'brak') + '” ma zły format.', 'Użyj formatu RRRR-MM-DD, np. ' + dzis + '.');\nelse if (f.data > dzis) B('Fa/P_1', 'Data wystawienia ' + f.data + ' jest w przyszłości.', 'W KSeF data wystawienia to najpóźniej dzień wysłania — popraw datę albo wyślij fakturę tego dnia.');\nconst stawki = { '23': 0.23, '22': 0.22, '8': 0.08, '7': 0.07, '5': 0.05, '4': 0.04, '3': 0.03, '0 KR': 0, '0 WDT': 0, '0 EX': 0, zw: 0, oo: 0, 'np I': 0, 'np II': 0 };\nconst grupy = {};\nfor (const w of f.wiersze) {\n  if (!(w.stawka in stawki)) { B('FaWiersz ' + w.lp + '/P_12', 'Stawka „' + w.stawka + '” nie istnieje w FA(3).', 'Wybierz jedną z: ' + Object.keys(stawki).join(', ') + '.'); continue; }\n  if (w.ilosc != null && w.cena != null && Math.abs(w.ilosc * w.cena - w.netto) > 0.01) B('FaWiersz ' + w.lp + '/P_11', 'Wartość netto ' + w.netto + ' ≠ ilość ' + w.ilosc + ' × cena ' + w.cena + ' = ' + (w.ilosc * w.cena).toFixed(2) + '.', 'Popraw wartość netto wiersza albo cenę jednostkową.');\n  grupy[w.stawka] = (grupy[w.stawka] ?? 0) + w.netto;\n}\nlet sumaNetto = 0, sumaVat = 0;\nfor (const [st, n, v, pn, pv] of [['23', 'netto23', 'vat23', 'P_13_1', 'P_14_1'], ['8', 'netto8', 'vat8', 'P_13_2', 'P_14_2'], ['5', 'netto5', 'vat5', 'P_13_3', 'P_14_3']]) {\n  const zWierszy = Math.round((grupy[st] ?? 0) * 100) / 100;\n  const netto = f[n] ?? 0, vat = f[v] ?? 0;\n  sumaNetto += netto; sumaVat += vat;\n  if (Math.abs(zWierszy - netto) > 0.01) B('Fa/' + pn, 'Suma netto dla stawki ' + st + '% to ' + netto + ', a z wierszy wychodzi ' + zWierszy + '.', 'Wpisz w ' + pn + ' sumę netto wierszy ze stawką ' + st + '%.');\n  const vatOcz = Math.round(netto * stawki[st] * 100) / 100;\n  if (Math.abs(vatOcz - vat) > 0.01) B('Fa/' + pv, 'VAT ' + vat + ' nie zgadza się z ' + netto + ' × ' + st + '% = ' + vatOcz + '.', 'Popraw ' + pv + ' na ' + vatOcz + ' (zaokrąglenie do grosza).');\n}\nsumaNetto += Object.entries(grupy).filter(([s]) => stawki[s] === 0).reduce((a, [, x]) => a + x, 0);\nif (f.brutto != null && Math.abs(sumaNetto + sumaVat - f.brutto) > 0.01) B('Fa/P_15', 'Kwota należności ' + f.brutto + ' ≠ netto ' + sumaNetto.toFixed(2) + ' + VAT ' + sumaVat.toFixed(2) + ' = ' + (sumaNetto + sumaVat).toFixed(2) + '.', 'Popraw P_15: to suma wszystkich kwot netto i VAT.');\nif (f.nrb) {\n  const nr = f.nrb.replace(/\\s/g, '');\n  let r = 0;\n  if (/^\\d{26}$/.test(nr)) for (const c of nr.slice(2) + '2521' + nr.slice(0, 2)) r = (r * 10 + Number(c)) % 97;\n  if (r !== 1) B('Platnosc/NrRB', 'Numer rachunku ' + f.nrb + ' jest błędny (zła suma kontrolna albo nie 26 cyfr).', 'Przepisz numer rachunku z umowy z bankiem — jedna zła cyfra to przelew w próżnię.');\n}\nreturn [{ json: { numer: f.numer, sprzedawcaNip: f.sprzedawca.nip, nabywcaNip: f.nabywca.nip, nipyOk: nipOk(f.sprzedawca.nip) && nipOk(f.nabywca.nip), dzien: dzis, bledy, ostrzezenia } }];\n"
+      },
+      "id": "a60318e6-23dc-41f7-a826-7ee3f44dffd1",
+      "name": "Sprawdź reguły",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "47c06d55-a0fd-49a8-a272-5164f061ff18",
+              "leftValue": "={{ $json.nipyOk }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8cc3d3d5-b1d9-46ab-a22b-ce3ce42f2fea",
+      "name": "NIP-y poprawne?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://wl-api.mf.gov.pl/api/search/nips/{{ $json.sprzedawcaNip }},{{ $json.nabywcaNip }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "date",
+              "value": "={{ $json.dzien }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "def0281b-aeaf-40fd-a8b4-ddbd173ece55",
+      "name": "Biała lista MF: status VAT",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        -100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Z białej listy bierzemy tylko status VAT (bez nazw i osób).\nconst w = { ...$('Sprawdź reguły').first().json };\nw.bledy = [...w.bledy]; w.ostrzezenia = [...w.ostrzezenia];\nconst wpisy = $json.result?.entries;\nif (!Array.isArray(wpisy)) {\n  w.ostrzezenia.push('Biała lista MF nie odpowiedziała — statusu VAT nie sprawdzono (' + ($json.error?.message ?? $json.message ?? 'brak szczegółów') + ').');\n} else {\n  for (const [kto, nip] of [['Sprzedawca', w.sprzedawcaNip], ['Nabywca', w.nabywcaNip]]) {\n    const s = wpisy.find((e) => e.identifier === nip)?.subjects?.[0];\n    if (!s) w.bledy.push({ pole: kto === 'Sprzedawca' ? 'Podmiot1/NIP' : 'Podmiot2/NIP', komunikat: kto + ' (NIP ' + nip + ') nie figuruje w wykazie podatników VAT.', jakNaprawic: 'Sprawdź NIP u kontrahenta — może to literówka albo firma nie jest podatnikiem VAT.' });\n    else if (s.statusVat !== 'Czynny') w.ostrzezenia.push(kto + ' (NIP ' + nip + ') ma status VAT „' + s.statusVat + '”.');\n  }\n}\nreturn [{ json: w }];\n"
+      },
+      "id": "083c6c78-090c-481e-a99a-8650f5758a3c",
+      "name": "Dołóż status VAT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ wynik: $json.bledy.length ? 'BŁĘDY' : 'OK', numer: $json.numer, bledy: $json.bledy, ostrzezenia: $json.ostrzezenia }) }}",
+        "options": {}
+      },
+      "id": "91ea25d5-a57b-4a37-a616-a99e332a6a8e",
+      "name": "Odpowiedź",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1320,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Faktura do sprawdzenia": {
+      "main": [
+        [
+          {
+            "node": "Wyciągnij pola z XML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wyciągnij pola z XML": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź reguły",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź reguły": {
+      "main": [
+        [
+          {
+            "node": "NIP-y poprawne?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NIP-y poprawne?": {
+      "main": [
+        [
+          {
+            "node": "Biała lista MF: status VAT",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Odpowiedź",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Biała lista MF: status VAT": {
+      "main": [
+        [
+          {
+            "node": "Dołóż status VAT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dołóż status VAT": {
+      "main": [
+        [
+          {
+            "node": "Odpowiedź",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

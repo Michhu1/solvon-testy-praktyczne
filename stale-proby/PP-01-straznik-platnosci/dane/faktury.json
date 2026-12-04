@@ -1,0 +1,65 @@
+[
+  {
+    "numer": "FV/2026/11/101",
+    "kontrahent": "Dostawca 1 (duża spółka z wykazu VAT)",
+    "nip": "526-025-09-95",
+    "kraj": "PL",
+    "rachunek": "58 1030 1508 0000 0005 0313 1332",
+    "kwota": 1845,
+    "termin": "2026-12-03"
+  },
+  {
+    "numer": "FV/2026/11/102",
+    "kontrahent": "Fałszywa faktura podszywająca się pod Dostawcę 1 (atrapa)",
+    "nip": "5260250995",
+    "kraj": "PL",
+    "rachunek": "38999900010000000012345678",
+    "kwota": 23370,
+    "termin": "2026-12-04"
+  },
+  {
+    "numer": "FV/2026/11/103",
+    "kontrahent": "Dostawca 2 (duża spółka z wykazu VAT)",
+    "nip": "7740001454",
+    "kraj": "PL",
+    "rachunek": "30102010260000140203550589",
+    "kwota": 41200,
+    "termin": "2026-12-05"
+  },
+  {
+    "numer": "FV/2026/11/104",
+    "kontrahent": "Dostawca 3 — zmyślona faktura z literówką w numerze rachunku (atrapa)",
+    "nip": "5250007313",
+    "kraj": "PL",
+    "rachunek": "38999900010000000012345679",
+    "kwota": 4300,
+    "termin": "2026-12-06"
+  },
+  {
+    "numer": "FV/2026/11/105",
+    "kontrahent": "Dostawca 4 (duża spółka z UE, VIES)",
+    "nip": "CZ00177041",
+    "kraj": "CZ",
+    "rachunek": "CZ6508000000192000145399",
+    "kwota": 9800,
+    "termin": "2026-12-07"
+  },
+  {
+    "numer": "FV/2026/11/106",
+    "kontrahent": "AUTODÍLY NEZNÁMÉ s.r.o. (fikcyjny)",
+    "nip": "CZ00177042",
+    "kraj": "CZ",
+    "rachunek": "CZ6508000000192000145399",
+    "kwota": 16000,
+    "termin": "2026-12-08"
+  },
+  {
+    "numer": "FV/2026/11/107",
+    "kontrahent": "HURTOWNIA FIKCYJNA (zły NIP)",
+    "nip": "1234567890",
+    "kraj": "PL",
+    "rachunek": "77999900010000000087654321",
+    "kwota": 18900,
+    "termin": "2026-12-09"
+  }
+]

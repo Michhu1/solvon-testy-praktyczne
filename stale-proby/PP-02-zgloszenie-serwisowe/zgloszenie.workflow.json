@@ -1,0 +1,710 @@
+{
+  "name": "PP-02 Zgłoszenie serwisowe z eskalacją",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "zgloszenie-serwisowe",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "d7199d1f-63d0-4b0d-8548-cec22ad7114d",
+      "name": "Nowe zgłoszenie",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [0, 100],
+      "webhookId": "a6f58e00-c01f-4aa4-819a-3dba752a4529"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e35f63fd-c9bb-4af1-8ddf-94fbc7d31c76",
+              "name": "eskalacjaMinut",
+              "value": 120,
+              "type": "number"
+            },
+            {
+              "id": "2477d1cb-1ac0-4950-8af8-5fdd76ec02ff",
+              "name": "serwis",
+              "value": "serwis@chlodnictwo-mroz.test",
+              "type": "string"
+            },
+            {
+              "id": "b918be28-2c8a-45b4-8429-2e2fc670aff5",
+              "name": "szef",
+              "value": "szef@chlodnictwo-mroz.test",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "fde743cc-5c84-4c19-8794-c3d385ce81fb",
+      "name": "Ustawienia",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 100]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2bffb832-fc0c-4328-853b-49bfad081945",
+              "name": "klient",
+              "value": "={{ $('Nowe zgłoszenie').item.json.body.klient ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "0109956c-d3ee-4a08-8b65-323c72b52544",
+              "name": "email",
+              "value": "={{ $('Nowe zgłoszenie').item.json.body.email ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "aa8c64c7-1619-4587-809f-56a66f7d65ef",
+              "name": "urzadzenie",
+              "value": "={{ $('Nowe zgłoszenie').item.json.body.urzadzenie ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "78959508-0756-4f99-808a-40940f22f764",
+              "name": "dataZakupu",
+              "value": "={{ $('Nowe zgłoszenie').item.json.body.dataZakupu ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "58a6e88e-2ec5-44bc-87d1-2d2f9a4ff89c",
+              "name": "opis",
+              "value": "={{ $('Nowe zgłoszenie').item.json.body.opis ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "bf2a8bb9-8c23-466c-8730-45f724f987f1",
+              "name": "kategoria",
+              "value": "={{ $('Nowe zgłoszenie').item.json.body.kategoria ?? 'usterka' }}",
+              "type": "string"
+            },
+            {
+              "id": "ece25f4b-d210-4321-8e87-abe20f485c89",
+              "name": "dzis",
+              "value": "={{ $('Nowe zgłoszenie').item.json.body.dzis ?? $now.toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "410b6c1a-1c77-4ddc-85bb-16a6a0add9be",
+      "name": "Zgłoszenie",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 100]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6e94f0ae-2058-40c6-84e9-962cca5e1002",
+              "leftValue": "={{ $json.klient !== '' && $json.opis !== '' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test($json.dataZakupu) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "f3534b6d-a392-4a71-8bba-fa41e15405e2",
+      "name": "Kompletne?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [660, 100]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ blad: 'Brak pól: ' + [$json.klient === '' ? 'klient' : '', $json.opis === '' ? 'opis' : '', /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test($json.dataZakupu) ? '' : 'dataZakupu (RRRR-MM-DD)'].filter(Boolean).join(', ') }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "0ba43e06-f9f1-41ae-8df0-2fa223a80594",
+      "name": "Odpowiedź: brak danych",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [880, 260]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Gwarancja: mniej niż 24 miesiące od zakupu. Priorytet: awaria albo „nie chłodzi”/„wyciek” = P1 (1 dzień roboczy),\n// usterka = P2 (3 dni), pytanie = P3 (5 dni).\nreturn $input.all().map((item) => {\n  const z = item.json;\n  const [rz, mz, dz] = z.dataZakupu.split('-').map(Number);\n  const [r, m, d] = z.dzis.split('-').map(Number);\n  const miesiace = (r - rz) * 12 + (m - mz) - (d < dz ? 1 : 0);\n  const pilne = /nie chłodzi|wyciek|nie mrozi/i.test(z.opis);\n  const priorytet = z.kategoria === 'awaria' || pilne ? 'P1' : z.kategoria === 'pytanie' ? 'P3' : 'P2';\n  const dni = { P1: 1, P2: 3, P3: 5 }[priorytet];\n  return { json: { ...z, gwarancja: miesiace < 24, miesiaceOdZakupu: miesiace, priorytet, dniRobocze: dni } };\n});"
+      },
+      "id": "a2e542fe-4a86-41a0-850b-69ee8c80647d",
+      "name": "Gwarancja i priorytet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, 40]
+    },
+    {
+      "parameters": {
+        "url": "={{zrodlo:swieta}}/api/v3/PublicHolidays/{{ $json.dzis.slice(0, 4) }}/PL",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "7de19915-211b-4acd-8c00-4ccd9b8ed242",
+      "name": "Święta w Polsce",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1100, 40],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Termin = N dni roboczych od dziś, bez sobót, niedziel i świąt (Nager.Date; 1 i 6 stycznia następnego roku dopisane).\nconst swieta = new Set($input.all().map((i) => i.json.date));\nreturn $('Gwarancja i priorytet').all().map((item) => {\n  const z = item.json;\n  const rok = Number(z.dzis.slice(0, 4));\n  swieta.add((rok + 1) + '-01-01');\n  swieta.add((rok + 1) + '-01-06');\n  const d = new Date(z.dzis + 'T12:00:00Z');\n  let zostalo = z.dniRobocze;\n  while (zostalo > 0) {\n    d.setUTCDate(d.getUTCDate() + 1);\n    const dzien = d.toISOString().slice(0, 10);\n    if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6 && !swieta.has(dzien)) zostalo--;\n  }\n  return { json: { ...z, termin: d.toISOString().slice(0, 10) } };\n});"
+      },
+      "id": "5dab37f0-a4d8-44a0-8b50-b512043527ce",
+      "name": "Termin SLA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1320, 40]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "{{workflowId:numer}}",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "0e2e0663-77db-4f3a-8aab-2be238032b41",
+      "name": "Nadaj numer (pod-workflow)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [1540, 40]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a4349954-714f-4b15-87ae-5e6d9828d2c7",
+              "name": "numer",
+              "value": "={{ $json.numer }}",
+              "type": "string"
+            },
+            {
+              "id": "f458f133-ed01-4f5d-83b7-e05290474240",
+              "name": "klient",
+              "value": "={{ $('Termin SLA').item.json.klient }}",
+              "type": "string"
+            },
+            {
+              "id": "6e773c39-de93-4ceb-8e72-98ce9444afb6",
+              "name": "email",
+              "value": "={{ $('Termin SLA').item.json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "a7b1f85b-4ad0-4f15-816e-2717a5d02950",
+              "name": "urzadzenie",
+              "value": "={{ $('Termin SLA').item.json.urzadzenie }}",
+              "type": "string"
+            },
+            {
+              "id": "5c799297-cead-4cdb-8f45-5e35bf2618d9",
+              "name": "opis",
+              "value": "={{ $('Termin SLA').item.json.opis }}",
+              "type": "string"
+            },
+            {
+              "id": "c4eee816-cef6-4145-8b49-6e7a1344509a",
+              "name": "priorytet",
+              "value": "={{ $('Termin SLA').item.json.priorytet }}",
+              "type": "string"
+            },
+            {
+              "id": "8bc38b1c-81e4-4a81-8a49-8a4bc71d703a",
+              "name": "gwarancja",
+              "value": "={{ $('Termin SLA').item.json.gwarancja }}",
+              "type": "boolean"
+            },
+            {
+              "id": "5c440663-0df9-4e6d-8b07-81d47cb5dbac",
+              "name": "termin",
+              "value": "={{ $('Termin SLA').item.json.termin }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "24b75170-83ee-47ef-8e3a-00d040fb6c35",
+      "name": "Przyjęte do systemu",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1760, 40]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ numer: $json.numer, priorytet: $json.priorytet, gwarancja: $json.gwarancja, termin: $json.termin }) }}",
+        "options": {
+          "responseCode": 201
+        }
+      },
+      "id": "2dc53c75-cd97-4b91-866c-792b0f95bba1",
+      "name": "Odpowiedź: przyjęte",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [1980, 40]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{mailpit}}/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'serwis@chlodnictwo-mroz.test', Name: 'Serwis chłodniczy Mróz' }, To: [{ Email: $json.email }], Subject: 'Przyjęliśmy zgłoszenie ' + $json.numer, Text: 'Zgłoszenie ' + $json.numer + ' (' + $json.urzadzenie + '): priorytet ' + $json.priorytet + ', termin naprawy do ' + $json.termin + '. ' + ($json.gwarancja ? 'Naprawa w ramach gwarancji.' : 'Urządzenie po gwarancji — wycena przed naprawą.') }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "702aea91-6df4-40e4-8540-9433d05523fd",
+      "name": "Potwierdzenie dla klienta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2200, 40]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "27ba987b-c48c-4a1d-8b46-a51147f9cfa5",
+              "leftValue": "={{ $('Przyjęte do systemu').item.json.priorytet }}",
+              "rightValue": "P1",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "0fa96101-745a-45bc-8d7f-90ebbfca1c78",
+      "name": "Pilne (P1)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [2420, 40]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{mailpit}}/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'automat@chlodnictwo-mroz.test', Name: 'Automat zgłoszeń' }, To: [{ Email: $('Ustawienia').first().json.serwis }], Subject: 'Pilne zgłoszenie ' + $('Przyjęte do systemu').item.json.numer + ': ' + $('Przyjęte do systemu').item.json.urzadzenie, Text: $('Przyjęte do systemu').item.json.klient + ': ' + $('Przyjęte do systemu').item.json.opis + '\\nKto bierze? Kliknij: ' + $execution.resumeUrl + '\\nBez kliknięcia w ' + $('Ustawienia').first().json.eskalacjaMinut + ' min zgłoszenie idzie do szefa.' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "a3b58ede-26f4-4f1f-8c68-7167c74009cb",
+      "name": "Mail do serwisantów",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2640, -40]
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "limitWaitTime": true,
+        "resumeAmount": "={{ $('Ustawienia').first().json.eskalacjaMinut }}",
+        "resumeUnit": "minutes",
+        "options": {}
+      },
+      "id": "05ab7bd0-cc67-47b3-87be-4fe412b3136a",
+      "name": "Czekaj na „Przyjmuję”",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [2860, -40],
+      "webhookId": "9c40ea52-49d0-439a-86bc-7f5adc204e84"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cf7a22ff-ab30-4a13-8028-51e81613c146",
+              "leftValue": "={{ $json.headers !== undefined }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "be68342b-7c14-4198-8d23-a4b04f13e5a8",
+      "name": "Ktoś przyjął?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [3080, -40]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:zgloszenia}}",
+          "mode": "id"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "numer",
+              "condition": "eq",
+              "keyValue": "={{ $('Przyjęte do systemu').item.json.numer }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "przyjęte"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "7aab845d-d3be-458c-8af0-ccf124413f0a",
+      "name": "Status: przyjęte",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [3300, -120]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{mailpit}}/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'automat@chlodnictwo-mroz.test', Name: 'Automat zgłoszeń' }, To: [{ Email: $('Ustawienia').first().json.szef }], Subject: 'Eskalacja: nikt nie przyjął ' + $('Przyjęte do systemu').item.json.numer, Text: 'Pilne zgłoszenie ' + $('Przyjęte do systemu').item.json.numer + ' (' + $('Przyjęte do systemu').item.json.klient + ', ' + $('Przyjęte do systemu').item.json.urzadzenie + ') czeka ' + $('Ustawienia').first().json.eskalacjaMinut + ' min bez serwisanta. Termin: ' + $('Przyjęte do systemu').item.json.termin + '.' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "c8d1f4b0-13cb-4beb-8554-da99199decf2",
+      "name": "Eskalacja do szefa",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [3300, 40]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:zgloszenia}}",
+          "mode": "id"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "numer",
+              "condition": "eq",
+              "keyValue": "={{ $('Przyjęte do systemu').item.json.numer }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "eskalacja"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "6dae4a4e-37d7-448a-8ff9-c09403e1dcc9",
+      "name": "Status: eskalacja",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [3520, 40]
+    }
+  ],
+  "connections": {
+    "Nowe zgłoszenie": {
+      "main": [
+        [
+          {
+            "node": "Ustawienia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ustawienia": {
+      "main": [
+        [
+          {
+            "node": "Zgłoszenie",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zgłoszenie": {
+      "main": [
+        [
+          {
+            "node": "Kompletne?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kompletne?": {
+      "main": [
+        [
+          {
+            "node": "Gwarancja i priorytet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Odpowiedź: brak danych",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gwarancja i priorytet": {
+      "main": [
+        [
+          {
+            "node": "Święta w Polsce",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Święta w Polsce": {
+      "main": [
+        [
+          {
+            "node": "Termin SLA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Termin SLA": {
+      "main": [
+        [
+          {
+            "node": "Nadaj numer (pod-workflow)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nadaj numer (pod-workflow)": {
+      "main": [
+        [
+          {
+            "node": "Przyjęte do systemu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przyjęte do systemu": {
+      "main": [
+        [
+          {
+            "node": "Odpowiedź: przyjęte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odpowiedź: przyjęte": {
+      "main": [
+        [
+          {
+            "node": "Potwierdzenie dla klienta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Potwierdzenie dla klienta": {
+      "main": [
+        [
+          {
+            "node": "Pilne (P1)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pilne (P1)?": {
+      "main": [
+        [
+          {
+            "node": "Mail do serwisantów",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail do serwisantów": {
+      "main": [
+        [
+          {
+            "node": "Czekaj na „Przyjmuję”",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czekaj na „Przyjmuję”": {
+      "main": [
+        [
+          {
+            "node": "Ktoś przyjął?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ktoś przyjął?": {
+      "main": [
+        [
+          {
+            "node": "Status: przyjęte",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Eskalacja do szefa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eskalacja do szefa": {
+      "main": [
+        [
+          {
+            "node": "Status: eskalacja",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "{{workflowId:bledy}}"
+  },
+  "pinData": {}
+}

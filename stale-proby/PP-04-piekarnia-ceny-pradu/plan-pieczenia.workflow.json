@@ -1,0 +1,654 @@
+{
+  "name": "PP-04 Piekarnia — plan pieczenia wg cen prądu",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 14 * * *"
+            }
+          ]
+        }
+      },
+      "id": "ef06837c-d798-47ae-8952-7f03557e811d",
+      "name": "Codziennie 14:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "piekarnia-plan",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "965b2fc9-aca8-427c-8de3-f73504e734bc",
+      "name": "Uruchom teraz",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [0, 200],
+      "webhookId": "5f26001b-61f1-4835-84ab-6c231d9be8cf"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "52ae1285-ac5d-427c-869f-ee43de03c644",
+              "name": "dzien",
+              "value": "={{ $json.body?.dzien ?? $now.plus({ days: 1 }).toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "427719c9-64b3-401d-8a46-f1f0cd157941",
+              "name": "tryb",
+              "value": "={{ $json.body?.tryb ?? ($now.weekday === 7 ? 'podsumowanie' : 'plan') }}",
+              "type": "string"
+            },
+            {
+              "id": "80f952c0-2f86-486d-836b-312197099322",
+              "name": "mocKw",
+              "value": 36,
+              "type": "number"
+            },
+            {
+              "id": "b23f1577-cee3-40e1-8610-5f9d6ff6d8b7",
+              "name": "godzinPieczenia",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "60db1582-7ca8-4f8e-8585-c4dd23fbe4ef",
+              "name": "otwarcieOd",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "bcb44347-aad1-4ce2-8aa0-b4aa6ff0ed03",
+              "name": "otwarcieDo",
+              "value": 12,
+              "type": "number"
+            },
+            {
+              "id": "9fa3adff-60ee-4845-8483-b4ae9a3af004",
+              "name": "domyslnyStart",
+              "value": 4,
+              "type": "number"
+            },
+            {
+              "id": "4caef5f6-fcfa-4875-8155-6ec2bd091003",
+              "name": "mailDo",
+              "value": "piekarz@piekarnia-kruszynka.test",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "e7c2e9fd-f9ea-462a-8959-23f1a48770d8",
+      "name": "Parametry",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 100]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3413b3b0-4ddd-4683-8998-a06940aac9e5",
+              "leftValue": "={{ $json.tryb }}",
+              "rightValue": "podsumowanie",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "dc7b6743-0158-4fd0-834b-89f7e7256e40",
+      "name": "Podsumowanie?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [440, 100]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:plany}}",
+          "mode": "id"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "dzien",
+              "condition": "eq",
+              "keyValue": "={{ $json.dzien }}"
+            }
+          ]
+        }
+      },
+      "id": "1e0b7649-6613-4693-88ec-0183e3e72108",
+      "name": "Plan na ten dzień",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [660, 220],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7178afca-7bb5-4d29-8fc3-6b412fdc665f",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "f79a32fb-dfbd-452e-8957-106804585014",
+      "name": "Dzień jeszcze bez planu?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [770, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'JUZ_ZAPLANOWANE', dzien: $json.dzien, start: $json.start, koniec: $json.koniec }) }}",
+        "options": {}
+      },
+      "id": "3cfac3a0-94c5-44e1-81eb-8692de00e173",
+      "name": "Odpowiedź: już zaplanowane",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [880, 420]
+    },
+    {
+      "parameters": {
+        "url": "{{zrodlo:pse}}/api/rce-pln",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "$filter",
+              "value": "=business_date eq '{{ $('Parametry').first().json.dzien }}'"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "ca849d5d-d3cd-48cf-85b8-c958488e651c",
+      "name": "Ceny RCE z PSE",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [880, 220],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Ceny RCE (zł/MWh) co 15 minut. Szukamy najtańszego ciągłego okna na pieczenie w godzinach pracy pieca.\nconst p = $('Parametry').first().json;\nconst rows = $input.first().json.value ?? [];\nif (rows.length < 90) {\n  return [{ json: { status: 'BRAK_CEN', dzien: p.dzien, kwadransow: rows.length } }];\n}\nconst q = rows.map((r) => {\n  const [h, m] = String(r.period).slice(0, 5).split(':').map(Number);\n  return { min: h * 60 + m, cena: Number(r.rce_pln) };\n});\nconst okno = p.godzinPieczenia * 4;\nconst kwhNaKwadrans = p.mocKw / 4;\nconst koszt = (w) => w.reduce((s, x) => s + (x.cena * kwhNaKwadrans) / 1000, 0);\nconst ciagle = (w) => w.every((x, j) => j === 0 || x.min === w[j - 1].min + 15);\nlet best = null;\nlet domyslne = null;\nfor (let i = 0; i + okno <= q.length; i++) {\n  const w = q.slice(i, i + okno);\n  if (!ciagle(w) || w[0].min < p.otwarcieOd * 60 || w[0].min + okno * 15 > p.otwarcieDo * 60) continue;\n  const k = koszt(w);\n  if (w[0].min === p.domyslnyStart * 60) domyslne = k;\n  if (best === null || k < best.k) best = { k, w };\n}\nconst hhmm = (min) => String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0');\nconst zl = (x) => Math.round(x * 100) / 100;\nconst srednia = best.w.reduce((s, x) => s + x.cena, 0) / best.w.length;\nreturn [{ json: {\n  status: 'PLAN',\n  dzien: p.dzien,\n  start: hhmm(best.w[0].min),\n  koniec: hhmm(best.w[0].min + okno * 15),\n  sredniaCena: zl(srednia),\n  koszt: zl(best.k),\n  kosztDomyslny: zl(domyslne ?? best.k),\n  oszczednosc: zl((domyslne ?? best.k) - best.k),\n} }];"
+      },
+      "id": "2a6a7747-1660-4f76-88fb-dd3ac2d06131",
+      "name": "Najtańsze okno",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, 160]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'ZRODLO_NIEDOSTEPNE', dzien: $('Parametry').first().json.dzien }) }}",
+        "options": {
+          "responseCode": 503
+        }
+      },
+      "id": "8420ce6a-f874-47d5-8ec6-49b69eca0f39",
+      "name": "Źródło niedostępne",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [1100, 360]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "79f9453b-672a-4efb-87f8-2cd9aed0e473",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "PLAN",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "71fc0661-948d-4c7f-854b-4161814898d9",
+      "name": "Są ceny?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1320, 160]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:plany}}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "dzien": "={{ $json.dzien }}",
+            "start": "={{ $json.start }}",
+            "koniec": "={{ $json.koniec }}",
+            "srednia_cena": "={{ $json.sredniaCena }}",
+            "koszt": "={{ $json.koszt }}",
+            "oszczednosc": "={{ $json.oszczednosc }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "dzien",
+              "displayName": "dzien",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "start",
+              "displayName": "start",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "koniec",
+              "displayName": "koniec",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "srednia_cena",
+              "displayName": "srednia_cena",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "koszt",
+              "displayName": "koszt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "oszczednosc",
+              "displayName": "oszczednosc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "34498c56-91cd-473b-8391-ab2a3a9d8954",
+      "name": "Zapisz plan",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [1540, 100]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{mailpit}}/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'plan@piekarnia-kruszynka.test', Name: 'Plan pieczenia' }, To: [{ Email: $('Parametry').first().json.mailDo }], Subject: 'Plan pieczenia na ' + $('Najtańsze okno').first().json.dzien + ': ' + $('Najtańsze okno').first().json.start + '–' + $('Najtańsze okno').first().json.koniec, Text: 'Najtańsze 3 godziny na piec: ' + $('Najtańsze okno').first().json.start + '–' + $('Najtańsze okno').first().json.koniec + '. Średnia cena ' + $('Najtańsze okno').first().json.sredniaCena + ' zł/MWh. Koszt prądu ' + $('Najtańsze okno').first().json.koszt + ' zł zamiast ' + $('Najtańsze okno').first().json.kosztDomyslny + ' zł przy starcie o 4:00 (oszczędność ' + $('Najtańsze okno').first().json.oszczednosc + ' zł).' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "99d59699-1857-45fe-80eb-6a425dc416b6",
+      "name": "Mail z planem",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1760, 100]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Najtańsze okno').first().json) }}",
+        "options": {}
+      },
+      "id": "42bf7578-a053-4f42-8ff9-6a99d5c51ba4",
+      "name": "Odpowiedź: plan",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [1980, 100]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "ee65c268-9751-41fa-894f-bd5a7cba76c9",
+      "name": "Odpowiedź: brak cen",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [1540, 300]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:plany}}",
+          "mode": "id"
+        },
+        "returnAll": true
+      },
+      "id": "58021396-0570-4f7c-86db-5c37a7d62b3a",
+      "name": "Plany z tabeli",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [660, -20],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $('Parametry').first().json;\nconst odDnia = new Date(p.dzien + 'T12:00:00Z');\nodDnia.setUTCDate(odDnia.getUTCDate() - 6);\nconst od = odDnia.toISOString().slice(0, 10);\nconst dni = $input.all().map((i) => i.json)\n  .filter((r) => r.dzien && r.dzien >= od && r.dzien <= p.dzien)\n  .sort((a, b) => (a.dzien < b.dzien ? -1 : 1));\nconst razem = Math.round(dni.reduce((s, r) => s + Number(r.oszczednosc), 0) * 100) / 100;\nreturn [{ json: {\n  status: 'PODSUMOWANIE',\n  od,\n  do: p.dzien,\n  dni: dni.length,\n  oszczednoscRazem: razem,\n  lista: dni.map((r) => r.dzien + ': ' + r.start + '–' + r.koniec + ', oszczędność ' + r.oszczednosc + ' zł'),\n} }];"
+      },
+      "id": "4634dc8b-09ce-432f-8a84-eb40a269765e",
+      "name": "Podsumowanie tygodnia",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, -20]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{mailpit}}/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'plan@piekarnia-kruszynka.test', Name: 'Plan pieczenia' }, To: [{ Email: $('Parametry').first().json.mailDo }], Subject: 'Podsumowanie tygodnia ' + $json.od + ' – ' + $json.do + ': oszczędność ' + $json.oszczednoscRazem + ' zł', Text: 'Dni z planem: ' + $json.dni + '\\n' + $json.lista.join('\\n') }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "c935c34d-7c77-444c-8562-821d498a7107",
+      "name": "Mail z podsumowaniem",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1100, -20]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Podsumowanie tygodnia').first().json) }}",
+        "options": {}
+      },
+      "id": "b2a645a2-dedc-4f7e-8c36-f2777431c8a9",
+      "name": "Odpowiedź: podsumowanie",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [1320, -20]
+    }
+  ],
+  "connections": {
+    "Codziennie 14:30": {
+      "main": [
+        [
+          {
+            "node": "Parametry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uruchom teraz": {
+      "main": [
+        [
+          {
+            "node": "Parametry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parametry": {
+      "main": [
+        [
+          {
+            "node": "Podsumowanie?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Podsumowanie?": {
+      "main": [
+        [
+          {
+            "node": "Plany z tabeli",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Plan na ten dzień",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan na ten dzień": {
+      "main": [
+        [
+          {
+            "node": "Dzień jeszcze bez planu?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dzień jeszcze bez planu?": {
+      "main": [
+        [
+          {
+            "node": "Ceny RCE z PSE",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Odpowiedź: już zaplanowane",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ceny RCE z PSE": {
+      "main": [
+        [
+          {
+            "node": "Najtańsze okno",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Źródło niedostępne",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Najtańsze okno": {
+      "main": [
+        [
+          {
+            "node": "Są ceny?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Są ceny?": {
+      "main": [
+        [
+          {
+            "node": "Zapisz plan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Odpowiedź: brak cen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz plan": {
+      "main": [
+        [
+          {
+            "node": "Mail z planem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail z planem": {
+      "main": [
+        [
+          {
+            "node": "Odpowiedź: plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plany z tabeli": {
+      "main": [
+        [
+          {
+            "node": "Podsumowanie tygodnia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Podsumowanie tygodnia": {
+      "main": [
+        [
+          {
+            "node": "Mail z podsumowaniem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail z podsumowaniem": {
+      "main": [
+        [
+          {
+            "node": "Odpowiedź: podsumowanie",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -1,0 +1,921 @@
+{
+  "name": "Firma A — kontrola podwykonawców (rejestr Sirene)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Kontrola podwykonawców\nCo tydzień (i po dodaniu nowego w formularzu): każdy podwykonawca w rejestrze Sirene — numer SIREN, czy firma działa, czy branża pasuje, czy ma RGE, gdy zlecenie tego wymaga. Partie po 5 + pauza (limit API). Zmiana na gorsze → mail do działu zgodności z linkiem „zablokuj” (czeka 3 dni).\n\nAtrapa: lista podwykonawców (przykładowe numery z rejestru i dwa fałszywe; nikt z nich nie jest prawdziwym podwykonawcą).",
+        "height": 260,
+        "width": 520,
+        "color": 7
+      },
+      "id": "506d9902-5271-46ab-aa84-2452e1899103",
+      "name": "Opis",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 6 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "41a5e600-e330-48a4-af06-b6208941f504",
+      "name": "Co poniedziałek 6:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "231390e7-a852-4f8f-ac08-11e7f4c175bc",
+      "name": "Uruchom teraz",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Nowy podwykonawca",
+        "formDescription": "Dopisz podwykonawcę — od razu sprawdzimy go w rejestrze Sirene.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "SIREN",
+              "placeholder": "9 cyfr",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Nazwa",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Zlecenie wymaga RGE",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "tak"
+                  },
+                  {
+                    "option": "nie"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "011e5506-a4ac-4445-a1b9-2151d57f2ba0",
+      "name": "Formularz: nowy podwykonawca",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        380
+      ],
+      "webhookId": "51f260d7-6e01-4ebc-adcc-641b17b1f09f"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:podwykonawcy}}",
+          "mode": "id"
+        },
+        "returnAll": true
+      },
+      "id": "a22b4204-9d0b-4a77-af7c-57eacad20eed",
+      "name": "Lista podwykonawców",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:podwykonawcy}}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "siren": "={{ $json.SIREN }}",
+            "nazwa": "={{ $json.Nazwa }}",
+            "wymagaRge": "={{ $json['Zlecenie wymaga RGE'] === 'tak' }}",
+            "status": "NOWY",
+            "zablokowany": "={{ false }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "siren",
+              "displayName": "siren",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nazwa",
+              "displayName": "nazwa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "wymagaRge",
+              "displayName": "wymagaRge",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "zablokowany",
+              "displayName": "zablokowany",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "d6ce911e-eb83-49e8-a2f3-c973877f2ad5",
+      "name": "Dopisz do listy",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 5,
+        "options": {}
+      },
+      "id": "637ff58f-3cea-4f87-a876-3f4d7d98f05c",
+      "name": "Po 5 naraz",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        460,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// SIREN = 9 cyfr z sumą kontrolną Luhna; zły numer nie idzie do rejestru.\nconst luhn = (s) => {\n  if (!/^\\d{9}$/.test(s)) return false;\n  let suma = 0;\n  for (let i = 0; i < 9; i++) {\n    let d = Number(s[8 - i]);\n    if (i % 2 === 1) { d *= 2; if (d > 9) d -= 9; }\n    suma += d;\n  }\n  return suma % 10 === 0;\n};\nreturn $input.all().map((i) => {\n  const siren = String(i.json.siren ?? '').replace(/\\s/g, '');\n  return { json: { siren, nazwa: i.json.nazwa, wymagaRge: i.json.wymagaRge === true, poprzedni: i.json.status ?? '', sirenOk: luhn(siren) } };\n});\n"
+      },
+      "id": "0a6e56f2-6d0b-4169-a7fb-4e1444f92c69",
+      "name": "Sprawdź numer SIREN",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6a55496d-8211-42c7-ae15-d9b8360c5713",
+              "leftValue": "={{ $json.sirenOk }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "78308e9e-e920-4183-ab56-6d63794ffb6a",
+      "name": "Numer poprawny?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        920,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://recherche-entreprises.api.gouv.fr/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.siren }}"
+            },
+            {
+              "name": "per_page",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "8b5e9d5c-57e1-49aa-a516-02f72ca471e1",
+      "name": "Rejestr Sirene",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1140,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "24e825f8-433e-48f9-a954-c39a1f07a322",
+      "name": "Dołącz odpowiedź",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1360,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Z odpowiedzi rejestru bierzemy tylko dane spółki (bez osób).\nconst NAF_OK = ['43.21A', '43.21B', '43.22A', '43.22B', '71.12B', '33.14Z'];\nreturn $input.all().map(({ json: j }) => {\n  const baza = { siren: j.siren, nazwa: j.nazwa, wymagaRge: j.wymagaRge, poprzedni: j.poprzedni };\n  if (j.error || !Array.isArray(j.results)) {\n    return { json: { ...baza, status: 'DO_PONOWIENIA', powod: 'Rejestr nie odpowiedział — sprawdzimy w następnym przebiegu' } };\n  }\n  const r = j.results.find((x) => x.siren === j.siren);\n  if (!r) return { json: { ...baza, status: 'BRAK_W_REJESTRZE', powod: 'Tego numeru nie ma w rejestrze Sirene' } };\n  let status = 'OK';\n  let powod = 'Firma działa, branża ' + r.activite_principale + (r.complements?.est_rge ? ', ma RGE' : '');\n  if (r.etat_administratif !== 'A') { status = 'ZAMKNIETA'; powod = 'Firma zamknięta w rejestrze od ' + (r.date_fermeture ?? '?'); }\n  else if (!NAF_OK.includes(r.activite_principale)) { status = 'NAF_INNY'; powod = 'Branża ' + r.activite_principale + ' nie pasuje do robót elektrycznych'; }\n  else if (j.wymagaRge && !r.complements?.est_rge) { status = 'BRAK_RGE'; powod = 'Zlecenie wymaga kwalifikacji RGE, a firma jej nie ma'; }\n  return { json: { ...baza, nazwaWRejestrze: r.nom_complet, naf: r.activite_principale, status, powod } };\n});\n"
+      },
+      "id": "92945335-0635-4a16-ab35-770606ac2799",
+      "name": "Oceń podwykonawcę",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "645bd2cd-4024-4e81-af5a-f2ccd8b3d393",
+              "name": "status",
+              "value": "BLEDNY_NUMER",
+              "type": "string"
+            },
+            {
+              "id": "9a1ed191-3b50-4a03-a4f2-086f5c618d2f",
+              "name": "powod",
+              "value": "Numer SIREN ma złą sumę kontrolną — sprawdź go na umowie lub fakturze",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1c6e9cf9-f05e-40cd-a423-5535fe447892",
+      "name": "Błędny numer",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1140,
+        420
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "942cb715-c0d9-44aa-a19a-70678b6c60f9",
+      "name": "Wyniki partii",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1800,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "id": "2e5f09b0-74cf-4afd-a0b2-c1a514618aca",
+      "name": "Pauza 1 s (limit API)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2020,
+        340
+      ],
+      "webhookId": "7529af08-633c-4eb5-a646-6d677b8bdbe2"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:podwykonawcy}}",
+          "mode": "id"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "siren",
+              "condition": "eq",
+              "keyValue": "={{ $json.siren }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "siren": "={{ $json.siren }}",
+            "nazwa": "={{ $json.nazwa }}",
+            "status": "={{ $json.status }}",
+            "powod": "={{ $json.powod }}",
+            "sprawdzono": "={{ $now.toFormat('yyyy-LL-dd') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "siren",
+              "displayName": "siren",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nazwa",
+              "displayName": "nazwa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "powod",
+              "displayName": "powod",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "sprawdzono",
+              "displayName": "sprawdzono",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "db307d43-f3d2-48d3-a5d9-3d2997a7ad3b",
+      "name": "Zapisz statusy",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fa0770b6-84b2-4ac7-a8e4-c77e3c041111",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "OK",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "b73ee732-a4e1-4f17-a6a3-25f5144b4cbb",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "DO_PONOWIENIA",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "ffd5179d-361f-4986-a0e4-63a0fbb19691",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "={{ $json.poprzedni }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b09fa7ad-8942-4fd6-a4e5-7c9d07b05ce7",
+      "name": "Zmiana na gorsze?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "zmiany",
+        "options": {}
+      },
+      "id": "6bee44d2-9c25-4e25-a951-00a4b801c1b8",
+      "name": "Lista zmian",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        920,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{mailpit}}/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'kontrola@firma-a.test', Name: 'Kontrola podwykonawców' }, To: [{ Email: 'zgodnosc@firma-a.test' }], Subject: 'Podwykonawcy do sprawdzenia: ' + $json.zmiany.length, Text: 'Zmiany u podwykonawców (' + $json.zmiany.length + '):\\n\\n' + $json.zmiany.map(z => '- ' + z.nazwa + ' (SIREN ' + z.siren + '): ' + z.status + ' — ' + z.powod).join('\\n') + '\\n\\nZablokować ich w systemie zleceń?\\nTAK: ' + $execution.resumeUrl + ($execution.resumeUrl.includes('?') ? '&' : '?') + 'decyzja=zablokuj\\nNIE: ' + $execution.resumeUrl + ($execution.resumeUrl.includes('?') ? '&' : '?') + 'decyzja=zostaw\\n(link ważny 3 dni)' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "4e4906dc-8263-493c-ae20-a3cde4431894",
+      "name": "Mail do działu zgodności",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1140,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "limitWaitTime": true,
+        "resumeAmount": 3,
+        "resumeUnit": "days",
+        "options": {}
+      },
+      "id": "d9c503ea-b5a2-4179-a520-9a628f5db6e1",
+      "name": "Czekaj na decyzję (3 dni)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        0
+      ],
+      "webhookId": "d9da1a48-8b64-488a-a750-375d94283c4c"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9e560349-dc60-4320-a247-a082346f9736",
+              "leftValue": "={{ $json.query?.decyzja }}",
+              "rightValue": "zablokuj",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9c835006-64d6-4801-adcc-0643b8ee4655",
+      "name": "Zablokować?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1580,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('Lista zmian').first().json.zmiany.map((z) => ({ json: { siren: z.siren } }));\n"
+      },
+      "id": "9437ccc4-b43f-44ef-ac98-52d65ced63bd",
+      "name": "Rozbij listę",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:podwykonawcy}}",
+          "mode": "id"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "siren",
+              "condition": "eq",
+              "keyValue": "={{ $json.siren }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "zablokowany": "={{ true }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "zablokowany",
+              "displayName": "zablokowany",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "28bdd4a5-4159-4974-afd8-1fa6c92a8c3f",
+      "name": "Oznacz: zablokowany",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2020,
+        -80
+      ]
+    }
+  ],
+  "connections": {
+    "Co poniedziałek 6:00": {
+      "main": [
+        [
+          {
+            "node": "Lista podwykonawców",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uruchom teraz": {
+      "main": [
+        [
+          {
+            "node": "Lista podwykonawców",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formularz: nowy podwykonawca": {
+      "main": [
+        [
+          {
+            "node": "Dopisz do listy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lista podwykonawców": {
+      "main": [
+        [
+          {
+            "node": "Po 5 naraz",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dopisz do listy": {
+      "main": [
+        [
+          {
+            "node": "Po 5 naraz",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Po 5 naraz": {
+      "main": [
+        [
+          {
+            "node": "Zapisz statusy",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Zmiana na gorsze?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sprawdź numer SIREN",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź numer SIREN": {
+      "main": [
+        [
+          {
+            "node": "Numer poprawny?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Numer poprawny?": {
+      "main": [
+        [
+          {
+            "node": "Rejestr Sirene",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Dołącz odpowiedź",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Błędny numer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rejestr Sirene": {
+      "main": [
+        [
+          {
+            "node": "Dołącz odpowiedź",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Dołącz odpowiedź": {
+      "main": [
+        [
+          {
+            "node": "Oceń podwykonawcę",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oceń podwykonawcę": {
+      "main": [
+        [
+          {
+            "node": "Wyniki partii",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Błędny numer": {
+      "main": [
+        [
+          {
+            "node": "Wyniki partii",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Wyniki partii": {
+      "main": [
+        [
+          {
+            "node": "Pauza 1 s (limit API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pauza 1 s (limit API)": {
+      "main": [
+        [
+          {
+            "node": "Po 5 naraz",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zmiana na gorsze?": {
+      "main": [
+        [
+          {
+            "node": "Lista zmian",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lista zmian": {
+      "main": [
+        [
+          {
+            "node": "Mail do działu zgodności",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail do działu zgodności": {
+      "main": [
+        [
+          {
+            "node": "Czekaj na decyzję (3 dni)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czekaj na decyzję (3 dni)": {
+      "main": [
+        [
+          {
+            "node": "Zablokować?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zablokować?": {
+      "main": [
+        [
+          {
+            "node": "Rozbij listę",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rozbij listę": {
+      "main": [
+        [
+          {
+            "node": "Oznacz: zablokowany",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "{{workflowId:firma-a-bledy}}"
+  },
+  "pinData": {}
+}

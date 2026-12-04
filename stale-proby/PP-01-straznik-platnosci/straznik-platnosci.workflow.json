@@ -1,0 +1,893 @@
+{
+  "name": "PP-01 Strażnik płatności przed przelewem",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "70ac035f-ebce-400a-831e-d97262972fe2",
+      "name": "W dni robocze 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "straznik-platnosci",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "d4ce55ae-f7d0-4007-8bee-09151c3f03b2",
+      "name": "Uruchom teraz",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [0, 200],
+      "webhookId": "f8a28fc1-b2ca-4ed8-88ca-55a728a38366"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fb5e8ccf-3681-443b-8d1f-05076ad398cc",
+              "name": "dzien",
+              "value": "={{ $json.body?.dzien ?? $now.toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "c54d0cc1-ba2f-4e98-8d42-1b6ed0e8a246",
+              "name": "progMaila",
+              "value": 15000,
+              "type": "number"
+            },
+            {
+              "id": "8d333f4a-c6ea-4aec-8dea-093b23871b7e",
+              "name": "mailDo",
+              "value": "ksiegowa@biuro-rachunkowe-abc.test",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "3be47e62-8407-4bba-873a-f60a8f8f39c6",
+      "name": "Parametry",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 100]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:faktury}}",
+          "mode": "id"
+        },
+        "returnAll": true
+      },
+      "id": "6b30ed75-847a-401c-8f75-f2b7505b1f9b",
+      "name": "Faktury do zapłaty",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [440, 100]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Suma kontrolna NIP (wagi 6,5,7,2,3,4,5,6,7): zły NIP nie idzie do białej listy (MF odrzuciłoby całą paczkę).\nconst nipOk = (nip) => {\n  if (!/^[0-9]{10}$/.test(nip)) return false;\n  const w = [6, 5, 7, 2, 3, 4, 5, 6, 7];\n  const suma = w.reduce((s, x, i) => s + x * Number(nip[i]), 0) % 11;\n  return suma !== 10 && suma === Number(nip[9]);\n};\nreturn $input.all().map((item) => {\n  const f = item.json;\n  const kraj = String(f.kraj || 'PL').toUpperCase();\n  const nip = String(f.nip).replace(/[^0-9A-Za-z]/g, '').replace(/^PL/i, '');\n  const rachunek = String(f.rachunek || '').replace(/[^0-9A-Za-z]/g, '').replace(/^PL/i, '');\n  return { json: { numer: f.numer, kontrahent: f.kontrahent, kraj, nip, rachunek, kwota: Number(f.kwota), nipPoprawny: kraj !== 'PL' || nipOk(nip) } };\n});"
+      },
+      "id": "f733c648-841e-4c49-8350-15556095b5b5",
+      "name": "Sprawdź NIP-y",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 100]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Jedno zapytanie zbiorcze do białej listy (maks. 30 NIP-ów; limit MF: 100 zapytań dziennie).\nconst nipy = [...new Set($input.all().map((i) => i.json).filter((f) => f.kraj === 'PL' && f.nipPoprawny).map((f) => f.nip))].slice(0, 30);\nreturn [{ json: { nipy: nipy.join(','), ile: nipy.length } }];"
+      },
+      "id": "d4d807f5-e868-47e9-8f5f-ced32ff15790",
+      "name": "Paczka NIP-ów",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, 100]
+    },
+    {
+      "parameters": {
+        "url": "={{zrodlo:wl}}/api/search/nips/{{ $json.nipy }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "date",
+              "value": "={{ $('Parametry').first().json.dzien }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "034df66b-7adf-4155-8e61-18b6b315185f",
+      "name": "Biała lista (paczka)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1100, 100],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Status VAT i rachunek z wyniku paczki; rachunki spoza listy jawnej sprawdza jeszcze metoda check (rachunki wirtualne).\nconst wl = $input.first().json;\nconst blad = wl.error !== undefined || !wl.result;\nconst wpisy = blad ? [] : wl.result.entries ?? [];\nreturn $('Sprawdź NIP-y').all().map((item) => {\n  const f = item.json;\n  const wynik = (status, powod) => ({ json: { ...f, status, powod } });\n  if (f.kraj !== 'PL') return f.nipPoprawny ? wynik('DO_VIES', '') : wynik('BŁĘDNY NIP', 'zły numer VAT');\n  if (!f.nipPoprawny) return wynik('BŁĘDNY NIP', 'zła suma kontrolna NIP');\n  if (blad) return wynik('DO PONOWIENIA', 'biała lista nie odpowiada');\n  const podmiot = (wpisy.find((e) => e.identifier === f.nip)?.subjects ?? [])[0];\n  if (!podmiot) return wynik('VAT NIEAKTYWNY', 'brak w wykazie podatników VAT');\n  if (podmiot.statusVat !== 'Czynny') return wynik('VAT NIEAKTYWNY', 'status VAT: ' + podmiot.statusVat);\n  if ((podmiot.accountNumbers ?? []).includes(f.rachunek)) return wynik('OK', 'rachunek na białej liście');\n  return wynik('DO_CHECK', '');\n});"
+      },
+      "id": "3b90fe4c-5362-443a-8359-114611565d87",
+      "name": "Oceń kontrahentów",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1320, 100]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f582be4e-9d93-4d12-8a6e-090938dc7ca7",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "DO_CHECK",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "rachunek do sprawdzenia"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "bf075348-e715-462e-8052-9650f5a7b763",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "DO_VIES",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "kontrahent z UE"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "gotowe"
+        }
+      },
+      "id": "424050a8-23a3-4849-849d-28559e11a020",
+      "name": "Co dalej?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [1540, 100]
+    },
+    {
+      "parameters": {
+        "url": "={{zrodlo:wl}}/api/check/nip/{{ $json.nip }}/bank-account/{{ $json.rachunek }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "date",
+              "value": "={{ $('Parametry').first().json.dzien }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "73c3fad7-7f76-43ac-8586-9ea434aabe5f",
+      "name": "Rachunek (check)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1760, -60],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0fba4c23-d1ca-42d3-8559-3df67092af5d",
+              "name": "numer",
+              "value": "={{ $('Oceń kontrahentów').item.json.numer }}",
+              "type": "string"
+            },
+            {
+              "id": "c401264e-32e5-43df-8e57-4b4dcbda93a7",
+              "name": "kontrahent",
+              "value": "={{ $('Oceń kontrahentów').item.json.kontrahent }}",
+              "type": "string"
+            },
+            {
+              "id": "fa3b1b50-7c42-4703-807c-c3a96eb08843",
+              "name": "kwota",
+              "value": "={{ $('Oceń kontrahentów').item.json.kwota }}",
+              "type": "number"
+            },
+            {
+              "id": "6013c11d-7057-4292-89bc-5ffaec404822",
+              "name": "status",
+              "value": "={{ $json.result?.accountAssigned === 'TAK' ? 'OK' : ($json.result?.accountAssigned === 'NIE' || JSON.stringify($json.error ?? '').includes('WL-1') ? 'RACHUNEK SPOZA LISTY' : 'DO PONOWIENIA') }}",
+              "type": "string"
+            },
+            {
+              "id": "5ffddc80-2df4-45b1-8b66-76a399d0cccf",
+              "name": "powod",
+              "value": "={{ $json.result?.accountAssigned === 'TAK' ? 'rachunek przypisany (check)' : ($json.result?.accountAssigned === 'NIE' ? 'rachunek nie należy do kontrahenta' : (JSON.stringify($json.error ?? '').includes('WL-1') ? 'błędny numer rachunku' : 'biała lista nie odpowiada')) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "2b48b9c7-17f5-4843-8493-35f84445bbd1",
+      "name": "Wynik rachunku",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1980, -60]
+    },
+    {
+      "parameters": {
+        "url": "={{zrodlo:vies}}/taxation_customs/vies/rest-api/ms/{{ $json.kraj }}/vat/{{ $json.nip.replace(/^[A-Z]{2}/, '') }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "5ccf063f-43a1-497e-82e6-8749bb5c4381",
+      "name": "VIES",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1760, 100],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f796e664-511e-4732-89a3-df9e8df786c9",
+              "name": "numer",
+              "value": "={{ $('Oceń kontrahentów').item.json.numer }}",
+              "type": "string"
+            },
+            {
+              "id": "415183b1-7066-4b34-8472-a6703c4d6f39",
+              "name": "kontrahent",
+              "value": "={{ $('Oceń kontrahentów').item.json.kontrahent }}",
+              "type": "string"
+            },
+            {
+              "id": "000d1f5e-d613-4a93-828e-bde5aa46e800",
+              "name": "kwota",
+              "value": "={{ $('Oceń kontrahentów').item.json.kwota }}",
+              "type": "number"
+            },
+            {
+              "id": "9e72b9db-834b-48a6-84d7-4b47e834f2e0",
+              "name": "status",
+              "value": "={{ $json.isValid === true ? 'OK' : (['INVALID', 'INVALID_INPUT'].includes($json.userError) ? 'VAT NIEAKTYWNY' : 'DO PONOWIENIA') }}",
+              "type": "string"
+            },
+            {
+              "id": "1341954c-f4fd-4945-81b1-17d2422ec5d9",
+              "name": "powod",
+              "value": "={{ $json.isValid === true ? 'VIES: numer aktywny' : (['INVALID', 'INVALID_INPUT'].includes($json.userError) ? 'VIES: numer nieaktywny' : 'VIES nie odpowiada (' + ($json.userError ?? 'błąd połączenia') + ')') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "9d1024f8-4a35-4d53-873e-8442a33a647a",
+      "name": "Wynik VIES",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1980, 100]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "51c32087-074a-4c2c-88c3-b3fc01be40ab",
+              "name": "numer",
+              "value": "={{ $json.numer }}",
+              "type": "string"
+            },
+            {
+              "id": "13463e70-e212-48b5-86bc-f784bd014441",
+              "name": "kontrahent",
+              "value": "={{ $json.kontrahent }}",
+              "type": "string"
+            },
+            {
+              "id": "aa6eb368-42f9-402e-8feb-223708408811",
+              "name": "kwota",
+              "value": "={{ $json.kwota }}",
+              "type": "number"
+            },
+            {
+              "id": "0d6de035-04b1-494a-89d3-735f0d788721",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "d3e6ed7e-5f4e-4755-8f89-16351352484d",
+              "name": "powod",
+              "value": "={{ $json.powod }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "4204dba4-f62f-4df2-886a-ddbaeabc1de8",
+      "name": "Wynik bez dalszych pytań",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1980, 260]
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "id": "9e55f3ea-834a-4ca6-8108-024804761cef",
+      "name": "Wszystkie wyniki",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [2200, 100]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:wyniki}}",
+          "mode": "id"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "numer",
+              "condition": "eq",
+              "keyValue": "={{ $json.numer }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "numer": "={{ $json.numer }}",
+            "kontrahent": "={{ $json.kontrahent }}",
+            "kwota": "={{ $json.kwota }}",
+            "status": "={{ $json.status }}",
+            "powod": "={{ $json.powod }}",
+            "sprawdzono": "={{ $('Parametry').first().json.dzien }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "numer",
+              "displayName": "numer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kontrahent",
+              "displayName": "kontrahent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kwota",
+              "displayName": "kwota",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "powod",
+              "displayName": "powod",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "sprawdzono",
+              "displayName": "sprawdzono",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "25657e28-566c-45d3-8b96-f13228d946fe",
+      "name": "Zapisz wynik",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [2420, 100]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ab3ba80b-d37a-42dd-8e40-32cda2e3ab7d",
+              "leftValue": "={{ ['RACHUNEK SPOZA LISTY', 'VAT NIEAKTYWNY', 'BŁĘDNY NIP'].includes($json.status) && $json.kwota > $('Parametry').first().json.progMaila }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "6ed0d2f3-ffc3-44f0-85c3-232ae0019c18",
+      "name": "Wstrzymać przelew?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [2640, 0]
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:maile}}",
+          "mode": "id"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "numer",
+              "condition": "eq",
+              "keyValue": "={{ $json.numer }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "={{ $json.status }}"
+            }
+          ]
+        }
+      },
+      "id": "78873894-b770-4b18-8200-10df2dede23f",
+      "name": "Jeszcze bez maila?",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [2860, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{mailpit}}/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'straznik@biuro-rachunkowe-abc.test', Name: 'Strażnik płatności' }, To: [{ Email: $('Parametry').first().json.mailDo }], Subject: 'Wstrzymaj przelew: ' + $json.numer + ' (' + $json.kontrahent + ')', Text: 'Faktura ' + $json.numer + ' od ' + $json.kontrahent + ' na ' + $json.kwota + ' zł: ' + $json.status + ' — ' + $json.powod + '. Sprawdź rachunek u kontrahenta innym kanałem (telefon), zanim zapłacisz.' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "f97f2f74-bb3f-4bb0-822f-41146c8e0071",
+      "name": "Mail do księgowej",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [3080, 0]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "{{dataTableId:maile}}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "numer": "={{ $('Jeszcze bez maila?').item.json.numer }}",
+            "status": "={{ $('Jeszcze bez maila?').item.json.status }}",
+            "dzien": "={{ $('Parametry').first().json.dzien }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "numer",
+              "displayName": "numer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "dzien",
+              "displayName": "dzien",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "4a085e1a-8ff8-40e3-810e-ed757c5fb6a5",
+      "name": "Zapamiętaj mail",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [3300, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const wyniki = $('Zapisz wynik').all().map((i) => i.json);\nconst statusy = {};\nfor (const w of wyniki) statusy[w.status] = (statusy[w.status] ?? 0) + 1;\nlet maile = 0;\ntry {\n  maile = $('Zapamiętaj mail').all().length;\n} catch (e) {\n  maile = 0;\n}\nreturn [{ json: { dzien: $('Parametry').first().json.dzien, sprawdzone: wyniki.length, statusy, maile } }];"
+      },
+      "id": "c2b97acf-2152-43da-8811-84f3658050df",
+      "name": "Podsumowanie",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2640, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "d396d8b2-fb42-4711-8094-e0cbe25d0dfb",
+      "name": "Odpowiedź",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [2860, 220]
+    }
+  ],
+  "connections": {
+    "W dni robocze 8:00": {
+      "main": [
+        [
+          {
+            "node": "Parametry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uruchom teraz": {
+      "main": [
+        [
+          {
+            "node": "Parametry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parametry": {
+      "main": [
+        [
+          {
+            "node": "Faktury do zapłaty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Faktury do zapłaty": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź NIP-y",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź NIP-y": {
+      "main": [
+        [
+          {
+            "node": "Paczka NIP-ów",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paczka NIP-ów": {
+      "main": [
+        [
+          {
+            "node": "Biała lista (paczka)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Biała lista (paczka)": {
+      "main": [
+        [
+          {
+            "node": "Oceń kontrahentów",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oceń kontrahentów": {
+      "main": [
+        [
+          {
+            "node": "Co dalej?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Co dalej?": {
+      "main": [
+        [
+          {
+            "node": "Rachunek (check)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "VIES",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wynik bez dalszych pytań",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rachunek (check)": {
+      "main": [
+        [
+          {
+            "node": "Wynik rachunku",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "VIES": {
+      "main": [
+        [
+          {
+            "node": "Wynik VIES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wynik rachunku": {
+      "main": [
+        [
+          {
+            "node": "Wszystkie wyniki",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wynik VIES": {
+      "main": [
+        [
+          {
+            "node": "Wszystkie wyniki",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Wynik bez dalszych pytań": {
+      "main": [
+        [
+          {
+            "node": "Wszystkie wyniki",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Wszystkie wyniki": {
+      "main": [
+        [
+          {
+            "node": "Zapisz wynik",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz wynik": {
+      "main": [
+        [
+          {
+            "node": "Wstrzymać przelew?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Podsumowanie",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wstrzymać przelew?": {
+      "main": [
+        [
+          {
+            "node": "Jeszcze bez maila?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jeszcze bez maila?": {
+      "main": [
+        [
+          {
+            "node": "Mail do księgowej",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail do księgowej": {
+      "main": [
+        [
+          {
+            "node": "Zapamiętaj mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Podsumowanie": {
+      "main": [
+        [
+          {
+            "node": "Odpowiedź",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

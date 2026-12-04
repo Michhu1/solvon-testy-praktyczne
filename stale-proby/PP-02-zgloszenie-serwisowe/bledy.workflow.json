@@ -1,0 +1,47 @@
+{
+  "name": "PP-02 Błędy zgłoszeń",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "78fd3c47-4643-4b11-8638-dd80ad7adbef",
+      "name": "Błąd w workflow",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{mailpit}}/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'automat@chlodnictwo-mroz.test', Name: 'Automat zgłoszeń' }, To: [{ Email: 'admin@chlodnictwo-mroz.test' }], Subject: 'Błąd w workflow: ' + $json.workflow.name, Text: 'Węzeł: ' + ($json.execution.lastNodeExecuted ?? '?') + '\\nBłąd: ' + ($json.execution.error?.message ?? '?') + '\\nZgłoszenie nie zostało przyjęte — oddzwoń do klienta.' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "277ab86e-2341-4c99-89fa-165fe10a9775",
+      "name": "Mail do administratora",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 0]
+    }
+  ],
+  "connections": {
+    "Błąd w workflow": {
+      "main": [
+        [
+          {
+            "node": "Mail do administratora",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
