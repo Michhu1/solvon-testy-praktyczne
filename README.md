@@ -23,6 +23,20 @@ Nie kontaktowaliśmy się z nimi, nie korzystaliśmy z ich danych niepublicznych
 złego o żadnej prawdziwej firmie — „problemy” w danych testowych są celowo wstawionymi przykładami. Maile nie wychodziły
 na zewnątrz: trafiały do testowej skrzynki. Adresy na zrzutach i w plikach są w domenie `.test` (nie istnieje).
 
+## Nocne eksperymenty
+
+<!-- NOCE:START — tę część generuje scripts/nocne/strona-nocy.mjs z nocne/*/noc.json; nie edytuj ręcznie -->
+
+Co noc automat losuje prawdziwą firmę z Europy, bada ją z publicznych źródeł, projektuje i buduje w Solvonie workflowy w jej skali i porównuje je z n8n. Firmy są bez nazw. Wszystkie noce: [nocne/](nocne/README.md).
+
+### 2026-12-11 — Firma A — usługi, Włochy, mała
+
+Zbudowano 2 z 4 zaprojektowanych workflowów; działa 2/2 w Solvonie i 2/2 w n8n; robi, co miał: 0/2 (❌ 1).
+
+<a href="nocne/2026-12-11/README.md"><img src="nocne/2026-12-11/zrzuty/wf-1-solvon.png" width="560" alt="Płótno Solvona — noc 2026-12-11"></a>
+
+<!-- NOCE:END -->
+
 ## Rundy
 
 Najnowsza runda jest na górze. Każda runda ma tu swój nagłówek, wnioski i zrzuty ekranu; szczegóły i pliki do

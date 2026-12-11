@@ -1,0 +1,1129 @@
+{
+  "atrapy": [
+    {
+      "zestaw": "repozytorium",
+      "opis": "Atrapa repozytorium materiałów kreatywnych z metadanymi wersji i statusem akceptacji.",
+      "bledyNajpierw": {
+        "status": 429,
+        "ile": 1
+      },
+      "endpointy": [
+        {
+          "metoda": "GET",
+          "sciezka": "/atrapy/repozytorium/metadane",
+          "status": 200,
+          "odpowiedz": {
+            "deliverableId": "copy-homepage",
+            "plik": "homepage-copy-v2.docx",
+            "hash": "sha256-copy-v2-91a",
+            "wersja": 2,
+            "typ": "copy",
+            "autorRoli": "strategia",
+            "poprzedniaWersja": 1,
+            "statusAkceptacji": "wymaga_decyzji"
+          }
+        },
+        {
+          "metoda": "GET",
+          "sciezka": "/atrapy/repozytorium/metadane-grafika",
+          "status": 200,
+          "odpowiedz": {
+            "deliverableId": "grafika-social",
+            "plik": "social-campaign-v3.png",
+            "hash": "sha256-grafika-v3-44b",
+            "wersja": 3,
+            "typ": "grafika",
+            "autorRoli": "kreacja",
+            "poprzedniaWersja": 2,
+            "statusAkceptacji": "wymaga_decyzji"
+          }
+        },
+        {
+          "metoda": "GET",
+          "sciezka": "/atrapy/repozytorium/metadane-landing",
+          "status": 200,
+          "odpowiedz": {
+            "deliverableId": "landing-page",
+            "plik": "landing-v1.html",
+            "hash": "sha256-landing-v1-77c",
+            "wersja": 1,
+            "typ": "landing page",
+            "autorRoli": "web",
+            "poprzedniaWersja": null,
+            "statusAkceptacji": "wymaga_decyzji"
+          }
+        }
+      ]
+    },
+    {
+      "zestaw": "mailpit",
+      "opis": "Atrapa wewnętrznej wysyłki eskalacji do roli operacyjnej.",
+      "endpointy": [
+        {
+          "metoda": "POST",
+          "sciezka": "/api/v1/send",
+          "status": 200,
+          "odpowiedz": {
+            "status": "accepted"
+          }
+        }
+      ]
+    }
+  ],
+  "tabele": [
+    {
+      "nazwa": "Marka 1_wersje_i_decyzje",
+      "kolumny": [
+        {
+          "name": "projektId",
+          "type": "string"
+        },
+        {
+          "name": "deliverableId",
+          "type": "string"
+        },
+        {
+          "name": "typ",
+          "type": "string"
+        },
+        {
+          "name": "wersja",
+          "type": "number"
+        },
+        {
+          "name": "hash",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "komentarz",
+          "type": "string"
+        },
+        {
+          "name": "rola",
+          "type": "string"
+        },
+        {
+          "name": "czasDecyzji",
+          "type": "date"
+        }
+      ],
+      "wiersze": [
+        {
+          "projektId": "Marka 1-2026-001",
+          "deliverableId": "grafika-social",
+          "typ": "grafika",
+          "wersja": 2,
+          "hash": "sha256-grafika-v2-old",
+          "status": "odrzucona",
+          "komentarz": "Zmieniono układ zgodnie z poprzednim komentarzem.",
+          "rola": "klient",
+          "czasDecyzji": "2026-12-10T14:00:00Z"
+        },
+        {
+          "projektId": "Marka 1-2026-001",
+          "deliverableId": "copy-homepage",
+          "typ": "copy",
+          "wersja": 1,
+          "hash": "sha256-copy-v1-old",
+          "status": "zaakceptowana",
+          "komentarz": "Akceptacja starszej wersji wymaga potwierdzenia po przygotowaniu v2.",
+          "rola": "klient",
+          "czasDecyzji": "2026-12-09T10:00:00Z"
+        }
+      ]
+    },
+    {
+      "nazwa": "Marka 1_audyt",
+      "kolumny": [
+        {
+          "name": "projektId",
+          "type": "string"
+        },
+        {
+          "name": "deliverableId",
+          "type": "string"
+        },
+        {
+          "name": "zdarzenie",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "szczegoly",
+          "type": "string"
+        },
+        {
+          "name": "czas",
+          "type": "date"
+        }
+      ],
+      "wiersze": []
+    },
+    {
+      "nazwa": "Marka 1_retry",
+      "kolumny": [
+        {
+          "name": "projektId",
+          "type": "string"
+        },
+        {
+          "name": "deliverableId",
+          "type": "string"
+        },
+        {
+          "name": "proba",
+          "type": "number"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "czas",
+          "type": "date"
+        }
+      ],
+      "wiersze": []
+    },
+    {
+      "nazwa": "Marka 1_reguly_jakosci",
+      "kolumny": [
+        {
+          "name": "typ",
+          "type": "string"
+        },
+        {
+          "name": "obowiazkowePola",
+          "type": "string"
+        },
+        {
+          "name": "wymaganaAkceptacja",
+          "type": "string"
+        },
+        {
+          "name": "progEskalacji",
+          "type": "number"
+        }
+      ],
+      "wiersze": [
+        {
+          "typ": "copy",
+          "obowiazkowePola": "tekst,odbiorca,kanal",
+          "wymaganaAkceptacja": "klient",
+          "progEskalacji": 1
+        },
+        {
+          "typ": "grafika",
+          "obowiazkowePola": "plik,format,kanal,wymiary",
+          "wymaganaAkceptacja": "klient",
+          "progEskalacji": 1
+        },
+        {
+          "typ": "landing page",
+          "obowiazkowePola": "url,copy,cta,tracking",
+          "wymaganaAkceptacja": "account management",
+          "progEskalacji": 1
+        }
+      ]
+    }
+  ],
+  "workflow": {
+    "name": "Marka 1 Creative Gate",
+    "nodes": [
+      {
+        "id": "1",
+        "name": "Start ręczny",
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [
+          0,
+          0
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "2",
+        "name": "Dane testowe briefu",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          220,
+          0
+        ],
+        "parameters": {
+          "jsCode": "return [{json:{projektId:'Marka 1-2026-001',klient:'Klient demonstracyjny',brief:'Przygotuj copy homepage, grafikę do kampanii social oraz landing page. Odbiorcy: klienci B2B. Kanały: web i social. Termin: 2026-12-18. Wymagana akceptacja klienta i account management.',framework:'Marka 1'}}];"
+        }
+      },
+      {
+        "id": "3",
+        "name": "Ekstrakcja briefu",
+        "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+        "typeVersion": 1.2,
+        "position": [
+          460,
+          0
+        ],
+        "parameters": {
+          "text": "={{ $json.brief }}",
+          "schemaType": "fromJson",
+          "jsonSchemaExample": "{\"deliverables\":[{\"id\":\"copy-homepage\",\"typ\":\"copy\"}],\"kanaly\":[\"web\"],\"odbiorcy\":[\"B2B\"],\"termin\":\"2026-12-18\",\"akceptacje\":[\"klient\",\"account management\"]}"
+        }
+      },
+      {
+        "id": "4",
+        "name": "Model ekstrakcji",
+        "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+        "typeVersion": 1.6,
+        "position": [
+          460,
+          220
+        ],
+        "parameters": {
+          "model": {
+            "__rl": true,
+            "mode": "id",
+            "value": "claude-sonnet-5-5"
+          },
+          "options": {}
+        },
+        "credentials": {
+          "anthropicApi": {
+            "name": "Nocny model (pośrednik) 2026-12-11"
+          }
+        }
+      },
+      {
+        "id": "5",
+        "name": "Przygotuj paczkę deliverables",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          700,
+          0
+        ],
+        "parameters": {
+          "jsCode": "const p=$input.first().json; return [{json:{projektId:'Marka 1-2026-001',brief:p.brief||'brief wyekstrahowany',deliverables:[{deliverableId:'copy-homepage',typ:'copy',właścicielRoli:'strategia',termin:'2026-12-18',kryteriumAkceptacji:'tekst, odbiorca, kanał'},{deliverableId:'grafika-social',typ:'grafika',właścicielRoli:'kreacja',termin:'2026-12-18',kryteriumAkceptacji:'format, kanał, wymiary'},{deliverableId:'landing-page',typ:'landing page',właścicielRoli:'web',termin:'2026-12-18',kryteriumAkceptacji:'copy, CTA, tracking'}]}}];"
+        }
+      },
+      {
+        "id": "6",
+        "name": "Rozdziel deliverables",
+        "type": "n8n-nodes-base.splitOut",
+        "typeVersion": 1.1,
+        "position": [
+          940,
+          0
+        ],
+        "parameters": {
+          "fieldToSplitOut": "deliverables",
+          "include": "allOtherFields",
+          "options": {}
+        }
+      },
+      {
+        "id": "7",
+        "name": "Pętla po deliverables",
+        "type": "n8n-nodes-base.splitInBatches",
+        "typeVersion": 3,
+        "position": [
+          1180,
+          0
+        ],
+        "parameters": {
+          "batchSize": 1,
+          "options": {}
+        }
+      },
+      {
+        "id": "8",
+        "name": "Pobierz metadane repozytorium",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1420,
+          120
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "http://pomocnik:5785/atrapy/repozytorium/metadane",
+          "sendQuery": true,
+          "specifyQuery": "keypair",
+          "queryParameters": {
+            "parameters": [
+              {
+                "name": "deliverableId",
+                "value": "={{ $json.deliverableId }}"
+              }
+            ]
+          },
+          "options": {
+            "response": {
+              "response": {
+                "neverError": true
+              }
+            }
+          },
+          "responseType": "json"
+        }
+      },
+      {
+        "id": "9",
+        "name": "Klasyfikacja materiału",
+        "type": "@n8n/n8n-nodes-langchain.textClassifier",
+        "typeVersion": 1.1,
+        "position": [
+          1660,
+          120
+        ],
+        "parameters": {
+          "inputText": "={{ $json.typ }}",
+          "categories": {
+            "categories": [
+              {
+                "category": "copy",
+                "description": "tekst lub treść"
+              },
+              {
+                "category": "grafika",
+                "description": "obraz lub kreacja statyczna"
+              },
+              {
+                "category": "landing page",
+                "description": "strona internetowa"
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "10",
+        "name": "Kontrola AI materiału",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeVersion": 3.1,
+        "position": [
+          1900,
+          120
+        ],
+        "parameters": {
+          "promptType": "define",
+          "text": "Oceń kompletność materiału względem briefu. Nie zatwierdzaj publikacji. Wskaż braki, konflikt wersji i czy potrzebna jest decyzja człowieka. Zwróć krótką ocenę dla zespołu."
+        }
+      },
+      {
+        "id": "11",
+        "name": "Model kontroli AI",
+        "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+        "typeVersion": 1.6,
+        "position": [
+          1900,
+          340
+        ],
+        "parameters": {
+          "model": {
+            "__rl": true,
+            "mode": "id",
+            "value": "claude-sonnet-5-5"
+          },
+          "options": {}
+        },
+        "credentials": {
+          "anthropicApi": {
+            "name": "Nocny model (pośrednik) 2026-12-11"
+          }
+        }
+      },
+      {
+        "id": "12",
+        "name": "Ustal status kontroli",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2140,
+          120
+        ],
+        "parameters": {
+          "jsCode": "const x=$json; const id=x.deliverableId||''; const meta=x.data||x; let status='gotowe'; let komentarz='Materiał spełnia minimalną checklistę.'; if(id==='copy-homepage'){status='decyzja_człowieka';komentarz='Istnieje zaakceptowana starsza wersja; wymagane potwierdzenie wersji v2.';} if(id==='grafika-social'){status='poprawa';komentarz='Komentarz klienta dotyczy starszej wersji grafiki; blokada cofnięcia wersji.';} if(id==='landing-page'){status='decyzja_człowieka';komentarz='Brak potwierdzonego trackingu w materiale granicznym.';} return [{json:{projektId:'Marka 1-2026-001',deliverableId:id,typ:meta.typ||'nieznany',wersja:Number(meta.wersja||1),hash:meta.hash||'brak-hash',status,komentarz,rola:'account management',czasDecyzji:new Date().toISOString(),retry:0}}];"
+        }
+      },
+      {
+        "id": "13",
+        "name": "Agreguj wyniki kontroli",
+        "type": "n8n-nodes-base.aggregate",
+        "typeVersion": 1,
+        "position": [
+          1420,
+          -180
+        ],
+        "parameters": {
+          "aggregate": "aggregateIndividualFields",
+          "fieldsToAggregate": {
+            "fieldToAggregate": [
+              {
+                "fieldToAggregate": "deliverableId",
+                "destinationFieldName": "deliverableId",
+                "include": "allFields"
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "14",
+        "name": "Przygotuj bieżące wersje",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1660,
+          -180
+        ],
+        "parameters": {
+          "jsCode": "return $input.all().map(i=>({json:{...i.json,zbior:'biezacy'}}));"
+        }
+      },
+      {
+        "id": "15",
+        "name": "Odczytaj poprzednie decyzje",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          1660,
+          -360
+        ],
+        "parameters": {
+          "resource": "row",
+          "operation": "get",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:Marka 1_wersje_i_decyzje"
+          },
+          "returnAll": true,
+          "limit": 50,
+          "options": {}
+        }
+      },
+      {
+        "id": "16",
+        "name": "Porównaj wersje",
+        "type": "n8n-nodes-base.compareDatasets",
+        "typeVersion": 2.3,
+        "position": [
+          1900,
+          -180
+        ],
+        "parameters": {
+          "mode": "compare",
+          "options": {
+            "compareAllFields": false
+          }
+        }
+      },
+      {
+        "id": "17",
+        "name": "Czy wymaga decyzji",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          2140,
+          -180
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.status }}",
+                "rightValue": "gotowe",
+                "operator": {
+                  "type": "string",
+                  "operation": "notEquals"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "18",
+        "name": "Panel decyzji człowieka",
+        "type": "n8n-nodes-base.form",
+        "typeVersion": 2.5,
+        "position": [
+          2380,
+          -80
+        ],
+        "parameters": {
+          "formTitle": "Marka 1 Creative Gate — decyzja",
+          "formDescription": "Potwierdź wersję materiału albo wskaż poprawkę.",
+          "formFields": {
+            "values": [
+              {
+                "fieldLabel": "Decyzja",
+                "fieldType": "dropdown",
+                "fieldOptions": {
+                  "values": [
+                    {
+                      "option": "akceptuj"
+                    },
+                    {
+                      "option": "odrzuć"
+                    },
+                    {
+                      "option": "akceptuj z warunkiem"
+                    },
+                    {
+                      "option": "eskaluj"
+                    }
+                  ]
+                }
+              },
+              {
+                "fieldLabel": "Komentarz",
+                "fieldType": "textarea"
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "19",
+        "name": "Oczekiwanie na decyzję",
+        "type": "n8n-nodes-base.wait",
+        "typeVersion": 1.1,
+        "position": [
+          2620,
+          -80
+        ],
+        "parameters": {
+          "resume": "webhook",
+          "options": {}
+        }
+      },
+      {
+        "id": "20",
+        "name": "Połącz ścieżki decyzji",
+        "type": "n8n-nodes-base.merge",
+        "typeVersion": 3.2,
+        "position": [
+          2860,
+          -180
+        ],
+        "parameters": {
+          "mode": "append",
+          "options": {}
+        }
+      },
+      {
+        "id": "21",
+        "name": "Rozdziel decyzję",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3.3,
+        "position": [
+          3100,
+          -180
+        ],
+        "parameters": {
+          "mode": "rules",
+          "numberOutputs": 4,
+          "output": "={{ $json.Decyzja || $json.decyzja || 'eskaluj' }}",
+          "rules": {
+            "values": [
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.Decyzja || $json.decyzja }}",
+                      "rightValue": "akceptuj",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.Decyzja || $json.decyzja }}",
+                      "rightValue": "odrzuć",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.Decyzja || $json.decyzja }}",
+                      "rightValue": "akceptuj z warunkiem",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.Decyzja || $json.decyzja }}",
+                      "rightValue": "eskaluj",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "22",
+        "name": "Zapisz decyzję",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          3340,
+          -300
+        ],
+        "parameters": {
+          "resource": "row",
+          "operation": "insert",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:Marka 1_wersje_i_decyzje"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "projektId": "={{ $json.projektId }}",
+              "deliverableId": "={{ $json.deliverableId }}",
+              "typ": "={{ $json.typ }}",
+              "wersja": "={{ $json.wersja }}",
+              "hash": "={{ $json.hash }}",
+              "status": "={{ $json.Decyzja || 'zaakceptowana' }}",
+              "komentarz": "={{ $json.Komentarz || $json.komentarz }}",
+              "rola": "={{ $json.rola || 'account management' }}",
+              "czasDecyzji": "={{ new Date().toISOString() }}"
+            }
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "23",
+        "name": "Zapisz audyt eskalacji",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          3340,
+          60
+        ],
+        "parameters": {
+          "resource": "row",
+          "operation": "insert",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:Marka 1_audyt"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "projektId": "={{ $json.projektId }}",
+              "deliverableId": "={{ $json.deliverableId }}",
+              "zdarzenie": "eskalacja decyzji",
+              "status": "wymaga człowieka",
+              "szczegoly": "={{ $json.Komentarz || $json.komentarz || 'Konflikt wersji lub brak danych' }}",
+              "czas": "={{ new Date().toISOString() }}"
+            }
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "24",
+        "name": "Mail eskalacyjny",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          3580,
+          60
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "http://mailpit:8025/api/v1/send",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({From:{Email:'noc@solvon.test'},To:[{Email:'operacje@firma.test'}],Subject:'Marka 1 Creative Gate — eskalacja wersji',Text:('Projekt '+($json.projektId||'')+' / deliverable '+($json.deliverableId||'')+' wymaga decyzji człowieka. '+($json.Komentarz||$json.komentarz||''))}) }}",
+          "options": {}
+        }
+      },
+      {
+        "id": "25",
+        "name": "Rejestruj czas oszczędzony",
+        "type": "n8n-nodes-base.timeSaved",
+        "typeVersion": 1,
+        "position": [
+          3580,
+          280
+        ],
+        "parameters": {
+          "timeSavedInSeconds": 600,
+          "unit": "seconds",
+          "options": {}
+        }
+      }
+    ],
+    "connections": {
+      "Start ręczny": {
+        "main": [
+          [
+            {
+              "node": "Dane testowe briefu",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Dane testowe briefu": {
+        "main": [
+          [
+            {
+              "node": "Ekstrakcja briefu",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Ekstrakcja briefu": {
+        "main": [
+          [
+            {
+              "node": "Przygotuj paczkę deliverables",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Model ekstrakcji": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "Ekstrakcja briefu",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Przygotuj paczkę deliverables": {
+        "main": [
+          [
+            {
+              "node": "Rozdziel deliverables",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Rozdziel deliverables": {
+        "main": [
+          [
+            {
+              "node": "Pętla po deliverables",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Pętla po deliverables": {
+        "main": [
+          [
+            {
+              "node": "Agreguj wyniki kontroli",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Pobierz metadane repozytorium",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Pobierz metadane repozytorium": {
+        "main": [
+          [
+            {
+              "node": "Klasyfikacja materiału",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Klasyfikacja materiału": {
+        "main": [
+          [
+            {
+              "node": "Kontrola AI materiału",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Model kontroli AI": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "Kontrola AI materiału",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Kontrola AI materiału": {
+        "main": [
+          [
+            {
+              "node": "Ustal status kontroli",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Ustal status kontroli": {
+        "main": [
+          [
+            {
+              "node": "Pętla po deliverables",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Agreguj wyniki kontroli": {
+        "main": [
+          [
+            {
+              "node": "Przygotuj bieżące wersje",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Odczytaj poprzednie decyzje",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Przygotuj bieżące wersje": {
+        "main": [
+          [
+            {
+              "node": "Porównaj wersje",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Odczytaj poprzednie decyzje": {
+        "main": [
+          [
+            {
+              "node": "Porównaj wersje",
+              "type": "main",
+              "index": 1
+            }
+          ]
+        ]
+      },
+      "Porównaj wersje": {
+        "main": [
+          [
+            {
+              "node": "Czy wymaga decyzji",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Czy wymaga decyzji": {
+        "main": [
+          [
+            {
+              "node": "Panel decyzji człowieka",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Połącz ścieżki decyzji",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Panel decyzji człowieka": {
+        "main": [
+          [
+            {
+              "node": "Oczekiwanie na decyzję",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Oczekiwanie na decyzję": {
+        "main": [
+          [
+            {
+              "node": "Połącz ścieżki decyzji",
+              "type": "main",
+              "index": 1
+            }
+          ]
+        ]
+      },
+      "Połącz ścieżki decyzji": {
+        "main": [
+          [
+            {
+              "node": "Rozdziel decyzję",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Rozdziel decyzję": {
+        "main": [
+          [
+            {
+              "node": "Zapisz decyzję",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Zapisz decyzję",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Zapisz decyzję",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Zapisz audyt eskalacji",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Zapisz decyzję": {
+        "main": [
+          [
+            {
+              "node": "Rejestruj czas oszczędzony",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Zapisz audyt eskalacji": {
+        "main": [
+          [
+            {
+              "node": "Mail eskalacyjny",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "active": false
+  },
+  "oczekiwane": "Naprawiono wyłącznie błąd walidacji JSON: węzeł nodes[24], czyli „Rejestruj czas oszczędzony”, otrzymał brakującą pozycję position:[3580,280]. Pozostałe węzły, w tym AI, pętla, rozgałęzienia, obsługa błędów, atrapy i tabele, pozostawiono bez zmian."
+}

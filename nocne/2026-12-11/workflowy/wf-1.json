@@ -1,0 +1,553 @@
+{
+  "atrapy": [
+    {
+      "zestaw": "mailpit",
+      "opis": "Atrapa wysyłki wiadomości eskalacyjnej do roli account managementu",
+      "endpointy": [
+        {
+          "metoda": "POST",
+          "sciezka": "/api/v1/send",
+          "status": 200,
+          "odpowiedz": {
+            "message": "accepted"
+          }
+        }
+      ]
+    }
+  ],
+  "tabele": [
+    {
+      "nazwa": "briefy_wersje",
+      "kolumny": [
+        {
+          "name": "briefId",
+          "type": "string"
+        },
+        {
+          "name": "client",
+          "type": "string"
+        },
+        {
+          "name": "projectName",
+          "type": "string"
+        },
+        {
+          "name": "services",
+          "type": "string"
+        },
+        {
+          "name": "deadline",
+          "type": "date"
+        },
+        {
+          "name": "completeness",
+          "type": "number"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "route",
+          "type": "string"
+        },
+        {
+          "name": "duplicate",
+          "type": "boolean"
+        },
+        {
+          "name": "missingFields",
+          "type": "string"
+        }
+      ],
+      "wiersze": [
+        {
+          "briefId": "BR-000",
+          "client": "Demo Client",
+          "projectName": "Spring performance campaign",
+          "services": "performance,social",
+          "deadline": "2026-12-20",
+          "completeness": 100,
+          "status": "active",
+          "route": "performance-social",
+          "duplicate": false,
+          "missingFields": ""
+        }
+      ]
+    },
+    {
+      "nazwa": "audyt_briefow",
+      "kolumny": [
+        {
+          "name": "briefId",
+          "type": "string"
+        },
+        {
+          "name": "event",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "missingFields",
+          "type": "string"
+        },
+        {
+          "name": "duplicate",
+          "type": "boolean"
+        },
+        {
+          "name": "route",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "wiersze": []
+    }
+  ],
+  "workflow": {
+    "name": "Brief-to-Project z kontrolą kompletności",
+    "nodes": [
+      {
+        "id": "1",
+        "name": "Manual Trigger",
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [
+          0,
+          0
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "2",
+        "name": "Dane testowe briefów",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          220,
+          0
+        ],
+        "parameters": {
+          "jsCode": "return [{ json: { briefy: [\n  {\n    briefId: 'BR-001',\n    tekst: 'Klient Alfa. Kampania performance i social media dla premiery produktu. Cel: pozyskanie leadów. Kanały: Google Ads, Meta Ads i Instagram. Budżet 18000 EUR. Start 2027-01-15, koniec 2027-02-15. Materiały produktowe będą dostępne 2027-01-05. Osoba zatwierdzająca po stronie klienta: rola marketing managera. Deliverables: strategia kampanii, kreacje reklamowe, konfiguracja kampanii i raport końcowy.',\n    existingBriefIds: []\n  },\n  {\n    briefId: 'BR-002',\n    tekst: 'Klient Beta. Ta sama kampania Spring performance campaign co w poprzednim briefie. Potrzebne działania performance i social. Budżet 12000 EUR. Termin 2026-12-20. Brak wskazania osoby zatwierdzającej oraz brak potwierdzenia materiałów.',\n    existingBriefIds: ['BR-000']\n  },\n  {\n    briefId: 'BR-003',\n    tekst: 'Klient Gamma. Jednocześnie kampania performance, produkcja wideo i landing page. Termin rozpoczęcia 2027-01-10, ale materiały do produkcji będą dopiero 2027-01-20. Budżet 25000 EUR. Kanały: Meta i strona internetowa. Brak osoby zatwierdzającej. Deliverables: film reklamowy, kampania Meta, landing page.',\n    existingBriefIds: []\n  }\n] } }];"
+        }
+      },
+      {
+        "id": "3",
+        "name": "Podział briefów",
+        "type": "n8n-nodes-base.splitOut",
+        "typeVersion": 1.1,
+        "position": [
+          440,
+          0
+        ],
+        "parameters": {
+          "fieldToSplitOut": "briefy",
+          "include": "noOtherFields",
+          "options": {}
+        }
+      },
+      {
+        "id": "4",
+        "name": "Ekstrakcja danych briefu",
+        "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+        "typeVersion": 1.2,
+        "position": [
+          680,
+          0
+        ],
+        "parameters": {
+          "text": "={{ JSON.stringify({ briefId: $json.briefId, existingBriefIds: $json.existingBriefIds || [], tekst: $json.tekst }) }}",
+          "schemaType": "manual",
+          "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"briefId\": { \"type\": \"string\" },\n    \"existingBriefIds\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n    \"client\": { \"type\": \"string\" },\n    \"projectName\": { \"type\": \"string\" },\n    \"services\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n    \"objective\": { \"type\": \"string\" },\n    \"channels\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n    \"budget\": { \"type\": \"number\" },\n    \"startDate\": { \"type\": \"string\" },\n    \"deadline\": { \"type\": \"string\" },\n    \"materialsReady\": { \"type\": \"boolean\" },\n    \"materialsDate\": { \"type\": \"string\" },\n    \"approverRole\": { \"type\": \"string\" },\n    \"deliverables\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } }\n  },\n  \"required\": [\"briefId\", \"existingBriefIds\", \"client\", \"projectName\", \"services\", \"channels\", \"deadline\", \"materialsReady\", \"approverRole\", \"deliverables\"]\n}",
+          "options": {}
+        }
+      },
+      {
+        "id": "5",
+        "name": "Model Claude Sonnet",
+        "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+        "typeVersion": 1.3,
+        "position": [
+          680,
+          220
+        ],
+        "parameters": {
+          "model": {
+            "__rl": true,
+            "mode": "id",
+            "value": "claude-sonnet-5-5"
+          },
+          "options": {}
+        },
+        "credentials": {
+          "anthropicApi": {
+            "name": "Nocny model (pośrednik) 2026-12-11"
+          }
+        }
+      },
+      {
+        "id": "6",
+        "name": "Walidacja i routing briefu",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          920,
+          0
+        ],
+        "parameters": {
+          "jsCode": "return $input.all().map(item => {\n  const d = item.json;\n  const services = Array.isArray(d.services) ? d.services : [];\n  const missing = [];\n  if (!d.client) missing.push('client');\n  if (!d.projectName) missing.push('projectName');\n  if (!services.length) missing.push('services');\n  if (!d.deadline) missing.push('deadline');\n  if (!d.approverRole || /brak|nie wskazano|nie podano/i.test(String(d.approverRole))) missing.push('approverRole');\n  const materialsAfterStart = d.materialsDate && d.startDate && String(d.materialsDate) > String(d.startDate);\n  if (d.materialsReady !== true || materialsAfterStart) missing.push('materialsReady');\n  if (!Array.isArray(d.deliverables) || !d.deliverables.length) missing.push('deliverables');\n  const duplicate = Array.isArray(d.existingBriefIds) && d.existingBriefIds.length > 0;\n  if (duplicate) missing.push('duplicateReview');\n  const text = services.join(' ').toLowerCase();\n  let route = 'koordynacja-wielousługowa';\n  let routeIndex = 2;\n  if (text.includes('branding') && services.length === 1) {\n    route = 'branding';\n    routeIndex = 0;\n  } else if ((text.includes('performance') || text.includes('social')) && services.length <= 2) {\n    route = 'performance-social';\n    routeIndex = 1;\n  }\n  const completeness = Math.max(0, Math.round((8 - missing.length) / 8 * 100));\n  const blocked = missing.length > 0;\n  return { json: {\n    ...d,\n    briefId: d.briefId || 'BR-UNKNOWN',\n    services: services.join(','),\n    missingFields: missing.join(','),\n    completeness,\n    duplicate,\n    route,\n    routeIndex,\n    status: blocked ? 'blokada danych' : 'gotowy do utworzenia',\n    event: blocked ? 'brief_requires_review' : 'project_candidate',\n    reason: duplicate ? 'Możliwy duplikat — decyzja account managementu wymagana przed utworzeniem projektu.' : (missing.length ? 'Brief nie spełnia wymaganych pól lub zależności czasowych.' : 'Brief kompletny.')\n  } };\n});"
+        }
+      },
+      {
+        "id": "7",
+        "name": "Czy brief kompletny",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          1160,
+          0
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.completeness }}",
+                "rightValue": 100,
+                "operator": {
+                  "type": "number",
+                  "operation": "equals"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "8",
+        "name": "Routing właściciela procesu",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3.2,
+        "position": [
+          1400,
+          -120
+        ],
+        "parameters": {
+          "mode": "expression",
+          "numberOutputs": 3,
+          "output": "={{ $json.routeIndex }}",
+          "rules": {
+            "values": [
+              {
+                "outputKey": "branding"
+              },
+              {
+                "outputKey": "performance-social"
+              },
+              {
+                "outputKey": "koordynacja-wielousługowa"
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "9",
+        "name": "Zapisz kartę projektu",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          1660,
+          -120
+        ],
+        "parameters": {
+          "resource": "row",
+          "operation": "insert",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "briefy_wersje"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "briefId": "={{ $json.briefId }}",
+              "client": "={{ $json.client }}",
+              "projectName": "={{ $json.projectName }}",
+              "services": "={{ $json.services }}",
+              "deadline": "={{ $json.deadline }}",
+              "completeness": "={{ $json.completeness }}",
+              "status": "={{ $json.status }}",
+              "route": "={{ $json.route }}",
+              "duplicate": "={{ $json.duplicate }}",
+              "missingFields": "={{ $json.missingFields }}"
+            }
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "10",
+        "name": "Rejestruj czas oszczędzony",
+        "type": "n8n-nodes-base.timeSaved",
+        "typeVersion": 1,
+        "position": [
+          1900,
+          -120
+        ],
+        "parameters": {
+          "timeSaved": 1800
+        }
+      },
+      {
+        "id": "11",
+        "name": "Koniec ścieżki projektu",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          2140,
+          -120
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "12",
+        "name": "Zapisz audyt blokady",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          1400,
+          180
+        ],
+        "parameters": {
+          "resource": "row",
+          "operation": "insert",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "audyt_briefow"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "briefId": "={{ $json.briefId }}",
+              "event": "={{ $json.event }}",
+              "status": "={{ $json.status }}",
+              "missingFields": "={{ $json.missingFields }}",
+              "duplicate": "={{ $json.duplicate }}",
+              "route": "={{ $json.route }}",
+              "reason": "={{ $json.reason }}"
+            }
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "13",
+        "name": "Eskalacja do account managementu",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1640,
+          180
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "http://mailpit:8025/api/v1/send",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ From: { Email: 'noc@solvon.test' }, To: [{ Email: 'account-management@firma.test' }], Subject: 'Brief wymaga kontroli: ' + $json.briefId, Text: 'Brief ' + $json.briefId + ' ma status: ' + $json.status + '. Braki: ' + $json.missingFields + '. Powód: ' + $json.reason }) }}",
+          "options": {
+            "continueOnFail": true
+          }
+        }
+      },
+      {
+        "id": "14",
+        "name": "Koniec ścieżki eskalacji",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          1880,
+          180
+        ],
+        "parameters": {}
+      }
+    ],
+    "connections": {
+      "Manual Trigger": {
+        "main": [
+          [
+            {
+              "node": "Dane testowe briefów",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Dane testowe briefów": {
+        "main": [
+          [
+            {
+              "node": "Podział briefów",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Podział briefów": {
+        "main": [
+          [
+            {
+              "node": "Ekstrakcja danych briefu",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Ekstrakcja danych briefu": {
+        "main": [
+          [
+            {
+              "node": "Walidacja i routing briefu",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Model Claude Sonnet": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "Ekstrakcja danych briefu",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Walidacja i routing briefu": {
+        "main": [
+          [
+            {
+              "node": "Czy brief kompletny",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Czy brief kompletny": {
+        "main": [
+          [
+            {
+              "node": "Routing właściciela procesu",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Zapisz audyt blokady",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Routing właściciela procesu": {
+        "main": [
+          [
+            {
+              "node": "Zapisz kartę projektu",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Zapisz kartę projektu",
+              "type": "main",
+              "index": 1
+            }
+          ],
+          [
+            {
+              "node": "Zapisz kartę projektu",
+              "type": "main",
+              "index": 2
+            }
+          ]
+        ]
+      },
+      "Zapisz kartę projektu": {
+        "main": [
+          [
+            {
+              "node": "Rejestruj czas oszczędzony",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Rejestruj czas oszczędzony": {
+        "main": [
+          [
+            {
+              "node": "Koniec ścieżki projektu",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Zapisz audyt blokady": {
+        "main": [
+          [
+            {
+              "node": "Eskalacja do account managementu",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Eskalacja do account managementu": {
+        "main": [
+          [
+            {
+              "node": "Koniec ścieżki eskalacji",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "saveManualExecutions": true
+    },
+    "active": false
+  },
+  "oczekiwane": "Uruchomienie od Manual Trigger przetwarza trzy briefy testowe. BR-001 zostaje sklasyfikowany jako performance-social, otrzymuje kompletność 100%, trafia do briefy_wersje i przechodzi przez rejestrację 1800 sekund oszczędzonego czasu. BR-002 zostaje oznaczony jako możliwy duplikat istniejącego briefu BR-000, ma status „blokada danych”, zapisuje audyt z brakami approverRole, materialsReady i duplicateReview oraz generuje wiadomość eskalacyjną do roli account managementu; nie tworzy drugiej karty projektu. BR-003 zostaje skierowany do koordynacji wielousługowej, ponieważ łączy performance, produkcję wideo i landing page, ale pozostaje zablokowany z powodu materiałów dostępnych po terminie rozpoczęcia oraz braku approverRole; zapisuje audyt i generuje eskalację. W tabeli projektów powinien znaleźć się wyłącznie BR-001, a w tabeli audytowej BR-002 i BR-003. Usunięto prefiks „TABELA:” z nazw tabel i referencji dataTableId, ponieważ walidator Solvona nie rozpoznawał tych wartości jako zdefiniowanych tabel. Zachowano węzeł AI, rozgałęzienia, routing, rejestrację czasu i obsługę błędu wysyłki."
+}

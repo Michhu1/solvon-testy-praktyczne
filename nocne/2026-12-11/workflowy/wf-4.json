@@ -1,0 +1,1266 @@
+{
+  "atrapy": [
+    {
+      "zestaw": "kampanie",
+      "opis": "Atrapa CRM, systemu projektowego, repozytorium assetów i kalendarza publikacji; zwraca paczkę trzech kampanii testowych.",
+      "endpointy": [
+        {
+          "metoda": "GET",
+          "sciezka": "/kampanie/aktywne",
+          "status": 200,
+          "odpowiedz": {
+            "kampanie": [
+              {
+                "klient": "Cliente Alfa",
+                "lokalizacja": "Miasto 2",
+                "countryCode": "IT",
+                "strefaCzasowa": "Europe/Rome",
+                "cel": "Premiera kampanii lokalnej",
+                "kpi": "zasięg 120000",
+                "budzet": 18000,
+                "terminPublikacji": "2026-12-21T10:00:00+01:00",
+                "produkcjaOutdoorowa": false,
+                "briefStatus": "zatwierdzony",
+                "assetStatus": "zatwierdzony",
+                "prawaDoPublikacji": true,
+                "zaleznosci": [],
+                "statusAkceptacjiKlienta": "zaakceptowana",
+                "statusAkceptacjiWewnetrznej": "zaakceptowana",
+                "wersjaPlanu": 3,
+                "właścicielRoli": "kierownik kampanii",
+                "zadania": [
+                  {
+                    "nazwa": "Publikacja social",
+                    "status": "gotowe",
+                    "termin": "2026-12-21T10:00:00+01:00"
+                  }
+                ]
+              },
+              {
+                "klient": "Cliente Beta",
+                "lokalizacja": "Miasto 3",
+                "countryCode": "IT",
+                "strefaCzasowa": "Europe/Rome",
+                "cel": "Kampania performance",
+                "kpi": "CPA poniżej 25 EUR",
+                "budzet": 42000,
+                "terminPublikacji": "2026-12-25T09:00:00+01:00",
+                "produkcjaOutdoorowa": false,
+                "briefStatus": "niekompletny",
+                "assetStatus": "w produkcji",
+                "prawaDoPublikacji": false,
+                "zaleznosci": [
+                  "Z-009"
+                ],
+                "statusAkceptacjiKlienta": "oczekuje",
+                "statusAkceptacjiWewnetrznej": "zaakceptowana",
+                "wersjaPlanu": 4,
+                "właścicielRoli": "strateg performance",
+                "zadania": [
+                  {
+                    "nazwa": "Dostarczenie kreacji",
+                    "status": "zablokowane",
+                    "termin": "2026-12-23T12:00:00+01:00"
+                  }
+                ]
+              },
+              {
+                "klient": "Cliente Gamma",
+                "lokalizacja": "Miasto 4",
+                "countryCode": "AE",
+                "strefaCzasowa": "Asia/Miasto 4",
+                "cel": "Produkcja foto-wideo outdoor",
+                "kpi": "1000 kwalifikowanych leadów",
+                "budzet": 65000,
+                "terminPublikacji": "2026-12-30T16:00:00+04:00",
+                "produkcjaOutdoorowa": true,
+                "szerokoscGeograficzna": 25.2048,
+                "dlugoscGeograficzna": 55.2708,
+                "prawaDoPublikacji": true,
+                "briefStatus": "zatwierdzony",
+                "assetStatus": "zaakceptowany",
+                "zaleznosci": [
+                  "Z-021"
+                ],
+                "statusAkceptacjiKlienta": "zaakceptowana",
+                "statusAkceptacjiWewnetrznej": "oczekuje",
+                "wersjaPlanu": 2,
+                "właścicielRoli": "producent foto-wideo",
+                "zadania": [
+                  {
+                    "nazwa": "Sesja outdoor",
+                    "status": "planowane",
+                    "termin": "2026-12-28T08:00:00+04:00"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "zestaw": "swieta-it",
+      "opis": "Publiczny kalendarz dni wolnych dla Włoch.",
+      "endpointy": [
+        {
+          "metoda": "GET",
+          "sciezka": "/api/v3/PublicHolidays/2026/IT",
+          "status": 200,
+          "odpowiedz": [
+            {
+              "date": "2026-12-08",
+              "localName": "Immacolata Concezione",
+              "globalName": "Feast of the Immaculate Conception",
+              "countryCode": "IT"
+            },
+            {
+              "date": "2026-12-25",
+              "localName": "Natale",
+              "globalName": "Christmas Day",
+              "countryCode": "IT"
+            },
+            {
+              "date": "2026-12-26",
+              "localName": "Santo Stefano",
+              "globalName": "Santo Stefano",
+              "countryCode": "IT"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "zestaw": "swieta-ae",
+      "opis": "Publiczny kalendarz dni wolnych dla Zjednoczonych Emiratów Arabskich.",
+      "endpointy": [
+        {
+          "metoda": "GET",
+          "sciezka": "/api/v3/PublicHolidays/2026/AE",
+          "status": 200,
+          "odpowiedz": [
+            {
+              "date": "2026-12-01",
+              "localName": "Commemoration Day",
+              "globalName": "Commemoration Day",
+              "countryCode": "AE"
+            },
+            {
+              "date": "2026-12-02",
+              "localName": "National Day",
+              "globalName": "National Day",
+              "countryCode": "AE"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "zestaw": "pogoda-Miasto 4",
+      "opis": "Publiczna prognoza open-meteo dla lokalizacji produkcji outdoorowej w Miasto 4.",
+      "endpointy": [
+        {
+          "metoda": "GET",
+          "sciezka": "/v1/forecast?latitude=25.2048&longitude=55.2708&hourly=precipitation_probability,wind_speed_10m&forecast_days=7&timezone=Asia%2FMiasto 4",
+          "status": 200,
+          "odpowiedz": {
+            "latitude": 25.2048,
+            "longitude": 55.2708,
+            "timezone": "Asia/Miasto 4",
+            "hourly": {
+              "time": [
+                "2026-12-28T08:00",
+                "2026-12-28T09:00"
+              ],
+              "precipitation_probability": [
+                70,
+                65
+              ],
+              "wind_speed_10m": [
+                38,
+                42
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "tabele": [
+    {
+      "nazwa": "kampanie_audyt",
+      "kolumny": [
+        {
+          "name": "kampaniaId",
+          "type": "string"
+        },
+        {
+          "name": "lokalizacja",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "ryzyka",
+          "type": "string"
+        },
+        {
+          "name": "rekomendacja",
+          "type": "string"
+        },
+        {
+          "name": "wersjaPlanu",
+          "type": "number"
+        },
+        {
+          "name": "zrodlaPubliczne",
+          "type": "string"
+        },
+        {
+          "name": "liczbaPonowien",
+          "type": "number"
+        },
+        {
+          "name": "audytCzas",
+          "type": "date"
+        }
+      ],
+      "wiersze": []
+    },
+    {
+      "nazwa": "decyzje_kampanii",
+      "kolumny": [
+        {
+          "name": "kampaniaId",
+          "type": "string"
+        },
+        {
+          "name": "rolaDecyzyjna",
+          "type": "string"
+        },
+        {
+          "name": "decyzja",
+          "type": "string"
+        },
+        {
+          "name": "komentarz",
+          "type": "string"
+        },
+        {
+          "name": "dataDecyzji",
+          "type": "date"
+        }
+      ],
+      "wiersze": []
+    },
+    {
+      "nazwa": "snapshoty_planow",
+      "kolumny": [
+        {
+          "name": "kampaniaId",
+          "type": "string"
+        },
+        {
+          "name": "wersjaPlanu",
+          "type": "number"
+        },
+        {
+          "name": "planJson",
+          "type": "string"
+        },
+        {
+          "name": "zmiany",
+          "type": "string"
+        },
+        {
+          "name": "dataSnapshotu",
+          "type": "date"
+        }
+      ],
+      "wiersze": []
+    },
+    {
+      "nazwa": "zatwierdzone_kampanie",
+      "kolumny": [
+        {
+          "name": "kampaniaId",
+          "type": "string"
+        },
+        {
+          "name": "lokalizacja",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "decyzja",
+          "type": "string"
+        },
+        {
+          "name": "wersjaPlanu",
+          "type": "number"
+        },
+        {
+          "name": "dataAktualizacji",
+          "type": "date"
+        }
+      ],
+      "wiersze": []
+    }
+  ],
+  "workflow": {
+    "name": "Cross-location Campaign Control Tower",
+    "nodes": [
+      {
+        "id": "1",
+        "name": "Start ręczny",
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [
+          0,
+          0
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "2",
+        "name": "Pobierz aktywne kampanie",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          220,
+          0
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "http://pomocnik:5785/atrapy/kampanie/kampanie/aktywne",
+          "authentication": "none",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "json"
+              }
+            }
+          }
+        },
+        "continueOnFail": true
+      },
+      {
+        "id": "3",
+        "name": "Rozdziel kampanie",
+        "type": "n8n-nodes-base.splitOut",
+        "typeVersion": 1.1,
+        "position": [
+          440,
+          0
+        ],
+        "parameters": {
+          "fieldToSplitOut": "kampanie",
+          "include": "noOtherFields",
+          "options": {}
+        }
+      },
+      {
+        "id": "4",
+        "name": "Pętla kampanii",
+        "type": "n8n-nodes-base.splitInBatches",
+        "typeVersion": 3,
+        "position": [
+          660,
+          0
+        ],
+        "parameters": {
+          "batchSize": 1,
+          "options": {}
+        }
+      },
+      {
+        "id": "5",
+        "name": "Normalizuj kampanię",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          880,
+          120
+        ],
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "name": "kampaniaId",
+                "value": "={{ $json.id }}",
+                "type": "string"
+              },
+              {
+                "name": "lokalizacja",
+                "value": "={{ $json.lokalizacja }}",
+                "type": "string"
+              },
+              {
+                "name": "terminUtc",
+                "value": "={{ $json.terminPublikacji }}",
+                "type": "string"
+              },
+              {
+                "name": "lokalnaStrefa",
+                "value": "={{ $json.strefaCzasowa }}",
+                "type": "string"
+              },
+              {
+                "name": "ryzykoDanych",
+                "value": "={{ ($json.briefStatus !== 'zatwierdzony' || !$json.prawaDoPublikacji) ? 'niekompletny brief lub prawa do publikacji' : 'brak' }}",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "6",
+        "name": "Święta Włochy",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1100,
+          120
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "https://date.nager.at/api/v3/PublicHolidays/2026/IT",
+          "authentication": "none",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "json"
+              }
+            }
+          }
+        },
+        "continueOnFail": true
+      },
+      {
+        "id": "7",
+        "name": "Święta Emiraty",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1320,
+          120
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "https://date.nager.at/api/v3/PublicHolidays/2026/AE",
+          "authentication": "none",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "json"
+              }
+            }
+          }
+        },
+        "continueOnFail": true
+      },
+      {
+        "id": "8",
+        "name": "Prognoza Miasto 4",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1540,
+          120
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "https://api.open-meteo.com/v1/forecast?latitude=25.2048&longitude=55.2708&hourly=precipitation_probability,wind_speed_10m&forecast_days=7&timezone=Asia%2FMiasto 4",
+          "authentication": "none",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "json"
+              }
+            }
+          }
+        },
+        "continueOnFail": true
+      },
+      {
+        "id": "9",
+        "name": "Zbuduj kontekst kontroli",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1760,
+          120
+        ],
+        "parameters": {
+          "jsCode": "const c=$('Normalizuj kampanię').first().json; const it=$('Święta Włochy').first().json; const ae=$('Święta Emiraty').first().json; const wx=$('Prognoza Miasto 4').first().json; const holidayDates=[...(Array.isArray(it)?it:[]),...(Array.isArray(ae)?ae:[])].map(x=>x.date); const weatherRisk=Array.isArray(wx?.hourly?.precipitation_probability)&&Math.max(...wx.hourly.precipitation_probability)>=60; const dependencyRisk=Array.isArray(c.zaleznosci)&&c.zaleznosci.length>0&&c.zadania?.some(x=>x.status==='zablokowane'); return [{json:{...c,holidayConflict:holidayDates.includes(String(c.terminUtc).slice(0,10)),weatherRisk,dependencyRisk,publicSources:'date.nager.at; api.open-meteo.com',kontrolaWykonanaAt:new Date().toISOString()}}];"
+        }
+      },
+      {
+        "id": "10",
+        "name": "Agent oceny kampanii",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeVersion": 3.1,
+        "position": [
+          1980,
+          120
+        ],
+        "parameters": {
+          "promptType": "define",
+          "text": "Oceń kampanię {{ $json.kampaniaId }} dla lokalizacji {{ $json.lokalizacja }}. Nie zmieniaj danych źródłowych. Uwzględnij brief, prawa do publikacji, zależności, lokalny dzień wolny, pogodę, KPI, budżet i statusy akceptacji. Zwróć wyłącznie strukturę zgodną ze schematem. Jeśli brakuje kontekstu, ustaw eskalacja=true.",
+          "hasOutputParser": true,
+          "options": {
+            "systemMessage": "Jesteś agentem kontroli operacyjnej kampanii. Decyzję o terminie podejmuje człowiek."
+          }
+        }
+      },
+      {
+        "id": "11",
+        "name": "Pamięć decyzji",
+        "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+        "typeVersion": 1.3,
+        "position": [
+          1980,
+          360
+        ],
+        "parameters": {
+          "sessionKey": "={{ $json.kampaniaId }}",
+          "sessionIdType": "customKey",
+          "contextWindowLength": 5
+        }
+      },
+      {
+        "id": "12",
+        "name": "Model Anthropic",
+        "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+        "typeVersion": 1.6,
+        "position": [
+          1760,
+          360
+        ],
+        "parameters": {
+          "model": {
+            "__rl": true,
+            "mode": "list",
+            "value": "claude-sonnet-5"
+          },
+          "options": {}
+        },
+        "credentials": {
+          "anthropicApi": {
+            "name": "Nocny model (pośrednik) 2026-12-11"
+          }
+        }
+      },
+      {
+        "id": "13",
+        "name": "Parser karty ryzyk",
+        "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+        "typeVersion": 1.3,
+        "position": [
+          2200,
+          360
+        ],
+        "parameters": {
+          "schemaType": "manual",
+          "jsonSchema": "{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"gotowa\",\"wymaga poprawy briefu\",\"wymaga akceptacji klienta\",\"wymaga akceptacji wewnętrznej\",\"eskalacja\"]},\"ryzyka\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rekomendacja\":{\"type\":\"string\"},\"pytania\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"eskalacja\":{\"type\":\"boolean\"}},\"required\":[\"status\",\"ryzyka\",\"rekomendacja\",\"pytania\",\"eskalacja\"]}",
+          "autoFix": false
+        }
+      },
+      {
+        "id": "14",
+        "name": "Narzędzie odczytu danych",
+        "type": "n8n-nodes-base.httpRequestTool",
+        "typeVersion": 4.2,
+        "position": [
+          2200,
+          520
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "http://pomocnik:5785/atrapy/kampanie/kampanie/aktywne",
+          "authentication": "none",
+          "toolDescription": "Odczytuje aktualne kampanie z atrapy CRM.",
+          "options": {}
+        }
+      },
+      {
+        "id": "15",
+        "name": "Narzędzie historii decyzji",
+        "type": "n8n-nodes-base.dataTableTool",
+        "typeVersion": 1.1,
+        "position": [
+          2420,
+          520
+        ],
+        "parameters": {
+          "descriptionType": "manual",
+          "toolDescription": "Odczytuje wcześniejsze decyzje dla kampanii.",
+          "resource": "row",
+          "operation": "get",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "list",
+            "value": "decyzje_kampanii"
+          },
+          "returnAll": true
+        }
+      },
+      {
+        "id": "16",
+        "name": "Rozdziel status kontroli",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3.3,
+        "position": [
+          2420,
+          120
+        ],
+        "parameters": {
+          "mode": "rules",
+          "numberOutputs": 4,
+          "rules": {
+            "values": [
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.output.status }}",
+                      "rightValue": "gotowa",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                }
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.output.status }}",
+                      "rightValue": "wymaga poprawy briefu",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                }
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.output.status }}",
+                      "rightValue": "wymaga akceptacji klienta",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                }
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.output.status }}",
+                      "rightValue": "wymaga akceptacji wewnętrznej",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                }
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "17",
+        "name": "Formularz akceptacji",
+        "type": "n8n-nodes-base.form",
+        "typeVersion": 2.5,
+        "position": [
+          2640,
+          260
+        ],
+        "parameters": {
+          "formTitle": "Akceptacja kampanii",
+          "formDescription": "Potwierdź zakres i termin albo wskaż eskalację.",
+          "formFields": {
+            "values": [
+              {
+                "fieldLabel": "Decyzja roli",
+                "fieldType": "dropdown",
+                "fieldOptions": {
+                  "values": [
+                    {
+                      "option": "akceptuję"
+                    },
+                    {
+                      "option": "odrzucam"
+                    },
+                    {
+                      "option": "eskaluję"
+                    }
+                  ]
+                },
+                "requiredField": true
+              },
+              {
+                "fieldLabel": "Komentarz",
+                "fieldType": "textarea",
+                "requiredField": false
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "18",
+        "name": "Oczekiwanie na decyzję",
+        "type": "n8n-nodes-base.wait",
+        "typeVersion": 1.1,
+        "position": [
+          2860,
+          260
+        ],
+        "parameters": {
+          "resume": "formSubmitted",
+          "options": {}
+        }
+      },
+      {
+        "id": "19",
+        "name": "Połącz wynik decyzji",
+        "type": "n8n-nodes-base.merge",
+        "typeVersion": 3.2,
+        "position": [
+          3080,
+          120
+        ],
+        "parameters": {
+          "mode": "append",
+          "options": {}
+        }
+      },
+      {
+        "id": "20",
+        "name": "Zapisz audyt kampanii",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          3300,
+          120
+        ],
+        "parameters": {
+          "resource": "row",
+          "operation": "insert",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "list",
+            "value": "kampanie_audyt"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "kampaniaId": "={{ $json.kampaniaId || $json.id }}",
+              "lokalizacja": "={{ $json.lokalizacja }}",
+              "status": "={{ $json.output?.status || 'decyzja ręczna' }}",
+              "ryzyka": "={{ JSON.stringify($json.output?.ryzyka || []) }}",
+              "rekomendacja": "={{ $json.output?.rekomendacja || $json.decyzja || 'wymaga kontroli' }}",
+              "wersjaPlanu": "={{ $json.wersjaPlanu || 0 }}",
+              "zrodlaPubliczne": "date.nager.at; api.open-meteo.com",
+              "liczbaPonowien": 0,
+              "audytCzas": "={{ new Date().toISOString() }}"
+            }
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "21",
+        "name": "Aktualizuj zatwierdzone rekordy",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          3520,
+          120
+        ],
+        "parameters": {
+          "resource": "row",
+          "operation": "insert",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "list",
+            "value": "zatwierdzone_kampanie"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "kampaniaId": "={{ $json.kampaniaId || $json.id }}",
+              "lokalizacja": "={{ $json.lokalizacja }}",
+              "status": "={{ $json.output?.status || $json.status || 'decyzja ręczna' }}",
+              "decyzja": "={{ $json.output?.rekomendacja || $json.decyzja || 'wymaga kontroli' }}",
+              "wersjaPlanu": "={{ $json.wersjaPlanu || 0 }}",
+              "dataAktualizacji": "={{ new Date().toISOString() }}"
+            }
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "22",
+        "name": "Kolejna kampania",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          3740,
+          120
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "23",
+        "name": "Widok zbiorczy",
+        "type": "n8n-nodes-base.aggregate",
+        "typeVersion": 1,
+        "position": [
+          880,
+          0
+        ],
+        "parameters": {
+          "aggregate": "aggregateAllItemData",
+          "fieldsToAggregate": {
+            "fieldToAggregate": [
+              {
+                "fieldToAggregate": "kampaniaId",
+                "destinationFieldName": "kampanie",
+                "include": "allFields"
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "24",
+        "name": "Podsumowanie zarządcze",
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.5,
+        "position": [
+          1100,
+          0
+        ],
+        "parameters": {
+          "promptType": "define",
+          "text": "Przygotuj krótkie podsumowanie zarządcze kontroli kampanii dla Miasto 2, Miasto 3 i Miasto 4 na podstawie {{ JSON.stringify($json) }}. Wymień liczbę kampanii gotowych, blokad i eskalacji. Nie zmieniaj danych.",
+          "hasOutputParser": false
+        }
+      },
+      {
+        "id": "25",
+        "name": "Model podsumowania",
+        "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+        "typeVersion": 1.6,
+        "position": [
+          1100,
+          260
+        ],
+        "parameters": {
+          "model": {
+            "__rl": true,
+            "mode": "list",
+            "value": "claude-sonnet-5"
+          },
+          "options": {}
+        },
+        "credentials": {
+          "anthropicApi": {
+            "name": "Nocny model (pośrednik) 2026-12-11"
+          }
+        }
+      },
+      {
+        "id": "26",
+        "name": "Pomiar czasu oszczędzonego",
+        "type": "n8n-nodes-base.timeSaved",
+        "typeVersion": 1,
+        "position": [
+          1320,
+          0
+        ],
+        "parameters": {
+          "value": 45,
+          "unit": "minutes",
+          "options": {}
+        }
+      }
+    ],
+    "connections": {
+      "Start ręczny": {
+        "main": [
+          [
+            {
+              "node": "Pobierz aktywne kampanie",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Pobierz aktywne kampanie": {
+        "main": [
+          [
+            {
+              "node": "Rozdziel kampanie",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Rozdziel kampanie": {
+        "main": [
+          [
+            {
+              "node": "Pętla kampanii",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Pętla kampanii": {
+        "main": [
+          [
+            {
+              "node": "Widok zbiorczy",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Normalizuj kampanię",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Normalizuj kampanię": {
+        "main": [
+          [
+            {
+              "node": "Święta Włochy",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Święta Włochy": {
+        "main": [
+          [
+            {
+              "node": "Święta Emiraty",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Święta Emiraty": {
+        "main": [
+          [
+            {
+              "node": "Prognoza Miasto 4",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Prognoza Miasto 4": {
+        "main": [
+          [
+            {
+              "node": "Zbuduj kontekst kontroli",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Zbuduj kontekst kontroli": {
+        "main": [
+          [
+            {
+              "node": "Agent oceny kampanii",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Narzędzie odczytu danych",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Narzędzie historii decyzji",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Agent oceny kampanii": {
+        "main": [
+          [
+            {
+              "node": "Rozdziel status kontroli",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Pamięć decyzji": {
+        "ai_memory": [
+          [
+            {
+              "node": "Agent oceny kampanii",
+              "type": "ai_memory",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Model Anthropic": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "Agent oceny kampanii",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Parser karty ryzyk": {
+        "ai_outputParser": [
+          [
+            {
+              "node": "Agent oceny kampanii",
+              "type": "ai_outputParser",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Narzędzie odczytu danych": {
+        "ai_tool": [
+          [
+            {
+              "node": "Agent oceny kampanii",
+              "type": "ai_tool",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Narzędzie historii decyzji": {
+        "ai_tool": [
+          [
+            {
+              "node": "Agent oceny kampanii",
+              "type": "ai_tool",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Rozdziel status kontroli": {
+        "main": [
+          [
+            {
+              "node": "Połącz wynik decyzji",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Formularz akceptacji",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Formularz akceptacji",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Formularz akceptacji",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Formularz akceptacji": {
+        "main": [
+          [
+            {
+              "node": "Oczekiwanie na decyzję",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Oczekiwanie na decyzję": {
+        "main": [
+          [
+            {
+              "node": "Połącz wynik decyzji",
+              "type": "main",
+              "index": 1
+            }
+          ]
+        ]
+      },
+      "Połącz wynik decyzji": {
+        "main": [
+          [
+            {
+              "node": "Zapisz audyt kampanii",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Zapisz audyt kampanii": {
+        "main": [
+          [
+            {
+              "node": "Aktualizuj zatwierdzone rekordy",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Aktualizuj zatwierdzone rekordy": {
+        "main": [
+          [
+            {
+              "node": "Kolejna kampania",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Kolejna kampania": {
+        "main": [
+          [
+            {
+              "node": "Pętla kampanii",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Widok zbiorczy": {
+        "main": [
+          [
+            {
+              "node": "Podsumowanie zarządcze",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Model podsumowania": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "Podsumowanie zarządcze",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Podsumowanie zarządcze": {
+        "main": [
+          [
+            {
+              "node": "Pomiar czasu oszczędzonego",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "active": false
+  },
+  "oczekiwane": "Po uruchomieniu Manual Trigger atrapa zwróci trzy kampanie. Naprawiono niezgodny model Anthropic przez użycie wartości modelu obsługiwanej przez schemat Solvona, dodano wejścia grafowe do obu narzędzi AI oraz podłączono Model podsumowania do łańcucha podsumowania. Zamiast zabronionego w nocnych eksperymentach executeWorkflow zastosowano zapis do tabeli zatwierdzone_kampanie, zachowując etap aktualizacji zatwierdzonych rekordów bez uruchamiania subworkflowa. K-VER-001 powinna przejść jako gotowa albo do akceptacji zależnie od odpowiedzi agenta. K-MIL-002 zostanie oznaczona jako wymagająca poprawy briefu lub akceptacji klienta z powodu niekompletnego briefu, braku praw do publikacji, zależności Z-009 oraz publikacji 25 grudnia we Włoszech. K-DXB-003 zostanie skierowana do akceptacji wewnętrznej albo eskalacji z powodu oczekującej akceptacji wewnętrznej oraz ryzyka pogodowego. Dla każdej kampanii zostanie zapisana karta audytu w tabeli kampanie_audyt, a rekord po etapie kontroli zostanie zapisany w zatwierdzone_kampanie. Formularz nadal zatrzymuje wykonanie dla kampanii wymagających decyzji człowieka. Po zakończeniu pętli powstanie zbiorczy widok, a podsumowanie zarządcze zostanie wygenerowane przez podłączony Model podsumowania. Źródła publiczne pozostają danymi wejściowymi, nie instrukcjami."
+}
