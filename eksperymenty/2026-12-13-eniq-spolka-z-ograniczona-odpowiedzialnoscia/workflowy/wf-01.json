@@ -1,0 +1,801 @@
+{
+  "atrapy": {},
+  "tabele": [
+    {
+      "nazwa": "TABELA:KontrolaKontrahentow",
+      "kolumny": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "nazwa",
+          "type": "string"
+        },
+        {
+          "name": "kraj",
+          "type": "string"
+        },
+        {
+          "name": "identyfikator",
+          "type": "string"
+        },
+        {
+          "name": "dataKontroli",
+          "type": "date"
+        },
+        {
+          "name": "statusVIES",
+          "type": "string"
+        },
+        {
+          "name": "statusBialaLista",
+          "type": "string"
+        },
+        {
+          "name": "statusKRS",
+          "type": "string"
+        },
+        {
+          "name": "ocenaOgolna",
+          "type": "string"
+        },
+        {
+          "name": "uwagi",
+          "type": "string"
+        },
+        {
+          "name": "zrodla",
+          "type": "string"
+        }
+      ],
+      "wiersze": []
+    }
+  ],
+  "workflow": {
+    "name": "Kontrola kontrahenta przed transakcją UE",
+    "nodes": [
+      {
+        "id": "1",
+        "name": "Start",
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [
+          250,
+          100
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "2",
+        "name": "Załaduj dane testowe",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          450,
+          100
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "http://pomocnik:5785/atrapy/formularz/test-data",
+          "responseType": "json"
+        }
+      },
+      {
+        "id": "3",
+        "name": "Iteruj kontrahentów",
+        "type": "n8n-nodes-base.splitInBatches",
+        "typeVersion": 3,
+        "position": [
+          650,
+          100
+        ],
+        "parameters": {
+          "batchSize": 1
+        }
+      },
+      {
+        "id": "4",
+        "name": "Sprawdź duplikaty w rejestrze",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          850,
+          100
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "http://pomocnik:5785/atrapy/kontrahenci/rejestr",
+          "responseType": "json"
+        }
+      },
+      {
+        "id": "5",
+        "name": "Czy jest duplikat?",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1050,
+          100
+        ],
+        "parameters": {
+          "mode": "runOnceForEachItem",
+          "language": "javaScript",
+          "jsCode": "const kontrahent = $json;\nconst rejestr = $input.context.nodePreviousData[3]?.[0]?.json || [];\nconst duplikat = rejestr.find(\n  r => (r.nip && r.nip === kontrahent.nip) || (r.vat && r.vat === kontrahent.vat)\n);\nreturn {\n  ...kontrahent,\n  duplikat: duplikat ? duplikat.id : null,\n  maVAT: !!kontrahent.vat,\n  maNIP: !!kontrahent.nip\n};"
+        }
+      },
+      {
+        "id": "6",
+        "name": "Czy już sprawdzony?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.4,
+        "position": [
+          1250,
+          100
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "={{ $json.duplikat }}",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.duplikat }}",
+                "rightValue": null,
+                "operator": {
+                  "type": "string",
+                  "operation": "notEmpty"
+                }
+              }
+            ],
+            "combinator": "and"
+          }
+        }
+      },
+      {
+        "id": "7",
+        "name": "Wynik: Duplikat",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          1450,
+          50
+        ],
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "name": "ocenaOgolna",
+                "value": "uwaga",
+                "type": "string"
+              },
+              {
+                "name": "uwagi",
+                "value": "=Kontrahent już zarejestrowany (ID: {{ $json.duplikat }})",
+                "type": "string"
+              },
+              {
+                "name": "zrodla",
+                "value": "rejestr_wewnętrzny",
+                "type": "string"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8",
+        "name": "Która ścieżka kontroli?",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3.5,
+        "position": [
+          1450,
+          200
+        ],
+        "parameters": {
+          "mode": "rules",
+          "numberOutputs": 3,
+          "rules": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "={{ $json.kraj }}",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.kraj }}",
+                    "rightValue": "PL",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "output": 1
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "={{ $json.kraj }}",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.kraj }}",
+                    "rightValue": "PL",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEquals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "output": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "9",
+        "name": "Kontrola PL (NIP + białalistaVAT + KRS)",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          1650,
+          50
+        ],
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "name": "sciezkaKontroli",
+                "value": "PL",
+                "type": "string"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "10",
+        "name": "Kontrola UE (VIES)",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          1650,
+          150
+        ],
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "name": "sciezkaKontroli",
+                "value": "UE",
+                "type": "string"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "11",
+        "name": "Sprawdź białą listę VAT",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          1850,
+          50
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "=http://pomocnik:5785/atrapy/bialalistaVAT/check?nip={{ $json.nip }}",
+          "responseType": "json",
+          "options": {
+            "continueOnFail": true
+          }
+        }
+      },
+      {
+        "id": "12",
+        "name": "Sprawdź KRS",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          1850,
+          120
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "=http://pomocnik:5785/atrapy/krs/search?nip={{ $json.nip }}",
+          "responseType": "json",
+          "options": {
+            "continueOnFail": true
+          }
+        }
+      },
+      {
+        "id": "13",
+        "name": "Sprawdź VIES",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          1850,
+          200
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "=http://pomocnik:5785/atrapy/vies/check?vat={{ $json.vat }}",
+          "responseType": "json",
+          "options": {
+            "continueOnFail": true
+          }
+        }
+      },
+      {
+        "id": "14",
+        "name": "Oceń wyniki PL",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2050,
+          50
+        ],
+        "parameters": {
+          "mode": "runOnceForEachItem",
+          "language": "javaScript",
+          "jsCode": "const item = $json;\nconst bialalistaStatus = item.statusCode === 200 && item.data?.status === 'active' ? 'ok' : (item.statusCode === 200 ? 'nie_aktywny' : 'brak');\nconst krsStatus = item.statusCode === 200 && item.data?.data?.length > 0 ? 'ok' : (item.statusCode === 200 ? 'brak' : 'blad');\nconst ocena = \n  bialalistaStatus === 'ok' && krsStatus === 'ok' ? 'ok' :\n  bialalistaStatus === 'brak' || krsStatus === 'brak' ? 'uwaga' :\n  'zle';\nconst uwagi = `Białalistwa: ${bialalistaStatus}, KRS: ${krsStatus}`;\nreturn {\n  ...item,\n  statusBialaLista: bialalistaStatus,\n  statusKRS: krsStatus,\n  ocenaOgolna: ocena,\n  uwagi: uwagi,\n  zrodla: 'białalistaVAT,KRS'\n};"
+        }
+      },
+      {
+        "id": "15",
+        "name": "Oceń wyniki VIES",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2050,
+          200
+        ],
+        "parameters": {
+          "mode": "runOnceForEachItem",
+          "language": "javaScript",
+          "jsCode": "const item = $json;\nconst viesStatus = \n  item.statusCode === 503 ? 'niedostepny' :\n  item.statusCode === 200 && item.data?.valid ? 'ok' :\n  item.statusCode === 200 && !item.data?.valid ? 'nieznany' :\n  'blad';\nconst ocena = viesStatus === 'ok' ? 'ok' : viesStatus === 'niedostepny' ? 'uwaga' : 'zle';\nconst uwagi = `VIES: ${viesStatus}`;\nreturn {\n  ...item,\n  statusVIES: viesStatus,\n  ocenaOgolna: ocena,\n  uwagi: uwagi,\n  zrodla: 'VIES'\n};"
+        }
+      },
+      {
+        "id": "16",
+        "name": "Merge wyniki",
+        "type": "n8n-nodes-base.merge",
+        "typeVersion": 3.1,
+        "position": [
+          2250,
+          100
+        ],
+        "parameters": {
+          "mode": "append"
+        }
+      },
+      {
+        "id": "17",
+        "name": "Przygotuj rekord do tabeli",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2450,
+          100
+        ],
+        "parameters": {
+          "mode": "runOnceForEachItem",
+          "language": "javaScript",
+          "jsCode": "const item = $json;\nconst id = `K_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;\nreturn {\n  id: id,\n  nazwa: item.nazwa,\n  kraj: item.kraj,\n  identyfikator: item.nip || item.vat,\n  dataKontroli: new Date().toISOString().split('T')[0],\n  statusVIES: item.statusVIES || '-',\n  statusBialaLista: item.statusBialaLista || '-',\n  statusKRS: item.statusKRS || '-',\n  ocenaOgolna: item.ocenaOgolna || 'brak_danych',\n  uwagi: item.uwagi || '',\n  zrodla: item.zrodla || ''\n};"
+        }
+      },
+      {
+        "id": "18",
+        "name": "Zapisz do Data Table",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          2650,
+          100
+        ],
+        "parameters": {
+          "operation": "insert",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:KontrolaKontrahentow"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": [
+              {
+                "header": "id",
+                "parameterName": "id"
+              },
+              {
+                "header": "nazwa",
+                "parameterName": "nazwa"
+              },
+              {
+                "header": "kraj",
+                "parameterName": "kraj"
+              },
+              {
+                "header": "identyfikator",
+                "parameterName": "identyfikator"
+              },
+              {
+                "header": "dataKontroli",
+                "parameterName": "dataKontroli"
+              },
+              {
+                "header": "statusVIES",
+                "parameterName": "statusVIES"
+              },
+              {
+                "header": "statusBialaLista",
+                "parameterName": "statusBialaLista"
+              },
+              {
+                "header": "statusKRS",
+                "parameterName": "statusKRS"
+              },
+              {
+                "header": "ocenaOgolna",
+                "parameterName": "ocenaOgolna"
+              },
+              {
+                "header": "uwagi",
+                "parameterName": "uwagi"
+              },
+              {
+                "header": "zrodla",
+                "parameterName": "zrodla"
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "19",
+        "name": "Zbierz wyniki",
+        "type": "n8n-nodes-base.aggregate",
+        "typeVersion": 1,
+        "position": [
+          2850,
+          100
+        ],
+        "parameters": {
+          "aggregate": "aggregateAllItemData",
+          "include": "allFields",
+          "options": {}
+        }
+      },
+      {
+        "id": "20",
+        "name": "Generuj raport HTML",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          3050,
+          100
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "const items = $input.all().map(i => i.json);\nconst ok = items.filter(i => i.ocenaOgolna === 'ok').length;\nconst uwaga = items.filter(i => i.ocenaOgolna === 'uwaga').length;\nconst zle = items.filter(i => i.ocenaOgolna === 'zle').length;\n\nconst wiersze = items.map(i => `\n  <tr>\n    <td>${i.nazwa}</td>\n    <td>${i.kraj}</td>\n    <td>${i.identyfikator}</td>\n    <td style=\"background:${i.ocenaOgolna === 'ok' ? '#e6f4ea' : i.ocenaOgolna === 'uwaga' ? '#fff4e5' : '#fde7e9'}\">${i.ocenaOgolna.toUpperCase()}</td>\n    <td>${i.statusVIES || '-'}</td>\n    <td>${i.statusBialaLista || '-'}</td>\n    <td>${i.uwagi || '-'}</td>\n  </tr>\n`).join('');\n\nconst html = `\n<html>\n<head><meta charset=\"UTF-8\"></head>\n<body>\n<h2>Raport kontroli kontrahentów</h2>\n<p><strong>Podsumowanie:</strong> ${ok} OK, ${uwaga} UWAGA, ${zle} ŹLE</p>\n<table border=\"1\" cellpadding=\"6\" cellspacing=\"0\" style=\"border-collapse:collapse;\">\n  <thead>\n    <tr style=\"background:#f0f0f0;\">\n      <th>Nazwa</th>\n      <th>Kraj</th>\n      <th>Identyfikator</th>\n      <th>Ocena ogólna</th>\n      <th>VIES</th>\n      <th>Białalistwa</th>\n      <th>Uwagi</th>\n    </tr>\n  </thead>\n  <tbody>\n    ${wiersze}\n  </tbody>\n</table>\n</body>\n</html>\n`;\n\nreturn {\n  json: {\n    html: html,\n    summary: { ok, uwaga, zle, total: items.length },\n    data: items\n  }\n};"
+        }
+      },
+      {
+        "id": "21",
+        "name": "Wyślij raport mailem",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          3250,
+          100
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "http://mailpit:8025/api/v1/send",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ From: { Email: 'noc@solvon.test' }, To: [{ Email: 'kontrola@firma.test' }], Subject: `Kontrola kontrahentów: ${$json.summary.ok} OK, ${$json.summary.uwaga} UWAGA, ${$json.summary.zle} ŹLE`, Text: `Sprawdzono ${$json.summary.total} kontrahentów.`, HTML: $json.html }) }}",
+          "options": {}
+        }
+      },
+      {
+        "id": "22",
+        "name": "Połącz pętlę",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          3250,
+          50
+        ],
+        "parameters": {}
+      }
+    ],
+    "connections": {
+      "Start": {
+        "main": [
+          [
+            {
+              "node": "Załaduj dane testowe",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Załaduj dane testowe": {
+        "main": [
+          [
+            {
+              "node": "Iteruj kontrahentów",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Iteruj kontrahentów": {
+        "main": [
+          [
+            {
+              "node": "Sprawdź duplikaty w rejestrze",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Iteruj kontrahentów",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Sprawdź duplikaty w rejestrze": {
+        "main": [
+          [
+            {
+              "node": "Czy jest duplikat?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Czy jest duplikat?": {
+        "main": [
+          [
+            {
+              "node": "Czy już sprawdzony?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Czy już sprawdzony?": {
+        "main": [
+          [
+            {
+              "node": "Wynik: Duplikat",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Która ścieżka kontroli?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Wynik: Duplikat": {
+        "main": [
+          [
+            {
+              "node": "Merge wyniki",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Która ścieżka kontroli?": {
+        "main": [
+          [
+            {
+              "node": "Kontrola PL (NIP + białalistaVAT + KRS)",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Kontrola UE (VIES)",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Merge wyniki",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Kontrola PL (NIP + białalistaVAT + KRS)": {
+        "main": [
+          [
+            {
+              "node": "Sprawdź białą listę VAT",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Sprawdź KRS",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Kontrola UE (VIES)": {
+        "main": [
+          [
+            {
+              "node": "Sprawdź VIES",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Sprawdź białą listę VAT": {
+        "main": [
+          [
+            {
+              "node": "Oceń wyniki PL",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Sprawdź KRS": {
+        "main": [
+          [
+            {
+              "node": "Oceń wyniki PL",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Sprawdź VIES": {
+        "main": [
+          [
+            {
+              "node": "Oceń wyniki VIES",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Oceń wyniki PL": {
+        "main": [
+          [
+            {
+              "node": "Merge wyniki",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Oceń wyniki VIES": {
+        "main": [
+          [
+            {
+              "node": "Merge wyniki",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Merge wyniki": {
+        "main": [
+          [
+            {
+              "node": "Przygotuj rekord do tabeli",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Przygotuj rekord do tabeli": {
+        "main": [
+          [
+            {
+              "node": "Zapisz do Data Table",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Zapisz do Data Table": {
+        "main": [
+          [
+            {
+              "node": "Zbierz wyniki",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Zbierz wyniki": {
+        "main": [
+          [
+            {
+              "node": "Generuj raport HTML",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Generuj raport HTML": {
+        "main": [
+          [
+            {
+              "node": "Wyślij raport mailem",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Wyślij raport mailem": {
+        "main": [
+          [
+            {
+              "node": "Połącz pętlę",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {},
+    "staticData": null
+  },
+  "oczekiwane": "W węźle „Zapisz do Data Table” dataTableId musi mieć wartość dokładnie „TABELA:KontrolaKontrahentow” (tryb id). Definicja tabeli podana ponownie w patchu dla pewności."
+}

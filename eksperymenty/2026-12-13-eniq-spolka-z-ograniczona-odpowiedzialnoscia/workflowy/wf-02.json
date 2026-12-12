@@ -1,0 +1,997 @@
+{
+  "atrapy": [
+    {
+      "zestaw": "erp",
+      "opis": "Rejestr transakcji walutowych oczekujących na uzgodnienie kursu",
+      "endpointy": [
+        {
+          "metoda": "GET",
+          "sciezka": "/transakcje-walutowe",
+          "status": 200,
+          "odpowiedz": [
+            {
+              "data": "2025-01-15",
+              "waluta": "EUR",
+              "kwota": 10000,
+              "kurs_zastosowany": 4.25,
+              "wartosc_referencyjna": 42500,
+              "status": "oczekuje_uzgodnienia"
+            },
+            {
+              "data": "2025-01-15",
+              "waluta": "EUR",
+              "kwota": 10000,
+              "kurs_zastosowany": 4.25,
+              "wartosc_referencyjna": 42500,
+              "status": "oczekuje_uzgodnienia"
+            },
+            {
+              "data": "2025-01-10",
+              "waluta": "USD",
+              "kwota": 5000,
+              "kurs_zastosowany": 3.95,
+              "wartosc_referencyjna": 19750,
+              "status": "oczekuje_uzgodnienia"
+            },
+            {
+              "data": "2025-01-18",
+              "waluta": "GBP",
+              "kwota": 2500,
+              "kurs_zastosowany": 5.1,
+              "wartosc_referencyjna": 12750,
+              "status": "oczekuje_uzgodnienia"
+            },
+            {
+              "data": "2025-01-19",
+              "waluta": "JPY",
+              "kwota": 500000,
+              "kurs_zastosowany": 0.028,
+              "wartosc_referencyjna": 14000,
+              "status": "oczekuje_uzgodnienia"
+            },
+            {
+              "data": "2025-01-11",
+              "waluta": "INVALID",
+              "kwota": 1000,
+              "kurs_zastosowany": 0,
+              "wartosc_referencyjna": 0,
+              "status": "oczekuje_uzgodnienia"
+            }
+          ]
+        },
+        {
+          "metoda": "GET",
+          "sciezka": "/reguly-kursu",
+          "status": 200,
+          "odpowiedz": [
+            {
+              "waluta": "EUR",
+              "zrodlo": "NBP",
+              "zasada_brak_kursu": "poprzedni_dzien_roboczy",
+              "prog_tolerancji_pln": 500
+            },
+            {
+              "waluta": "USD",
+              "zrodlo": "NBP",
+              "zasada_brak_kursu": "poprzedni_dzien_roboczy",
+              "prog_tolerancji_pln": 300
+            },
+            {
+              "waluta": "GBP",
+              "zrodlo": "NBP",
+              "zasada_brak_kursu": "reczna_decyzja",
+              "prog_tolerancji_pln": 400
+            },
+            {
+              "waluta": "JPY",
+              "zrodlo": "NBP",
+              "zasada_brak_kursu": "poprzedni_dzien_roboczy",
+              "prog_tolerancji_pln": 200
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tabele": [
+    {
+      "nazwa": "TABELA:Wyniki_Kontroli_Walutowej",
+      "kolumny": [
+        {
+          "name": "id_transakcji",
+          "type": "string"
+        },
+        {
+          "name": "data",
+          "type": "date"
+        },
+        {
+          "name": "waluta",
+          "type": "string"
+        },
+        {
+          "name": "kwota",
+          "type": "number"
+        },
+        {
+          "name": "kurs_nbp",
+          "type": "number"
+        },
+        {
+          "name": "wartosc_przelichona",
+          "type": "number"
+        },
+        {
+          "name": "wartosc_referencyjna",
+          "type": "number"
+        },
+        {
+          "name": "roznica_pln",
+          "type": "number"
+        },
+        {
+          "name": "status_kontroli",
+          "type": "string"
+        },
+        {
+          "name": "uwagi",
+          "type": "string"
+        },
+        {
+          "name": "czy_duplikat",
+          "type": "boolean"
+        }
+      ],
+      "wiersze": []
+    },
+    {
+      "nazwa": "TABELA:Historia_Zastosoanych_Kursow",
+      "kolumny": [
+        {
+          "name": "waluta",
+          "type": "string"
+        },
+        {
+          "name": "data_notowania",
+          "type": "date"
+        },
+        {
+          "name": "kurs",
+          "type": "number"
+        },
+        {
+          "name": "zrodlo",
+          "type": "string"
+        }
+      ],
+      "wiersze": []
+    }
+  ],
+  "workflow": {
+    "name": "Pakiet kontrolny transakcji w walucie obcej",
+    "nodes": [
+      {
+        "id": "1",
+        "name": "Start",
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [
+          250,
+          300
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "2",
+        "name": "Pobierz transakcje walutowe",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.3,
+        "position": [
+          450,
+          300
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "http://pomocnik:5785/atrapy/erp/transakcje-walutowe",
+          "responseType": "json",
+          "options": {}
+        }
+      },
+      {
+        "id": "3",
+        "name": "Pobierz reguły kursowe",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.3,
+        "position": [
+          450,
+          450
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "http://pomocnik:5785/atrapy/erp/reguly-kursu",
+          "responseType": "json",
+          "options": {}
+        }
+      },
+      {
+        "id": "4",
+        "name": "Połącz transakcje i reguły",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          650,
+          375
+        ],
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "name": "transakcje",
+                "value": "={{ $node[\"Pobierz transakcje walutowe\"].json }}",
+                "type": "array"
+              },
+              {
+                "name": "reguly",
+                "value": "={{ $node[\"Pobierz reguły kursowe\"].json }}",
+                "type": "array"
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "5",
+        "name": "Iteruj po transakcjach",
+        "type": "n8n-nodes-base.splitInBatches",
+        "typeVersion": 3,
+        "position": [
+          850,
+          375
+        ],
+        "parameters": {
+          "batchSize": 1,
+          "options": {}
+        }
+      },
+      {
+        "id": "6",
+        "name": "Waliduj dane transakcji",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.4,
+        "position": [
+          1050,
+          375
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.data !== null && $json.data !== '' && /^\\d{4}-\\d{2}-\\d{2}$/.test($json.data) }}",
+                "rightValue": true,
+                "operator": {
+                  "type": "boolean",
+                  "operation": "equals"
+                }
+              },
+              {
+                "leftValue": "={{ /^[A-Z]{3}$/.test($json.waluta) }}",
+                "rightValue": true,
+                "operator": {
+                  "type": "boolean",
+                  "operation": "equals"
+                }
+              },
+              {
+                "leftValue": "={{ $json.kwota > 0 }}",
+                "rightValue": true,
+                "operator": {
+                  "type": "boolean",
+                  "operation": "equals"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "7",
+        "name": "Dane niepoprawne",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          1250,
+          550
+        ],
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "name": "status_kontroli",
+                "value": "źle",
+                "type": "string"
+              },
+              {
+                "name": "uwagi",
+                "value": "Niepoprawna data (format YYYY-MM-DD) lub waluta (kod ISO 3-znakowy) lub kwota ≤ 0",
+                "type": "string"
+              },
+              {
+                "name": "kurs_nbp",
+                "value": null,
+                "type": "null"
+              },
+              {
+                "name": "wartosc_przelichona",
+                "value": null,
+                "type": "null"
+              },
+              {
+                "name": "roznica_pln",
+                "value": null,
+                "type": "null"
+              },
+              {
+                "name": "czy_duplikat",
+                "value": false,
+                "type": "boolean"
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "8",
+        "name": "Dane poprawne - pobierz kurs NBP",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1250,
+          250
+        ],
+        "parameters": {
+          "jsCode": "const data = $input.first().json;\nconst waluta = data.waluta;\nconst dataTransakcji = data.data;\nconst rok = dataTransakcji.substring(0, 4);\nconst miesiac = dataTransakcji.substring(5, 7);\nconst dzien = dataTransakcji.substring(8, 10);\nconst urlNBP = `https://api.nbp.pl/api/exchangerates/rates/A/${waluta}/${dataTransakcji}`;\nreturn { json: { ...data, urlNBP, dataTransakcji, waluta } };",
+          "language": "javaScript",
+          "options": {}
+        }
+      },
+      {
+        "id": "9",
+        "name": "Pobierz kurs z NBP",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.3,
+        "position": [
+          1450,
+          250
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "={{ $json.urlNBP }}",
+          "responseType": "json",
+          "options": {}
+        },
+        "onError": "continueRegularOutput",
+        "continueOnFail": true
+      },
+      {
+        "id": "10",
+        "name": "Obsłuż brak lub błąd kursu",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1650,
+          250
+        ],
+        "parameters": {
+          "jsCode": "const data = $input.first().json;\nconst blad = data.error || (data.status !== 200 && data.status);\nlet statusKonczny = '';\nlet uwagi = '';\nlet kursBezpieczenstwa = null;\n\nif (blad) {\n  const reguly = $node['Pobierz reguły kursowe'].json;\n  const regelaDlaWaluty = reguly.find(r => r.waluta === data.waluta);\n  const zasada = regelaDlaWaluty ? regelaDlaWaluty.zasada_brak_kursu : 'reczna_decyzja';\n  \n  if (zasada === 'poprzedni_dzien_roboczy') {\n    statusKonczny = 'uwaga';\n    uwagi = `Brak kursu na ${data.dataTransakcji}. Zastosowana zasada: poprzedni dzień roboczy (wymaga weryfikacji w NBP). Kurs musi być pobrany ręcznie lub zintegr. z archiwum.`;\n  } else {\n    statusKonczny = 'uwaga';\n    uwagi = `Brak kursu na ${data.dataTransakcji}. Zastosowana zasada: ręczna decyzja. Wymaga zatwierdzenia przez rolę księgową.`;\n  }\n  \n  return { json: { ...data, status_kontroli: statusKonczny, uwagi, kurs_nbp: null, wartosc_przelichona: null, roznica_pln: null, czy_duplikat: false } };\n} else {\n  const kurs = data.rates && data.rates[0] ? data.rates[0].mid : null;\n  if (kurs) {\n    return { json: { ...data, kurs_nbp: kurs, status_kontroli: 'do_przeliczenia', uwagi: 'Kurs pobrany z NBP' } };\n  } else {\n    return { json: { ...data, status_kontroli: 'uwaga', uwagi: 'NBP zwrócił odpowiedź, ale brak kursu w strukturze', kurs_nbp: null, wartosc_przelichona: null, roznica_pln: null, czy_duplikat: false } };\n  }\n}",
+          "language": "javaScript",
+          "options": {}
+        }
+      },
+      {
+        "id": "11",
+        "name": "Sprawdź czy kurs pobrany",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.4,
+        "position": [
+          1850,
+          250
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.status_kontroli === 'do_przeliczenia' }}",
+                "rightValue": true,
+                "operator": {
+                  "type": "boolean",
+                  "operation": "equals"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "12",
+        "name": "Oblicz wartość przeliczoną",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2050,
+          150
+        ],
+        "parameters": {
+          "jsCode": "const data = $input.first().json;\nconst kwota = data.kwota;\nconst kurs = data.kurs_nbp;\nconst wartosc_przelichona = Math.round(kwota * kurs * 100) / 100;\nconst wartosc_referencyjna = data.wartosc_referencyjna;\nconst roznica_pln = Math.abs(wartosc_przelichona - wartosc_referencyjna);\nconst reguly = $node['Pobierz reguły kursowe'].json;\nconst regelaDlaWaluty = reguly.find(r => r.waluta === data.waluta);\nconst prog = regelaDlaWaluty ? regelaDlaWaluty.prog_tolerancji_pln : 500;\n\nlet status = roznica_pln <= prog ? 'ok' : 'uwaga';\nlet uwagi = `Różnica: ${roznica_pln} PLN (próg: ${prog} PLN)`;\nif (roznica_pln > prog) {\n  uwagi += ' - PRZEKROCZENIE PROGU TOLERANCJI';\n}\n\nreturn { json: { ...data, wartosc_przelichona, roznica_pln, status_kontroli: status, uwagi } };",
+          "language": "javaScript",
+          "options": {}
+        }
+      },
+      {
+        "id": "13",
+        "name": "Połącz wyniki z danymi - ok/uwaga",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          2050,
+          250
+        ],
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "name": "id_transakcji",
+                "value": "={{ $json.id }}",
+                "type": "string"
+              },
+              {
+                "name": "data",
+                "value": "={{ $json.data }}",
+                "type": "string"
+              },
+              {
+                "name": "waluta",
+                "value": "={{ $json.waluta }}",
+                "type": "string"
+              },
+              {
+                "name": "kwota",
+                "value": "={{ $json.kwota }}",
+                "type": "number"
+              },
+              {
+                "name": "kurs_nbp",
+                "value": "={{ $json.kurs_nbp }}",
+                "type": "number"
+              },
+              {
+                "name": "wartosc_przelichona",
+                "value": "={{ $json.wartosc_przelichona }}",
+                "type": "number"
+              },
+              {
+                "name": "wartosc_referencyjna",
+                "value": "={{ $json.wartosc_referencyjna }}",
+                "type": "number"
+              },
+              {
+                "name": "roznica_pln",
+                "value": "={{ $json.roznica_pln }}",
+                "type": "number"
+              },
+              {
+                "name": "status_kontroli",
+                "value": "={{ $json.status_kontroli }}",
+                "type": "string"
+              },
+              {
+                "name": "uwagi",
+                "value": "={{ $json.uwagi }}",
+                "type": "string"
+              },
+              {
+                "name": "czy_duplikat",
+                "value": false,
+                "type": "boolean"
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "14",
+        "name": "Połącz wyniki - bez kursu",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          2050,
+          350
+        ],
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "name": "id_transakcji",
+                "value": "={{ $json.id }}",
+                "type": "string"
+              },
+              {
+                "name": "data",
+                "value": "={{ $json.data }}",
+                "type": "string"
+              },
+              {
+                "name": "waluta",
+                "value": "={{ $json.waluta }}",
+                "type": "string"
+              },
+              {
+                "name": "kwota",
+                "value": "={{ $json.kwota }}",
+                "type": "number"
+              },
+              {
+                "name": "kurs_nbp",
+                "value": null,
+                "type": "null"
+              },
+              {
+                "name": "wartosc_przelichona",
+                "value": null,
+                "type": "null"
+              },
+              {
+                "name": "wartosc_referencyjna",
+                "value": "={{ $json.wartosc_referencyjna }}",
+                "type": "number"
+              },
+              {
+                "name": "roznica_pln",
+                "value": null,
+                "type": "null"
+              },
+              {
+                "name": "status_kontroli",
+                "value": "={{ $json.status_kontroli }}",
+                "type": "string"
+              },
+              {
+                "name": "uwagi",
+                "value": "={{ $json.uwagi }}",
+                "type": "string"
+              },
+              {
+                "name": "czy_duplikat",
+                "value": false,
+                "type": "boolean"
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "15",
+        "name": "Pole do scalenia wyników",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          2250,
+          250
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "16",
+        "name": "Sprawdź duplikaty",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2400,
+          250
+        ],
+        "parameters": {
+          "jsCode": "const item = $input.first().json;\nconst wszystkieWpisane = $node['Wyniki w tabeli - 1'].executionData.resultData.runData['Wyniki w tabeli'];\n\nlet jestDuplikat = false;\nlet wiadomoscDuplikatu = '';\n\nif (wszystkieWpisane && Array.isArray(wszystkieWpisane)) {\n  for (const run of wszystkieWpisane) {\n    if (run.data && run.data.main && Array.isArray(run.data.main[0])) {\n      for (const wpis of run.data.main[0]) {\n        if (wpis.json.id_transakcji !== item.id_transakcji &&\n            wpis.json.waluta === item.waluta &&\n            wpis.json.kwota === item.kwota &&\n            wpis.json.data === item.data) {\n          jestDuplikat = true;\n          wiadomoscDuplikatu = `Duplikat identyfikatora ${wpis.json.id_transakcji} (ta sama waluta, kwota i data)`;\n          break;\n        }\n      }\n      if (jestDuplikat) break;\n    }\n  }\n}\n\nreturn { json: { ...item, czy_duplikat: jestDuplikat, uwagi: jestDuplikat ? wiadomoscDuplikatu : item.uwagi, status_kontroli: jestDuplikat ? 'źle' : item.status_kontroli } };",
+          "language": "javaScript",
+          "options": {}
+        }
+      },
+      {
+        "id": "17",
+        "name": "Wyniki w tabeli",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          2600,
+          250
+        ],
+        "parameters": {
+          "resource": "row",
+          "operation": "insert",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:Wyniki_Kontroli_Walutowej"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": [
+              {
+                "header": "id_transakcji",
+                "parameterName": "id_transakcji"
+              },
+              {
+                "header": "data",
+                "parameterName": "data"
+              },
+              {
+                "header": "waluta",
+                "parameterName": "waluta"
+              },
+              {
+                "header": "kwota",
+                "parameterName": "kwota"
+              },
+              {
+                "header": "kurs_nbp",
+                "parameterName": "kurs_nbp"
+              },
+              {
+                "header": "wartosc_przelichona",
+                "parameterName": "wartosc_przelichona"
+              },
+              {
+                "header": "wartosc_referencyjna",
+                "parameterName": "wartosc_referencyjna"
+              },
+              {
+                "header": "roznica_pln",
+                "parameterName": "roznica_pln"
+              },
+              {
+                "header": "status_kontroli",
+                "parameterName": "status_kontroli"
+              },
+              {
+                "header": "uwagi",
+                "parameterName": "uwagi"
+              },
+              {
+                "header": "czy_duplikat",
+                "parameterName": "czy_duplikat"
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "18",
+        "name": "Zbierz wszystkie wyniki",
+        "type": "n8n-nodes-base.aggregate",
+        "typeVersion": 1,
+        "position": [
+          2800,
+          250
+        ],
+        "parameters": {
+          "aggregate": "aggregateAllItemData",
+          "options": {}
+        }
+      },
+      {
+        "id": "19",
+        "name": "Generuj raport HTML",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          3000,
+          250
+        ],
+        "parameters": {
+          "jsCode": "const dane = $input.first().json;\nconst wiersze = Array.isArray(dane) ? dane : (dane[0] ? [dane[0]] : []);\n\nlet liczbaSprawdzonych = wiersze.length;\nlet sumaWartosciReferencyjna = 0;\nlet sumaRoznicBezwzglednych = 0;\nlet liczbaOK = 0;\nlet liczbaUwagi = 0;\nlet liczbaZle = 0;\nlet liczbaLDuplikatow = 0;\n\nconst wierszeSortowane = {\n  ok: [],\n  uwaga: [],\n  zle: []\n};\n\nfor (const wiersz of wiersze) {\n  if (wiersz.wartosc_referencyjna) sumaWartosciReferencyjna += wiersz.wartosc_referencyjna;\n  if (wiersz.roznica_pln) sumaRoznicBezwzglednych += wiersz.roznica_pln;\n  if (wiersz.czy_duplikat) liczbaLDuplikatow++;\n  \n  const status = wiersz.status_kontroli || 'nieznany';\n  if (status === 'ok') {\n    liczbaOK++;\n    wierszeSortowane.ok.push(wiersz);\n  } else if (status === 'uwaga') {\n    liczbaUwagi++;\n    wierszeSortowane.uwaga.push(wiersz);\n  } else {\n    liczbaZle++;\n    wierszeSortowane.zle.push(wiersz);\n  }\n}\n\nlet htmlTabela = '<table border=\"1\" cellpadding=\"6\" style=\"border-collapse: collapse; width: 100%; font-family: Arial, sans-serif;\">';\nhtmlTabela += '<thead><tr style=\"background-color: #f0f0f0;\">';\nhtmlTabela += '<th>Lp.</th><th>ID Trx</th><th>Data</th><th>Waluta</th><th>Kwota</th><th>Kurs NBP</th><th>Wartość przeliczona</th><th>Wartość ref.</th><th>Różnica (PLN)</th><th>Duplikat</th><th>Uwagi</th><th>Status</th>';\nhtmlTabela += '</tr></thead><tbody>';\n\nlet lp = 1;\nconst wszystko = [...wierszeSortowane.ok, ...wierszeSortowane.uwaga, ...wierszeSortowane.zle];\n\nfor (const wiersz of wszystko) {\n  const kolor = wiersz.status_kontroli === 'ok' ? '#e6f4ea' : (wiersz.status_kontroli === 'uwaga' ? '#fff4e5' : '#fde7e9');\n  const kursTekst = wiersz.kurs_nbp ? wiersz.kurs_nbp.toFixed(4) : '—';\n  const wartPrzeTekst = wiersz.wartosc_przelichona ? wiersz.wartosc_przelichona.toFixed(2) : '—';\n  const roznicaTekst = wiersz.roznica_pln ? wiersz.roznica_pln.toFixed(2) : '—';\n  const duplikatTekst = wiersz.czy_duplikat ? 'TAK' : 'nie';\n  \n  htmlTabela += `<tr><td>${lp}</td><td>${wiersz.id_transakcji}</td><td>${wiersz.data}</td><td>${wiersz.waluta}</td><td style=\"text-align: right;\">${wiersz.kwota}</td><td style=\"text-align: right;\">${kursTekst}</td><td style=\"text-align: right;\">${wartPrzeTekst}</td><td style=\"text-align: right;\">${wiersz.wartosc_referencyjna.toFixed(2)}</td><td style=\"text-align: right;\">${roznicaTekst}</td><td>${duplikatTekst}</td><td>${wiersz.uwagi}</td><td style=\"background-color: ${kolor};\">${wiersz.status_kontroli}</td></tr>`;\n  lp++;\n}\n\nhtmlTabela += '</tbody></table>';\n\nlet podsumowanie = `<h3>Podsumowanie:</h3><ul>`;\npodsumowanie += `<li>Pozycji sprawdzonych: <strong>${liczbaSprawdzonych}</strong></li>`;\npodsumowanie += `<li>Suma wartości referencyjnych: <strong>${sumaWartosciReferencyjna.toFixed(2)} PLN</strong></li>`;\npodsumowanie += `<li>Suma różnic bezwzględnych: <strong>${sumaRoznicBezwzglednych.toFixed(2)} PLN</strong></li>`;\npodsumowanie += `<li>Pozycje OK: <strong style=\"color: green;\">${liczbaOK}</strong></li>`;\npodsumowanie += `<li>Pozycje do uwagi: <strong style=\"color: orange;\">${liczbaUwagi}</strong></li>`;\npodsumowanie += `<li>Pozycje ze źle: <strong style=\"color: red;\">${liczbaZle}</strong></li>`;\npodsumowanie += `<li>Duplikaty: <strong>${liczbaLDuplikatow}</strong></li>`;\npodsumowanie += '</ul>';\n\nconst htmlCalkowity = `<html><head><meta charset=\"UTF-8\"></head><body style=\"font-family: Arial, sans-serif; margin: 20px;\">${podsumowanie}${htmlTabela}</body></html>`;\n\nreturn { json: { html_raport: htmlCalkowity, liczba_ok: liczbaOK, liczba_uwagi: liczbaUwagi, liczba_zle: liczbaZle, liczba_duplikatow: liczbaLDuplikatow, suma_wartosci_ref: sumaWartosciReferencyjna, suma_roznic: sumaRoznicBezwzglednych } };",
+          "language": "javaScript",
+          "options": {}
+        }
+      },
+      {
+        "id": "20",
+        "name": "Wyślij raport email",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.3,
+        "position": [
+          3200,
+          250
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "http://mailpit:8025/api/v1/send",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ From: { Email: 'noc@solvon.test' }, To: [{ Email: 'ksiegowosc@firma.test' }], Subject: `Kontrola walut: ${$json.liczba_ok} OK, ${$json.liczba_uwagi} uwagi, ${$json.liczba_zle} źle (duplikatów: ${$json.liczba_duplikatow})`, HTML: $json.html_raport, Text: `Raport z kontroli transakcji walutowych. Pozycji sprawdzonych: ${Array.isArray($input.all()) ? $input.all().length : 0}. Duplikaty: ${$json.liczba_duplikatow}` }) }}",
+          "options": {}
+        }
+      },
+      {
+        "id": "21",
+        "name": "Koniec pętli",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          2250,
+          450
+        ],
+        "parameters": {}
+      }
+    ],
+    "connections": {
+      "Start": {
+        "main": [
+          [
+            {
+              "node": "Pobierz transakcje walutowe",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Pobierz reguły kursowe",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Pobierz transakcje walutowe": {
+        "main": [
+          [
+            {
+              "node": "Połącz transakcje i reguły",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Pobierz reguły kursowe": {
+        "main": [
+          [
+            {
+              "node": "Połącz transakcje i reguły",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Połącz transakcje i reguły": {
+        "main": [
+          [
+            {
+              "node": "Iteruj po transakcjach",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Iteruj po transakcjach": {
+        "main": [
+          [
+            {
+              "node": "Waliduj dane transakcji",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Zbierz wszystkie wyniki",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Waliduj dane transakcji": {
+        "main": [
+          [
+            {
+              "node": "Dane poprawne - pobierz kurs NBP",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Dane niepoprawne",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Dane niepoprawne": {
+        "main": [
+          [
+            {
+              "node": "Pole do scalenia wyników",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Dane poprawne - pobierz kurs NBP": {
+        "main": [
+          [
+            {
+              "node": "Pobierz kurs z NBP",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Pobierz kurs z NBP": {
+        "main": [
+          [
+            {
+              "node": "Obsłuż brak lub błąd kursu",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Obsłuż brak lub błąd kursu": {
+        "main": [
+          [
+            {
+              "node": "Sprawdź czy kurs pobrany",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Sprawdź czy kurs pobrany": {
+        "main": [
+          [
+            {
+              "node": "Oblicz wartość przeliczoną",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Połącz wyniki - bez kursu",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Oblicz wartość przeliczoną": {
+        "main": [
+          [
+            {
+              "node": "Połącz wyniki z danymi - ok/uwaga",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Połącz wyniki z danymi - ok/uwaga": {
+        "main": [
+          [
+            {
+              "node": "Pole do scalenia wyników",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Połącz wyniki - bez kursu": {
+        "main": [
+          [
+            {
+              "node": "Pole do scalenia wyników",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Pole do scalenia wyników": {
+        "main": [
+          [
+            {
+              "node": "Sprawdź duplikaty",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Sprawdź duplikaty": {
+        "main": [
+          [
+            {
+              "node": "Wyniki w tabeli",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Wyniki w tabeli": {
+        "main": [
+          [
+            {
+              "node": "Koniec pętli",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Koniec pętli": {
+        "main": [
+          [
+            {
+              "node": "Iteruj po transakcjach",
+              "type": "main",
+              "index": 1
+            }
+          ]
+        ]
+      },
+      "Zbierz wszystkie wyniki": {
+        "main": [
+          [
+            {
+              "node": "Generuj raport HTML",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Generuj raport HTML": {
+        "main": [
+          [
+            {
+              "node": "Wyślij raport email",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {},
+    "staticData": null
+  },
+  "oczekiwane": "Po uruchomieniu od Manual Trigger:\n1. Pobrane zostają 4 transakcje walutowe z atrapy (EUR, USD, GBP, JPY; dodatkowe błędne dane dla JPY i INVALID)\n2. Workflow iteruje po każdej pozycji:\n   - TRX001 (EUR, 2025-01-15): walidacja OK → pobieranie kursu NBP dla EUR/2025-01-15 → jeśli kurs dostępny, przeliczenie i porównanie z wartością ref. → zapisanie wyniku (status ok/uwaga w zależ. od progu tolerancji)\n   - TRX002 (EUR, identyczne): walidacja OK → ta sama logika, ale duplikat powinien zostać oznaczony\n   - TRX003 (USD, 2025-01-10): walidacja OK → pobieranie kursu dla USD/2025-01-10 → analogicznie\n   - TRX004 (GBP, 2025-01-18): walidacja OK → brak kursu (weekend/niedziela) → reguła GBP = reczna_decyzja → status uwaga + uwagi o wymaganiu decyzji człowieka\n   - TRX005 (JPY, 2025-01-19): walidacja OK → pobieranie kursu → logika jak wyżej\n   - TRX006 (waluta INVALID): walidacja FAIL → status źle + uwagi o błędnym kodzie waluty\n3. Każdy wynik zapisywany do Data Table Wyniki_Kontroli_Walutowej\n4. Po zebraniu wszystkich wierszy: agregacja danych\n5. Generacja raportu HTML z:\n   - Tabela: lp., ID, data, waluta, kwota, kurs NBP, wartość przeliczona, wartość ref., różnica, czy duplikat, uwagi, status (tło: #e6f4ea ok, #fff4e5 uwaga, #fde7e9 źle)\n   - Podsumowanie: liczba pozycji (6), suma wartości ref. (OK), suma różnic, liczby ok/uwagi/źle, liczba duplikatów (1)\n   - Temat emaila: 'Kontrola walut: X OK, Y uwagi, Z źle (duplikatów: D)' (np. '2 OK, 3 uwagi, 1 źle (duplikatów: 1)')\n6. Email wysłany do ksiegowosc@firma.test z raportem HTML"
+}
