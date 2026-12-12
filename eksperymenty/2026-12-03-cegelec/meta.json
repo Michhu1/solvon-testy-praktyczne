@@ -1,0 +1,180 @@
+{
+  "id": "2026-12-03-cegelec",
+  "data": "2026-12-03",
+  "tryb": "runda",
+  "tytul": "radar przetargów i kontrola podwykonawców dla rodziny spółek",
+  "problem": "Grupa spółek regionalnych ręcznie przegląda przetargi publiczne i sprawdza podwykonawców w rejestrze.",
+  "wyroznienie": 1,
+  "kategorie": ["przetargi i monitoring", "dokumenty i kadry"],
+  "firma": {
+    "nazwa": "Cegelec SAS",
+    "link": "https://annuaire-entreprises.data.gouv.fr/entreprise/537934119",
+    "kraj": "Francja",
+    "branza": "instalacje elektryczne (budownictwo)",
+    "wielkosc": "spółka-córka dużej grupy (VINCI Energies), ok. 20 mln € przychodu"
+  },
+  "wersje": {
+    "solvon": "M6 (3.12.2026)",
+    "n8n": "2.45.4"
+  },
+  "kosztAutomatu": "runda ręczna, bez AI — tylko serwer",
+  "piecZdan": [
+    "Cegelec SAS to jedna z ponad stu spółek o nazwie Cegelec w grupie VINCI Energies: wykonawca instalacji elektrycznych spod Paryża z przychodem ok. 20 mln € rocznie.",
+    "Spółki tej grupy żyją z zamówień publicznych (setki ogłoszeń w otwartych danych BOAMP) i muszą okresowo sprawdzać swoich podwykonawców.",
+    "Zbudowaliśmy radar przetargów BOAMP dla całej rodziny spółek (każda spółka to wiersz w tabeli, nie kopia workflowu), kontrolę podwykonawców w rejestrze Sirene z akceptacją kliknięciem oraz workflow błędów.",
+    "Wszystkie trzy działają w Solvonie tak samo jak w n8n: 250 ogłoszeń, 118 dopasowań, 5 maili; 8 podwykonawców, 4 problemy, 4 blokady po kliknięciu TAK.",
+    "Solvonowi zabrakło klocka „usuń duplikaty z poprzednich uruchomień” i maila „wyślij i czekaj na odpowiedź” (obeszliśmy je tabelą i własnymi linkami), a wniosek to gotowy wzór „radar zamówień publicznych” dla każdej firmy, która sprzedaje instytucjom."
+  ],
+  "firmaIProblem": "- **[pewne]** LEI 213800WWDKL6AYZJZH17 w GLEIF to CEGELEC, SIREN 537 934 119, Saint-Denis; forma SAS, kod działalności 43.21A (instalacje elektryczne), przychód 2025: 20,3 mln €, wynik netto 1,8 mln €; zatrudnienie nieujawnione.\n- **[pewne]** „Cegelec” to dziś nazwa 126 aktywnych spółek w grupie VINCI Energies (od 4,5 do 177,7 mln € przychodu), działających pod markami Actemium, Omexom, Citeos i VINCI Facilities.\n- **[pewne]** Spółki z „Cegelec” w nazwie wygrały w otwartych danych BOAMP 1 318 ogłoszeń, z tego 79 w 2026 r. (oświetlenie ulic, sygnalizacja tramwajowa, sieci światłowodowe).\n- **[pewne]** Francja wprowadza obowiązkowe e-faktury: odbiór dla wszystkich od 1.09.2026, wystawianie dla dużych i średnich od 1.09.2026, dla małych od 1.09.2027.\n- **[przypuszczenie]** Codzienna praca handlowca to przeglądanie przetargów i pilnowanie terminów, a działu zgodności sprawdzanie podwykonawców (czy firma działa, ma właściwą branżę i kwalifikacje). Zleceniodawca we Francji ma ustawowy obowiązek okresowo sprawdzać podwykonawców (do potwierdzenia u prawnika).\n\n> **[pewne]** = przeczytane w źródle publicznym, **[przypuszczenie]** = nasz wniosek. O samej spółce publicznie wiadomo niewiele, więc część wniosków opiera się na branży i grupie.",
+  "rozwiazanie": "**Skala:** nie jeden wielki koncern i nie jedna mała spółka, tylko rodzina spółek regionalnych z tymi samymi procesami. Rozwiązanie robi się raz, a każda spółka to wiersz w tabeli (region, rodzaj robót, adres). Wariant tani (zbudowany): bez AI i bez płatnych API. Wariant pełny (po kolejnych etapach): AI czyta dokumenty przetargu i ocenia dopasowanie, ceny konkurentów, zaświadczenia o składkach podwykonawców, agent z przeglądarką do portali bez API.",
+  "workflowy": [
+    {
+      "nr": 1,
+      "nazwa": "Radar przetargów BOAMP dla rodziny spółek",
+      "werdykt": "ok",
+      "powod": "te same liczby i treść maili w obu programach: 250 ogłoszeń → 118 dopasowań → 5 maili; drugie uruchomienie: 0 nowych",
+      "wartosc": "Każda spółka co rano dostaje mail tylko z nowymi przetargami ze swojego regionu i branży, pilne (termin do 10 dni) na górze.",
+      "przedPo": "ok. 50 h miesięcznie (zakładamy 30–45 min dziennie × 5 spółek) → kilka minut na przeczytanie maila",
+      "kroki": [
+        "Co rano (pn–pt) czyta profile spółek z tabeli: region, rodzaj robót, słowa kluczowe.",
+        "Pobiera nowe ogłoszenia z otwartego API BOAMP, strona po stronie (po 100).",
+        "Dopasowuje ogłoszenia do spółek w kodzie i odrzuca już widziane (tabela „przetargi”).",
+        "Zestawia dopasowania na spółkę i wysyła jeden mail do handlowców każdej spółki.",
+        "Gdy BOAMP nie odpowiada, wysyła osobny mail z ostrzeżeniem."
+      ],
+      "plik": "workflowy/wf-01.json",
+      "wejscie": "workflowy/tabele.json",
+      "zrzuty": {
+        "prezes": {
+          "plik": "zrzuty/wf-01-prezes.png",
+          "podpis": "Mail, który dostają handlowcy jednej spółki: nowe przetargi z BOAMP z terminem i linkiem",
+          "wniosek": "handlowiec widzi od razu, które ogłoszenia są pilne, i nie przegląda codziennie całego BOAMP."
+        },
+        "plotno": {
+          "solvon": "zrzuty/wf-01-plotno-solvon.png",
+          "n8n": "zrzuty/wf-01-plotno-n8n.png"
+        },
+        "output": [
+          {
+            "plik": "zrzuty/wf-01-output-solvon.png",
+            "podpis": "Wykonanie w Solvonie — przebieg z 3.12.2026"
+          },
+          {
+            "plik": "zrzuty/wf-01-output-n8n.png",
+            "podpis": "To samo wykonanie w n8n — przebieg z 3.12.2026"
+          }
+        ]
+      },
+      "test": {
+        "zdany": true,
+        "opis": "porównanie 3.12.2026: 250 ogłoszeń → 118 dopasowań → 5 maili w Solvonie i w n8n, ta sama treść maili; drugie uruchomienie: 0 nowych w obu"
+      }
+    },
+    {
+      "nr": 2,
+      "nazwa": "Kontrola podwykonawców w rejestrze Sirene z akceptacją",
+      "werdykt": "ok",
+      "powod": "8 pozycji → 4 problemy → mail → kliknięcie TAK → 4 zablokowane, identycznie w obu programach",
+      "wartosc": "Dział zgodności dostaje mail tylko o podwykonawcach, których status się pogorszył, i blokuje ich jednym kliknięciem.",
+      "przedPo": "ok. 4 h tygodniowo (50 podwykonawców × 5 min ręcznego sprawdzania) → mail tylko o zmianach na gorsze",
+      "kroki": [
+        "Startuje co poniedziałek, ręcznie albo z formularza „nowy podwykonawca”.",
+        "Sprawdza sumę kontrolną numeru SIREN i pyta rejestr Sirene po 5 firm naraz z pauzą 1 s.",
+        "Ocenia każdą firmę: działa, zamknięta, inna branża, błędny numer; zapisuje statusy w tabeli.",
+        "Wysyła dziale zgodności mail z listą zmian na gorsze i linkami TAK / NIE.",
+        "Czeka do 3 dni na kliknięcie i po TAK oznacza firmy w tabeli jako zablokowane."
+      ],
+      "zloty": {
+        "wejscie": "Dawny urząd regionu (zamknięty przy połączeniu regionów w 2016 r.)",
+        "solvon": "status: zamknięta → na liście zmian, po TAK: zablokowany",
+        "n8n": "status: zamknięta → na liście zmian, po TAK: zablokowany"
+      },
+      "plik": "workflowy/wf-02.json",
+      "wejscie": "workflowy/tabele.json",
+      "zrzuty": {
+        "prezes": {
+          "plik": "zrzuty/wf-02-prezes.png",
+          "podpis": "Mail do działu zgodności: 4 podwykonawców ze zmianą na gorsze i przyciski TAK / NIE",
+          "wniosek": "decyzja o blokadzie zajmuje jedno kliknięcie, a tabela podwykonawców sama się aktualizuje."
+        },
+        "plotno": {
+          "solvon": "zrzuty/wf-02-plotno-solvon.png",
+          "n8n": "zrzuty/wf-02-plotno-n8n.png"
+        },
+        "output": [
+          {
+            "plik": "zrzuty/wf-02-output-solvon.png",
+            "podpis": "Wykonanie w Solvonie (po kliknięciu TAK) — przebieg z 3.12.2026"
+          },
+          {
+            "plik": "zrzuty/wf-02-output-n8n.png",
+            "podpis": "To samo wykonanie w n8n — przebieg z 3.12.2026"
+          }
+        ]
+      },
+      "test": {
+        "zdany": true,
+        "opis": "porównanie 3.12.2026: 8 pozycji → 4 problemy → mail → TAK → 4 blokady w tabeli, w Solvonie i w n8n tak samo"
+      }
+    },
+    {
+      "nr": 3,
+      "nazwa": "Workflow błędów: mail do IT",
+      "werdykt": "ok",
+      "powod": "podpięty do obu workflowów, w obu programach wysyła mail z nazwą workflowu i błędem",
+      "wartosc": "Gdy automat się wywróci, dział IT dostaje mail z nazwą workflowu, węzłem i treścią błędu.",
+      "przedPo": "błąd zauważony dopiero, gdy ktoś zapyta o brakujący mail → mail do IT w chwili błędu",
+      "kroki": [
+        "Uruchamia się sam, gdy dowolny podpięty workflow skończy się błędem.",
+        "Bierze nazwę workflowu, węzeł i treść błędu.",
+        "Wysyła mail do działu IT."
+      ],
+      "plik": "workflowy/wf-03.json",
+      "zrzuty": {
+        "prezes": {
+          "plik": "zrzuty/wf-03-prezes.png",
+          "podpis": "Mail do IT po błędzie automatu",
+          "wniosek": "awaria nie przechodzi niezauważona."
+        },
+        "plotno": {
+          "solvon": "zrzuty/wf-03-plotno-solvon.png",
+          "n8n": "zrzuty/wf-03-plotno-n8n.png"
+        }
+      },
+      "test": {
+        "zdany": true,
+        "opis": "porównanie 3.12.2026: po błędzie podpiętego workflowu mail do IT w Solvonie i w n8n"
+      }
+    }
+  ],
+  "wnioski": {
+    "dziala": [
+      "Paginacja HTTP, pętla w partiach z pauzą, łączenie strumieni, tabele danych („tylko nowe”, zapis, upsert), formularz jako wyzwalacz, czekanie na kliknięcie z limitem czasu i workflow błędów działają jak w n8n.",
+      "Te same pułapki co w n8n: filtr tabeli z dwoma warunkami domyślnie łączy je przez „dowolny warunek”; adres wznowienia czekania jest podpisany, więc własny parametr dokleja się przez „&”."
+    ],
+    "brakuje": [
+      {
+        "tekst": "Klocek „Usuń duplikaty — pomiń widziane w poprzednich uruchomieniach” jeszcze nie działa (obeszliśmy go tabelą).",
+        "tag": "usun-duplikaty-miedzy-uruchomieniami",
+        "status": "w planie, 1:1 z n8n"
+      },
+      {
+        "tekst": "Mail „wyślij i czekaj na TAK/NIE” (w n8n w klocku Send Email; u nas linki składa się ręcznie).",
+        "tag": "mail-wyslij-i-czekaj",
+        "status": "przyjdzie z klockiem e-mail"
+      },
+      {
+        "tekst": "n8n nie pozwala podpiąć nieopublikowanego workflowu błędów; Solvon przyjął go bez ostrzeżenia.",
+        "tag": "workflow-bledow-ostrzezenie",
+        "status": "do zrobienia 1:1 z n8n"
+      }
+    ],
+    "wyniklo": [
+      "Pomysł „radar zamówień publicznych” jako gotowy wzór dla firm sprzedających instytucjom (BZP, TED, BOAMP) — na liście funkcji Solvona.",
+      "Pomysł „mozaika”: jeden workflow dla wielu spółek lub oddziałów, profile jako dane, wyniki i uprawnienia osobno.",
+      "Dla spółki-córki dużej grupy Solvon ma sens jako narzędzie działu (handlowcy, zgodność) obok systemów grupy, a nie jako zamiennik ERP."
+    ]
+  },
+  "zrodla": "Rejestr LEI (GLEIF, otwarte API) · państwowy rejestr firm Francji (recherche-entreprises.api.gouv.fr, tylko dane spółek) · otwarte dane BOAMP · strona grupy VINCI i Wikipedia (historia, marki) · ogłoszenia o pracę (fragmenty wyników wyszukiwania) · serwis rządowy Francji o e-fakturach.",
+  "dziennik": "- Lista „podwykonawców” to cztery firmy elektryczne z rejestru (wynik OK), urząd miasta (inna branża), dawny urząd regionu (zamknięty) i dwa fałszywe numery. Nie twierdzimy, że ktokolwiek z nich jest podwykonawcą Cegelec; statusy pokazują tylko działanie sprawdzania.\n- Maile szły przez HTTP do testowej skrzynki Mailpit, bo w M6 Solvon nie miał jeszcze klocka e-mail.\n- Profile spółek w tabeli to atrapa zbudowana na podstawie publicznych informacji o grupie.\n- Zdjęcia widoku prezesa, płócien i okien węzłów pochodzą z ponownego uruchomienia 11.12.2026 na stałej instancji testowej (ten sam plik workflowu, oba programy zakończyły się sukcesem) na żywych danych publicznych — liczby na nich różnią się od pomiarów z 3.12.2026 opisanych w werdyktach."
+}

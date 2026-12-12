@@ -4,7 +4,7 @@
     "kontrahent": "Dostawca 1 (duża spółka z wykazu VAT)",
     "nip": "526-025-09-95",
     "kraj": "PL",
-    "rachunek": "58 1030 1508 0000 0005 0313 1332",
+    "rachunek": "38999900010000000012345680",
     "kwota": 1845,
     "termin": "2026-12-03"
   },
@@ -22,7 +22,7 @@
     "kontrahent": "Dostawca 2 (duża spółka z wykazu VAT)",
     "nip": "7740001454",
     "kraj": "PL",
-    "rachunek": "30102010260000140203550589",
+    "rachunek": "38999900010000000012345681",
     "kwota": 41200,
     "termin": "2026-12-05"
   },
@@ -40,7 +40,7 @@
     "kontrahent": "Dostawca 4 (duża spółka z UE, VIES)",
     "nip": "CZ00177041",
     "kraj": "CZ",
-    "rachunek": "CZ6508000000192000145399",
+    "rachunek": "CZ9999990000000000012345",
     "kwota": 9800,
     "termin": "2026-12-07"
   },
@@ -49,7 +49,7 @@
     "kontrahent": "AUTODÍLY NEZNÁMÉ s.r.o. (fikcyjny)",
     "nip": "CZ00177042",
     "kraj": "CZ",
-    "rachunek": "CZ6508000000192000145399",
+    "rachunek": "CZ9999990000000000012345",
     "kwota": 16000,
     "termin": "2026-12-08"
   },

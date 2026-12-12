@@ -1,0 +1,102 @@
+{
+  "id": "2026-12-03-radar-ksef",
+  "data": "2026-12-03",
+  "tryb": "radar",
+  "tytul": "„Czy KSeF to przyjmie?” — sprawdzacz e-faktury przed wysłaniem",
+  "problem": "Od 1.01.2027 KSeF obowiązuje także najmniejsze firmy; faktura odrzucona przez KSeF to brak faktury i opóźniona zapłata.",
+  "wyroznienie": 3,
+  "kategorie": ["faktury i finanse"],
+  "firma": {
+    "nazwa": "Mikrofirma usługowa (z radaru trendów)",
+    "kraj": "Polska",
+    "branza": "usługi; faktury dotąd w Excelu, Wordzie albo z kasy fiskalnej",
+    "wielkosc": "jednoosobowa albo mała, budżet na płatne API: zero"
+  },
+  "wersje": {
+    "solvon": "M6 (3.12.2026)",
+    "n8n": "2.45.4"
+  },
+  "kosztAutomatu": "runda ręczna, bez AI — tylko serwer",
+  "piecZdan": [
+    "To nie wylosowana firma, tylko pomysł z radaru trendów: mikrofirma, która dotąd wystawiała faktury w Excelu albo na kasie fiskalnej, a od 1.01.2027 musi używać KSeF.",
+    "Najtańsza pomoc dla niej to sprawdzić plik faktury przed wysłaniem i powiedzieć po ludzku, co poprawić.",
+    "Zbudowaliśmy sprawdzacz e-faktury FA(3): reguły NIP, dat, stawek VAT, sum i rachunku, status VAT z białej listy Ministerstwa Finansów i odpowiedź po polsku z instrukcją naprawy.",
+    "Na trzech fakturach testowych (poprawna, złe kwoty, złe dane) odpowiedzi Solvona i n8n są identyczne co do znaku: 0, 4 i 4 błędy.",
+    "Solvonowi zabrakło klocka XML (czytaliśmy XML kodem), a wniosek to darmowy wzór „Czy KSeF to przyjmie?”, działający w dniu rejestracji, bez AI i bez kluczy."
+  ],
+  "firmaIProblem": "- **[pewne]** Od 1.01.2027 Krajowy System e-Faktur (KSeF) obowiązuje także najmniejszych podatników, a kasy fiskalne przestają wystawiać faktury (komunikat Ministerstwa Finansów).\n- **[pewne]** Kary za błędy w KSeF według obecnych przepisów działają od 1.01.2027; projekt nowelizacji odracza je do końca 2027 r. (część źródeł pisze o 2028) — stan prac trzeba sprawdzić przed końcem roku.\n- **[przypuszczenie]** Nawet bez kar faktura odrzucona przez KSeF to brak faktury i opóźniona zapłata, a mikrofirma nie ma księgowego pod ręką.\n\n> **[pewne]** = przeczytane w źródle publicznym, **[przypuszczenie]** = nasz wniosek.",
+  "rozwiazanie": "Jeden workflow, który działa od razu po imporcie: wklejasz (wysyłasz) XML faktury, dostajesz listę błędów po polsku. Bez AI, bez kluczy, za darmo (biała lista VAT: limit 100 zapytań dziennie, jedno na fakturę). Później część pełnego modułu KSeF (wysyłka, odbiór UPO).",
+  "workflowy": [
+    {
+      "nr": 1,
+      "nazwa": "Sprawdzacz e-faktury KSeF FA(3) przed wysłaniem",
+      "werdykt": "obejscie",
+      "powod": "odpowiedzi identyczne z n8n na 3 fakturach (0, 4 i 4 błędy), ale XML czytany kodem, bo Solvon nie ma jeszcze klocka XML (n8n ma)",
+      "wartosc": "Mikrofirma przed wysłaniem faktury do KSeF dostaje listę błędów po polsku z instrukcją naprawy.",
+      "przedPo": "faktura odrzucona przez KSeF po wysłaniu → błędy wyłapane przed wysłaniem, w kilka sekund",
+      "kroki": [
+        "Przyjmuje XML faktury FA(3) przez webhook.",
+        "Wyciąga pola faktury w kodzie (NIP-y, daty, numer, pozycje, stawki, sumy, rachunek).",
+        "Sprawdza reguły: sumy kontrolne NIP i IBAN, datę, dozwolone stawki VAT, ilość × cena, sumy netto i VAT, kwotę należności.",
+        "Gdy NIP-y są poprawne, pyta białą listę VAT Ministerstwa Finansów o status VAT obu stron.",
+        "Odpowiada po polsku: co jest źle i jak to naprawić."
+      ],
+      "zloty": {
+        "wejscie": "Faktura 2 — celowo złe kwoty",
+        "solvon": "4 błędy: wartość wiersza ≠ ilość × cena; stawka „23%” nie istnieje w FA(3); VAT 229 zamiast 230; zła kwota należności",
+        "n8n": "identyczna odpowiedź"
+      },
+      "plik": "workflowy/wf-01.json",
+      "wejscie": "workflowy/faktury-testowe",
+      "zrzuty": {
+        "prezes": {
+          "plik": "zrzuty/wf-01-prezes.png",
+          "podpis": "Odpowiedź sprawdzacza dla faktury z błędami: lista po polsku, co poprawić",
+          "wniosek": "właściciel mikrofirmy poprawia fakturę sam, zanim KSeF ją odrzuci."
+        },
+        "plotno": {
+          "solvon": "zrzuty/wf-01-plotno-solvon.png",
+          "n8n": "zrzuty/wf-01-plotno-n8n.png"
+        },
+        "output": [
+          {
+            "plik": "zrzuty/wf-01-output-solvon.png",
+            "podpis": "Wykonanie w Solvonie — przebieg z 3.12.2026"
+          },
+          {
+            "plik": "zrzuty/wf-01-output-n8n.png",
+            "podpis": "To samo wykonanie w n8n — przebieg z 3.12.2026"
+          }
+        ]
+      }
+    }
+  ],
+  "wnioski": {
+    "dziala": [
+      "Webhook z odpowiedzią, kod w JavaScripcie, warunki i zapytanie HTTP do białej listy VAT działają jak w n8n; odpowiedzi identyczne co do znaku."
+    ],
+    "brakuje": [
+      {
+        "tekst": "Klocek XML (n8n ma XML ↔ JSON); bez niego XML czyta się wyrażeniami regularnymi w kodzie — dla laika nie do zrobienia.",
+        "tag": "klocek-xml",
+        "status": "w planie, 1:1 z n8n"
+      },
+      {
+        "tekst": "Walidacja względem oficjalnego schematu XSD (n8n też nie ma).",
+        "tag": "walidacja-xsd",
+        "status": "pomysł ponad n8n"
+      },
+      {
+        "tekst": "Okno „wklej plik i sprawdź” bez webhooka.",
+        "tag": "wklej-i-sprawdz",
+        "status": "pomysł ponad n8n"
+      }
+    ],
+    "wyniklo": [
+      "„Czy KSeF to przyjmie?” jako gotowy, darmowy wzór dla mikrofirm i biur rachunkowych — w grupie 1 funkcji autorskich Solvona (KSeF).",
+      "Błędy po polsku z instrukcją naprawy działają dużo lepiej niż sam kod błędu — ten sam styl ma mieć cały Solvon."
+    ]
+  },
+  "zrodla": "Komunikaty Ministerstwa Finansów o KSeF i terminach · projekt nowelizacji przepisów o karach · struktura logiczna FA(3) · API białej listy VAT (Ministerstwo Finansów).",
+  "dziennik": "- Faktury testowe w `workflowy/faktury-testowe/` mają treść zmyśloną. NIP-y sprzedawcy i nabywcy należą do dużych firm z publicznego wykazu podatników VAT (żeby sprawdzenie zwróciło „Czynny”); te firmy nie wystawiały tych faktur, a błędy w fakturach 2 i 3 wstawiliśmy celowo.\n- Faktura 3: 4 błędy — zły NIP sprzedawcy, brak numeru, data w przyszłości, zły numer rachunku.\n- Zdjęcia widoku prezesa, płócien i okien węzłów pochodzą z ponownego uruchomienia 11.12.2026 na stałej instancji testowej (ten sam plik workflowu, oba programy zakończyły się sukcesem) na żywych danych publicznych — liczby na nich różnią się od pomiarów z 3.12.2026 opisanych w werdyktach."
+}

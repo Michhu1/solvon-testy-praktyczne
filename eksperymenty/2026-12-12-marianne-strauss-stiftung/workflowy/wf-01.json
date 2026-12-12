@@ -1,0 +1,253 @@
+{
+  "atrapy": [],
+  "tabele": [
+    {
+      "nazwa": "walidacje_wnioskow_demo",
+      "kolumny": [
+        {
+          "name": "sprawaId",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "braki",
+          "type": "string"
+        },
+        {
+          "name": "czasWyslania",
+          "type": "date"
+        }
+      ],
+      "wiersze": []
+    }
+  ],
+  "workflow": {
+    "name": "Kontrola kompletności wniosku — demonstracja",
+    "nodes": [
+      {
+        "id": "1",
+        "name": "Ręczne uruchomienie",
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [
+          0,
+          0
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "2",
+        "name": "Przykładowe zgłoszenia fikcyjne",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          220,
+          0
+        ],
+        "parameters": {
+          "jsCode": "return [{json:{sprawaId:'DEMO-001',pola:{celPomocy:true,sytuacjaOpisana:true,kontaktZwrotny:true},zalaczniki:{potwierdzenieSytuacji:true},wyslane:true,przerwane:false}},{json:{sprawaId:'DEMO-002',pola:{celPomocy:true,sytuacjaOpisana:false,kontaktZwrotny:true},zalaczniki:{potwierdzenieSytuacji:true},wyslane:true,przerwane:false}},{json:{sprawaId:'DEMO-003',pola:{celPomocy:true,sytuacjaOpisana:true,kontaktZwrotny:true},zalaczniki:{potwierdzenieSytuacji:false},wyslane:true,przerwane:false}},{json:{sprawaId:'DEMO-001',pola:{celPomocy:true,sytuacjaOpisana:true,kontaktZwrotny:true},zalaczniki:{potwierdzenieSytuacji:true},wyslane:true,przerwane:false}},{json:{sprawaId:'DEMO-004',pola:{celPomocy:true,sytuacjaOpisana:true,kontaktZwrotny:true},zalaczniki:{potwierdzenieSytuacji:true},wyslane:false,przerwane:true}}];"
+        }
+      },
+      {
+        "id": "3",
+        "name": "Sprawdź checklistę i duplikaty",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          460,
+          0
+        ],
+        "parameters": {
+          "jsCode": "const seen=new Set(); return $input.all().map(({json:r})=>{const missing=[]; for (const [k,label] of [['celPomocy','Cel pomocy'],['sytuacjaOpisana','Opis sytuacji'],['kontaktZwrotny','Kontakt zwrotny']]) if(r.pola?.[k]!==true) missing.push('Pole: '+label); if(r.zalaczniki?.potwierdzenieSytuacji!==true) missing.push('Załącznik: potwierdzenie sytuacji'); const duplicate=seen.has(r.sprawaId); seen.add(r.sprawaId); let status; if(duplicate) status='mozliwy_duplikat'; else if(r.przerwane||!r.wyslane) status='niedokonczony'; else if(missing.length) status='niekompletny'; else status='kompletny'; return {json:{sprawaId:r.sprawaId,status,braki:missing.join('; '),czasWyslania:r.wyslane?'2026-12-12T10:00:00Z':'',zapisac:!duplicate}};});"
+        }
+      },
+      {
+        "id": "4",
+        "name": "Czy zapisać nowy wynik",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          700,
+          0
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.zapisac }}",
+                "rightValue": true,
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "5",
+        "position": [
+          940,
+          -120
+        ],
+        "name": "Zapisz wynik demonstracyjny",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "parameters": {
+          "resource": "row",
+          "operation": "insert",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:walidacje_wnioskow_demo"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "sprawaId": "={{ $json.sprawaId }}",
+              "status": "={{ $json.status }}",
+              "braki": "={{ Array.isArray($json.braki) ? $json.braki.join(', ') : ($json.braki ?? '') }}",
+              "czasWyslania": "={{ $json.czasWyslania }}"
+            }
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "6",
+        "position": [
+          940,
+          120
+        ],
+        "name": "Nie zapisuj ponownego wysłania",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "parameters": {}
+      },
+      {
+        "id": "7",
+        "position": [
+          1180,
+          0
+        ],
+        "name": "Wyniki walidacji",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "jsCode": "const ids = $('Sprawdź checklistę i duplikaty').all().map(i => i.json);\nconst saved = $('Zapisz wynik demonstracyjny').all().map(i => i.json);\nconst skipped = $('Nie zapisuj ponownego wysłania').all().map(i => i.json);\nconst byId = new Map();\nfor (const row of [...ids, ...saved, ...skipped]) {\n  const id = row.sprawaId ?? row.id;\n  if (!id) continue;\n  const prev = byId.get(id) || {};\n  byId.set(id, { ...prev, ...row, sprawaId: id });\n}\nreturn [...byId.values()].sort((a, b) => String(a.sprawaId).localeCompare(String(b.sprawaId))).map(json => ({ json }));"
+        }
+      },
+      {
+        "id": "8",
+        "name": "Koniec demonstracji",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          1400,
+          0
+        ],
+        "parameters": {}
+      }
+    ],
+    "connections": {
+      "Ręczne uruchomienie": {
+        "main": [
+          [
+            {
+              "node": "Przykładowe zgłoszenia fikcyjne",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Przykładowe zgłoszenia fikcyjne": {
+        "main": [
+          [
+            {
+              "node": "Sprawdź checklistę i duplikaty",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Sprawdź checklistę i duplikaty": {
+        "main": [
+          [
+            {
+              "node": "Czy zapisać nowy wynik",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Czy zapisać nowy wynik": {
+        "main": [
+          [
+            {
+              "node": "Zapisz wynik demonstracyjny",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Nie zapisuj ponownego wysłania",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Zapisz wynik demonstracyjny": {
+        "main": [
+          [
+            {
+              "node": "Wyniki walidacji",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Nie zapisuj ponownego wysłania": {
+        "main": [
+          [
+            {
+              "node": "Wyniki walidacji",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Wyniki walidacji": {
+        "main": [
+          [
+            {
+              "node": "Koniec demonstracji",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  },
+  "oczekiwane": "Połącz oba wyjścia węzła „Czy zapisać nowy wynik” do dalszego „Wyniki walidacji” (jeśli obecne połączenia prowadzą tylko z gałęzi false, dołącz także true). Wyniki walidacji zbiera rezultaty z obu gałęzi, a zapis wykonuje się dla wszystkich nowych spraw; możliwy duplikat jest widoczny jako pominięty, nie kończy demonstracji."
+}

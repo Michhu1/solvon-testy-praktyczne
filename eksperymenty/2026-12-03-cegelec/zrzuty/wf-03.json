@@ -1,0 +1,33 @@
+{
+  "wezly": [
+    {
+      "nazwa": "Błąd w automacie",
+      "plik": "zrzuty/wf-03-wezel-01.png",
+      "podpis": "Błąd w automacie — start po błędzie innego workflowu"
+    },
+    {
+      "nazwa": "Mail do IT",
+      "plik": "zrzuty/wf-03-wezel-02.png",
+      "podpis": "Mail do IT — zapytanie HTTP"
+    }
+  ],
+  "output": [
+    {
+      "plik": "zrzuty/wf-03-wezel-01.png",
+      "podpis": "Dane wyjściowe węzła „Błąd w automacie” w Solvonie"
+    }
+  ],
+  "prezes": {
+    "plik": "zrzuty/wf-03-prezes.png",
+    "zrodlo": "mail"
+  },
+  "plotno": {
+    "solvon": "zrzuty/wf-03-plotno-solvon.png",
+    "n8n": "zrzuty/wf-03-plotno-n8n.png"
+  },
+  "zloty": {
+    "wejscie": "węzeł „Mail do IT”: ID: 45diSUMjBWgbqruUp3WuY5",
+    "solvon": "węzeł „Błąd w automacie”: workflow: {\"id\":\"1\",\"name\":\"Example Workflow\"}",
+    "n8n": "węzeł „Błąd w automacie”: workflow: {\"id\":\"1\",\"name\":\"Example Workflow\"}"
+  }
+}

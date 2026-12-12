@@ -1,0 +1,73 @@
+{
+  "wezly": [
+    {
+      "nazwa": "Sprawdź dzień (webhook)",
+      "plik": "zrzuty/wf-02-wezel-01.png",
+      "podpis": "Sprawdź dzień (webhook) — webhook"
+    },
+    {
+      "nazwa": "Codziennie 15:00 (za wczoraj)",
+      "plik": "zrzuty/wf-02-wezel-02.png",
+      "podpis": "Codziennie 15:00 (za wczoraj) — harmonogram"
+    },
+    {
+      "nazwa": "Parametry",
+      "plik": "zrzuty/wf-02-wezel-03.png",
+      "podpis": "Parametry — ustawienie pól"
+    },
+    {
+      "nazwa": "PSE — ceny RCE (96 × 15 min)",
+      "plik": "zrzuty/wf-02-wezel-04.png",
+      "podpis": "PSE — ceny RCE (96 × 15 min) — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Odczyty liczników (atrapa)",
+      "plik": "zrzuty/wf-02-wezel-05.png",
+      "podpis": "Odczyty liczników (atrapa) — kod"
+    },
+    {
+      "nazwa": "Policz koszty i anomalie",
+      "plik": "zrzuty/wf-02-wezel-06.png",
+      "podpis": "Policz koszty i anomalie — kod"
+    },
+    {
+      "nazwa": "Rozbij problemy",
+      "plik": "zrzuty/wf-02-wezel-07.png",
+      "podpis": "Rozbij problemy — podział na elementy"
+    },
+    {
+      "nazwa": "Zapisz problemy",
+      "plik": "zrzuty/wf-02-wezel-08.png",
+      "podpis": "Zapisz problemy — tabela danych"
+    },
+    {
+      "nazwa": "Mail do działu rozliczeń",
+      "plik": "zrzuty/wf-02-wezel-09.png",
+      "podpis": "Mail do działu rozliczeń — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Odpowiedź",
+      "plik": "zrzuty/wf-02-wezel-10.png",
+      "podpis": "Odpowiedź — odpowiedź webhooka"
+    }
+  ],
+  "output": [
+    {
+      "plik": "zrzuty/wf-02-wezel-10.png",
+      "podpis": "Dane wyjściowe węzła „Odpowiedź” w Solvonie"
+    }
+  ],
+  "prezes": {
+    "plik": "zrzuty/wf-02-prezes.png",
+    "zrodlo": "mail"
+  },
+  "plotno": {
+    "solvon": "zrzuty/wf-02-plotno-solvon.png",
+    "n8n": "zrzuty/wf-02-plotno-n8n.png"
+  },
+  "zloty": {
+    "wejscie": "węzeł „Parametry”: dzien: 2026-12-02; ppe: 1000; cenaUmowna: 650; progOszczednosci: 40; mailDo: rozliczenia@respect-energy.test",
+    "solvon": "węzeł „Odpowiedź”: ID: 3gYZD05IFAeoztJcIBKFHc",
+    "n8n": "węzeł „Odpowiedź”: ID: 1Ti49POWzhlBzNtuP3rSnl"
+  }
+}

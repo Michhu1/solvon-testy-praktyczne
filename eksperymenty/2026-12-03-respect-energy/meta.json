@@ -1,0 +1,148 @@
+{
+  "id": "2026-12-03-respect-energy",
+  "data": "2026-12-03",
+  "tryb": "runda",
+  "tytul": "przetargi na prąd i kontrola rozliczeń 15-minutowych",
+  "problem": "Sprzedawca energii z OZE ręcznie śledzi przetargi na prąd i szuka problemów w milionach odczytów liczników co 15 minut.",
+  "wyroznienie": 2,
+  "kategorie": ["przetargi i monitoring", "produkcja i energia", "raporty i koszty"],
+  "firma": {
+    "nazwa": "Respect Energy S.A.",
+    "link": "https://respect.energy",
+    "kraj": "Polska",
+    "branza": "energetyka: sprzedaż prądu z OZE dla firm",
+    "wielkosc": "średnia (165 osób w spółce, ok. 380 w grupie), duży wolumen danych"
+  },
+  "wersje": {
+    "solvon": "M6 (3.12.2026)",
+    "n8n": "2.45.4"
+  },
+  "kosztAutomatu": "runda ręczna, bez AI — tylko serwer",
+  "piecZdan": [
+    "Respect Energy S.A. z Warszawy sprzedaje firmom i instytucjom prąd w 100% z odnawialnych źródeł, ma własne farmy i od 2026 r. rozlicza się na rynku co 15 minut.",
+    "Firma ma własnych inżynierów danych, więc nie dajemy jej prostego automatu, tylko narzędzie dla działów bez programistów i warstwę „działania” nad hurtownią danych.",
+    "Zbudowaliśmy radar przetargów na prąd z rankingiem zwycięzców (otwarte dane TED) oraz kontrolę rozliczeń 15-minutowych z cenami RCE z PSE i atrapą odczytów liczników.",
+    "Przy zwykłym wolumenie Solvon daje te same liczby co n8n (17 przetargów, 32 wyniki, 28 pozycji rankingu; 5 stojących liczników i 2 skoki na 1 000 punktów), ale przy 60 tys. punktów zatrzymał się na limicie 16 MB, a przy niedostępnym TED nie ponawiał zapytań.",
+    "Oba braki poprawiliśmy dzień później (ponawianie jak w n8n, polski komunikat z podpowiedzią przy limicie), a wniosek to tryb dużych danych i ujednolicanie nazw firm jako przyszłe funkcje."
+  ],
+  "firmaIProblem": "- **[pewne]** Respect Energy S.A. (KRS 0000759658, Warszawa) sprzedaje prąd z OZE małym i średnim firmom oraz dużym odbiorcom i instytucjom, w modelach: ceny giełdowe, transze, stała cena, długoterminowe umowy z konkretną farmą (cPPA).\n- **[pewne]** Własne farmy: ok. 282 MW (raport ESG 2024); handel gwarancjami pochodzenia ponad 50 TWh w latach 2021–2024; usługi bilansujące i magazyny energii.\n- **[pewne]** Spółka: 165 osób w 2024 r., grupa ok. 380; w ogłoszeniach o pracę: Snowflake, Airflow, Power BI, Python.\n- **[pewne]** Od 2026 r. okres rozliczeniowy na rynku bilansującym to 15 minut (4× więcej danych niż godzinowo), a sprzedawca odpowiada finansowo za różnicę między energią zakontraktowaną a pobraną. Od 2026 r. obowiązuje też KSeF.\n- **[przypuszczenie]** Dane leżą w wielu systemach (liczniki, ERP, CRM, giełdy), a przy dziesiątkach tysięcy punktów poboru rozliczenia i reklamacje są naturalnym wąskim gardłem; dział sprzedaży do instytucji przegląda przetargi na zakup energii.\n\n> **[pewne]** = przeczytane w źródle publicznym, **[przypuszczenie]** = nasz wniosek.",
+  "rozwiazanie": "Solvon ma sens w dwóch miejscach: (1) dla działów biznesowych bez programistów (sprzedaż do instytucji, rozliczenia, obsługa klienta) — alerty, listy zadań i zatwierdzenia szybciej, niż zespół danych zdąży je zbudować; (2) jako warstwa działania nad hurtownią — ciężkie liczenie zostaje w hurtowni, a Solvon bierze gotowy wynik i robi z nim maile, zadania, akceptacje i ślad, kto co kliknął. Wariant tani (zbudowany): bez AI i bez płatnych API. Wariant pełny: krajowe BZP, AI czyta specyfikację przetargu i szkicuje wycenę, odczyt wyników z hurtowni klockami baz danych.",
+  "workflowy": [
+    {
+      "nr": 1,
+      "nazwa": "Przetargi na prąd i kto je wygrywa (TED)",
+      "werdykt": "blad",
+      "powod": "zwykłe uruchomienie identyczne jak w n8n (17 przetargów, 32 wyniki, 28 pozycji rankingu), ale przy niedostępnym TED n8n ponawia 3 razy, a Solvon ani razu — błąd zgodności (poprawiony 4.12)",
+      "wartosc": "Dział sprzedaży do instytucji dostaje codziennie mail z nowymi przetargami na prąd w Polsce i rankingiem, kto wygrywa i za ile.",
+      "przedPo": "ręczne przeglądanie TED i zestawianie wyników w arkuszu → jeden mail dziennie z gotowym rankingiem",
+      "kroki": [
+        "Codziennie o 6:30 pyta równolegle TED o nowe przetargi na energię w Polsce i o wyniki przetargów.",
+        "Porządkuje ogłoszenia w kodzie i zapisuje tylko nowe (tabela „przetargi_energia”).",
+        "Z wyników wyciąga zwycięzców i zapisuje je w tabeli „wyniki_rynku”.",
+        "Liczy ranking sprzedawców od największych i łączy oba zestawienia.",
+        "Wysyła mail do działu przetargów; gdy TED nie odpowiada, osobny mail z ostrzeżeniem."
+      ],
+      "plik": "workflowy/wf-01.json",
+      "wejscie": "workflowy/tabele.json",
+      "zrzuty": {
+        "prezes": {
+          "plik": "zrzuty/wf-01-prezes.png",
+          "podpis": "Mail do działu przetargów: nowe przetargi na prąd i ranking zwycięzców z 14 dni",
+          "wniosek": "widać, kto wygrywa przetargi na energię i ile ich jest; ranking jest zniekształcony, bo ta sama firma bywa w danych zapisana różnie."
+        },
+        "plotno": {
+          "solvon": "zrzuty/wf-01-plotno-solvon.png",
+          "n8n": "zrzuty/wf-01-plotno-n8n.png"
+        },
+        "output": [
+          {
+            "plik": "zrzuty/wf-01-output-solvon.png",
+            "podpis": "Wykonanie w Solvonie — przebieg z 3.12.2026"
+          },
+          {
+            "plik": "zrzuty/wf-01-output-n8n.png",
+            "podpis": "To samo wykonanie w n8n — przebieg z 3.12.2026"
+          }
+        ]
+      }
+    },
+    {
+      "nr": 2,
+      "nazwa": "Kontrola rozliczeń 15-minutowych",
+      "werdykt": "blad",
+      "powod": "1 000 i 10 000 punktów poboru: wynik jak w n8n (10 tys.: Solvon 5,6 s, n8n 2,2 s); 60 000 punktów (5,76 mln odczytów): Solvon staje na limicie 16 MB danych na uruchomienie, n8n liczy w 10,1 s",
+      "wartosc": "Dział rozliczeń codziennie dostaje listę liczników, które stoją, skoków zużycia i klientów, którym opłaciłaby się cena dynamiczna.",
+      "przedPo": "ręczne wyszukiwanie anomalii w raportach z hurtowni → mail tylko z problemami i zapis w tabeli",
+      "kroki": [
+        "Startuje codziennie o 15:00 (za wczoraj) albo z webhooka z dniem i liczbą punktów.",
+        "Pobiera z PSE ceny RCE (96 kwadransów) i odczyty liczników (w teście atrapa z wstawionymi awariami).",
+        "Liczy w kodzie koszty, liczniki, które stoją, skoki i kandydatów na cenę dynamiczną.",
+        "Zapisuje tylko problemy w tabeli i wysyła mail do działu rozliczeń.",
+        "Odpowiada na webhook podsumowaniem."
+      ],
+      "zloty": {
+        "wejscie": "dzień 2.12.2026, 1 000 punktów poboru (96 tys. odczytów), umowa 650 zł/MWh",
+        "solvon": "ceny RCE 518–2 064 zł/MWh; 5 liczników stoi, 2 skoki; cena dynamiczna nikomu się nie opłaca",
+        "n8n": "ten sam wynik"
+      },
+      "plik": "workflowy/wf-02.json",
+      "wejscie": "workflowy/tabele.json",
+      "zrzuty": {
+        "prezes": {
+          "plik": "zrzuty/wf-02-prezes.png",
+          "podpis": "Mail do działu rozliczeń: liczniki, które stoją, i skoki zużycia za 2.12.2026",
+          "wniosek": "przy cenach RCE od 518 do 2 064 zł/MWh i umowie 650 zł/MWh nikomu nie opłacała się cena dynamiczna — zimą to realny wynik."
+        },
+        "plotno": {
+          "solvon": "zrzuty/wf-02-plotno-solvon.png",
+          "n8n": "zrzuty/wf-02-plotno-n8n.png"
+        },
+        "output": [
+          {
+            "plik": "zrzuty/wf-02-output-solvon.png",
+            "podpis": "Wykonanie w Solvonie — przebieg z 3.12.2026"
+          },
+          {
+            "plik": "zrzuty/wf-02-output-n8n.png",
+            "podpis": "To samo wykonanie w n8n — przebieg z 3.12.2026"
+          }
+        ]
+      }
+    }
+  ],
+  "wnioski": {
+    "dziala": [
+      "Równoległe zapytania HTTP, łączenie strumieni, tabele danych („tylko nowe”, zapis), zestawienia (Summarize, Sort, Aggregate), webhook z odpowiedzią i wyjście błędu klocka HTTP działają jak w n8n.",
+      "Przy 1 000 i 10 000 punktów poboru wynik w Solvonie i n8n jest identyczny."
+    ],
+    "brakuje": [
+      {
+        "tekst": "„Retry On Fail” nie działał razem z „przy błędzie: kontynuuj (wyjście błędu)” (n8n ponawia 3 razy).",
+        "tag": "ponawianie-przy-wyjsciu-bledu",
+        "status": "naprawione 4.12.2026 (poprawki po rundzie M6)"
+      },
+      {
+        "tekst": "Surowy, angielski komunikat błędu sieci („getaddrinfo ENOTFOUND”).",
+        "tag": "bledy-po-polsku",
+        "status": "naprawione 4.12.2026: teksty błędów sieci po polsku w edytorze"
+      },
+      {
+        "tekst": "Limit 16 MB danych na jedno uruchomienie bez podpowiedzi, jak go obejść; przy 10 tys. punktów 2,5× wolniej niż n8n.",
+        "tag": "duze-dane-limit-16mb",
+        "status": "komunikat z podpowiedzią dodany 4.12.2026; limit i wydajność bez zmian"
+      },
+      {
+        "tekst": "Klocki baz danych (Postgres, MySQL, MSSQL, Snowflake) do odczytu wyników z hurtowni.",
+        "tag": "klocki-baz-danych",
+        "status": "w planie integracji, 1:1 z n8n"
+      }
+    ],
+    "wyniklo": [
+      "Ponawianie przy wyjściu błędu i polskie komunikaty błędów sieci poprawione dzień po rundzie (4.12.2026).",
+      "Pomysły na funkcje: ujednolicanie nazw firm („to ta sama firma”) po NIP/KRS, a bez nich po podobieństwie nazw; tryb dużych danych z przyciskiem, który wstawia pod-workflow na partię; wyższy limit danych w planach dla firm.",
+      "Dla firmy z własnym zespołem danych Solvon wygrywa jako narzędzie działów i warstwa działania nad hurtownią, nie jako miejsce na miliony wierszy."
+    ]
+  },
+  "zrodla": "Strona spółki i raport ESG · rejestry i agregatory danych o spółkach (fragmenty) · ogłoszenia o pracę (fragmenty) · serwisy branżowe o energii · dokumenty URE i PSE · serwis Ministerstwa Finansów o KSeF · otwarte dane TED (UE) i API cen RCE (PSE).",
+  "dziennik": "- Odczyty liczników to atrapa (5 profili zużycia z wstawionymi awariami), bo prawdziwe dane liczników nie są publiczne.\n- Próba wolumenu: 1 000 punktów (96 tys. odczytów) Solvon 1,4 s / n8n 1,3 s; 10 000 (960 tys.) 5,6 s / 2,2 s; 60 000 (5,76 mln) Solvon błąd limitu 16 MB / n8n 10,1 s.\n- Próba „źródło nie odpowiada” (TED pod złym adresem): oba programy idą wyjściem błędu i wysyłają mail, ale tylko n8n ponawiał zapytanie (3 razy co 2 s).\n- Maile szły przez HTTP do testowej skrzynki Mailpit, bo w M6 Solvon nie miał jeszcze klocka e-mail.\n- Zdjęcia widoku prezesa, płócien i okien węzłów pochodzą z ponownego uruchomienia 11.12.2026 na stałej instancji testowej (ten sam plik workflowu, oba programy zakończyły się sukcesem) na żywych danych publicznych — liczby na nich różnią się od pomiarów z 3.12.2026 opisanych w werdyktach."
+}

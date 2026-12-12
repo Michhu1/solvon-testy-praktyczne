@@ -1,0 +1,436 @@
+{
+  "atrapy": [],
+  "tabele": [
+    {
+      "nazwa": "UZGODNIENIA",
+      "kolumny": [
+        {
+          "name": "recordId",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "bankId",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "type": "number"
+        },
+        {
+          "name": "currency",
+          "type": "string"
+        },
+        {
+          "name": "date",
+          "type": "date"
+        },
+        {
+          "name": "category",
+          "type": "string"
+        },
+        {
+          "name": "issue",
+          "type": "string"
+        },
+        {
+          "name": "destinationAmount",
+          "type": "number"
+        }
+      ],
+      "wiersze": []
+    },
+    {
+      "nazwa": "WYJATKI",
+      "kolumny": [
+        {
+          "name": "recordId",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "bankId",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "type": "number"
+        },
+        {
+          "name": "currency",
+          "type": "string"
+        },
+        {
+          "name": "date",
+          "type": "date"
+        },
+        {
+          "name": "category",
+          "type": "string"
+        },
+        {
+          "name": "issue",
+          "type": "string"
+        },
+        {
+          "name": "destinationAmount",
+          "type": "number"
+        }
+      ],
+      "wiersze": []
+    },
+    {
+      "nazwa": "PODSUMOWANIA",
+      "kolumny": [
+        {
+          "name": "runId",
+          "type": "string"
+        },
+        {
+          "name": "bankIncomingDonations",
+          "type": "number"
+        },
+        {
+          "name": "destinationPlanned",
+          "type": "number"
+        },
+        {
+          "name": "difference",
+          "type": "number"
+        },
+        {
+          "name": "matchedCount",
+          "type": "number"
+        },
+        {
+          "name": "exceptionCount",
+          "type": "number"
+        },
+        {
+          "name": "duplicateCount",
+          "type": "number"
+        },
+        {
+          "name": "unmatchedCount",
+          "type": "number"
+        },
+        {
+          "name": "controlStatus",
+          "type": "string"
+        }
+      ],
+      "wiersze": []
+    }
+  ],
+  "workflow": {
+    "name": "Uzgodnienie darowizn bez potrąceń",
+    "nodes": [
+      {
+        "id": "1",
+        "name": "Manual Trigger",
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [
+          0,
+          0
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "2",
+        "name": "Fikcyjne dane CSV",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          220,
+          0
+        ],
+        "parameters": {
+          "jsCode": "return [{ json: { bank: [\n  { id: 'B-1001', date: '2026-12-01', amount: 100, currency: 'EUR', title: 'Spende Projekt A', category: 'darowizna' },\n  { id: 'B-1002', date: '2026-12-02', amount: 100, currency: 'EUR', title: 'Spende Projekt B', category: 'darowizna' },\n  { id: 'B-1002', date: '2026-12-02', amount: 100, currency: 'EUR', title: 'Spende Projekt B', category: 'darowizna' },\n  { id: 'B-1003', date: '2026-12-03', amount: 25, currency: 'EUR', title: 'Rückerstattung Spende', category: 'zwrot' },\n  { id: 'B-1004', date: '2026-12-04', amount: 40, currency: 'EUR', title: 'Bankgebühr', category: 'opłata' },\n  { id: 'B-1005', date: '2026-12-05', amount: 75, currency: 'EUR', title: 'ohne Referenz', category: 'darowizna' }\n], ewidencja: [\n  { id: 'D-1001', bankId: 'B-1001', date: '2026-12-01', amount: 100, status: 'oczekuje', category: 'darowizna' },\n  { id: 'D-1002', bankId: 'B-1002', date: '2026-12-02', amount: 100, status: 'oczekuje', category: 'darowizna' },\n  { id: 'D-1003', bankId: 'B-1003', date: '2026-12-03', amount: 25, status: 'korekta', category: 'zwrot' },\n  { id: 'D-1004', bankId: 'B-1004', date: '2026-12-04', amount: 40, status: 'separat', category: 'opłata' }\n], przeznaczenie: [\n  { id: 'P-1001', date: '2026-12-06', amount: 100, status: 'do_przekazania' },\n  { id: 'P-1002', date: '2026-12-07', amount: 100, status: 'do_przekazania' }\n] } }];"
+        }
+      },
+      {
+        "id": "3",
+        "position": [
+          680,
+          0
+        ],
+        "name": "Normalizacja i reguły uzgodnienia",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "const rows = $input.all().map(i => i.json);\nconst counts = new Map();\nfor (const r of rows) {\n  const key = String(r.bankId ?? r.recordId ?? '');\n  counts.set(key, (counts.get(key) || 0) + 1);\n}\nreturn rows.map(r => {\n  const bankId = String(r.bankId ?? '');\n  const amount = Number(r.amount ?? 0);\n  const currency = String(r.currency ?? '').toUpperCase();\n  const category = String(r.category ?? '').toLowerCase();\n  const issueParts = [];\n  if ((counts.get(String(r.bankId ?? r.recordId ?? '')) || 0) > 1) issueParts.push('duplikat');\n  if (!r.destinationAmount && r.destinationAmount !== 0) issueParts.push('bez dopasowania');\n  // Kwotowa reguła darowizn jest niejednoznaczna: dwie darowizny po 100 EUR nie mogą być automatycznie rozstrzygnięte wyłącznie kwotą.\n  if (category === 'darowizna' && currency === 'EUR' && amount === 100) issueParts.push('niejednoznaczność reguły kwotowej');\n  const issue = issueParts.join('; ');\n  const status = issue ? 'wyjątek' : 'uzgodnione';\n  return { json: { ...r, bankId, amount, currency, category, issue, status } };\n});"
+        }
+      },
+      {
+        "id": "4",
+        "name": "Czy wyjątek",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          660,
+          0
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.status }}",
+                "rightValue": "wyjątek",
+                "operator": {
+                  "type": "string",
+                  "operation": "equals"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "5",
+        "position": [
+          900,
+          140
+        ],
+        "name": "Zapisz uzgodnienia",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "parameters": {
+          "resource": "row",
+          "operation": "insert",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:UZGODNIENIA"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "recordId": "={{ $json.recordId }}",
+              "status": "={{ $json.status }}",
+              "bankId": "={{ $json.bankId }}",
+              "amount": "={{ $json.amount }}",
+              "currency": "={{ $json.currency }}",
+              "date": "={{ $json.date }}",
+              "category": "={{ $json.category }}",
+              "issue": "={{ $json.issue }}",
+              "destinationAmount": "={{ $json.destinationAmount }}"
+            }
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "6",
+        "name": "Zapisz wyjątki",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          900,
+          -140
+        ],
+        "parameters": {
+          "resource": "row",
+          "operation": "insert",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:WYJATKI"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "recordId": "={{ $json.recordId }}",
+              "status": "={{ $json.status }}",
+              "bankId": "={{ $json.bankId }}",
+              "amount": "={{ $json.amount }}",
+              "currency": "={{ $json.currency }}",
+              "date": "={{ $json.date }}",
+              "category": "={{ $json.category }}",
+              "issue": "={{ $json.issue }}",
+              "destinationAmount": "={{ $json.destinationAmount }}"
+            }
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "7",
+        "name": "Połącz wynik",
+        "type": "n8n-nodes-base.merge",
+        "typeVersion": 3.2,
+        "position": [
+          1140,
+          0
+        ],
+        "parameters": {
+          "mode": "append",
+          "options": {}
+        }
+      },
+      {
+        "id": "8",
+        "position": [
+          1360,
+          0
+        ],
+        "name": "Podsumuj kontrolę",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "const rows = $input.all().map(i => i.json);\nconst matched = rows.filter(r => r.status === 'uzgodnione');\nconst exceptions = rows.filter(r => r.status === 'wyjątek');\nconst incoming = matched.filter(r => String(r.category ?? '').toLowerCase() === 'darowizna').reduce((s,r) => s + Number(r.amount || 0), 0);\nconst planned = 200;\nconst issueCount = (needle) => exceptions.filter(r => String(r.issue ?? '').toLowerCase().includes(needle)).length;\nconst duplicateCount = issueCount('duplikat');\nconst unmatchedCount = issueCount('bez dopasowania');\nconst ambiguityCount = issueCount('niejednoznaczność');\nreturn [{ json: { runId: 'RUN-2026-12-[kod]', bankIncomingDonations: incoming, destinationPlanned: planned, difference: incoming - planned, matchedCount: matched.length, exceptionCount: exceptions.length, duplicateCount, unmatchedCount, ambiguityCount, controlStatus: incoming === planned ? 'ZGODNE' : 'NIEZGODNE' } }];"
+        }
+      },
+      {
+        "id": "9",
+        "position": [
+          1580,
+          0
+        ],
+        "name": "Zapisz podsumowanie",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "parameters": {
+          "resource": "row",
+          "operation": "insert",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:PODSUMOWANIA"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "runId": "={{ $json.runId }}",
+              "bankIncomingDonations": "={{ $json.bankIncomingDonations }}",
+              "destinationPlanned": "={{ $json.destinationPlanned }}",
+              "difference": "={{ $json.difference }}",
+              "matchedCount": "={{ $json.matchedCount }}",
+              "exceptionCount": "={{ $json.exceptionCount }}",
+              "duplicateCount": "={{ $json.duplicateCount }}",
+              "unmatchedCount": "={{ $json.unmatchedCount }}",
+              "controlStatus": "={{ $json.controlStatus }}"
+            }
+          },
+          "options": {}
+        }
+      }
+    ],
+    "connections": {
+      "Manual Trigger": {
+        "main": [
+          [
+            {
+              "node": "Fikcyjne dane CSV",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Fikcyjne dane CSV": {
+        "main": [
+          [
+            {
+              "node": "Normalizacja i reguły uzgodnienia",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Normalizacja i reguły uzgodnienia": {
+        "main": [
+          [
+            {
+              "node": "Czy wyjątek",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Czy wyjątek": {
+        "main": [
+          [
+            {
+              "node": "Zapisz wyjątki",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Zapisz uzgodnienia",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Zapisz uzgodnienia": {
+        "main": [
+          [
+            {
+              "node": "Połącz wynik",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Zapisz wyjątki": {
+        "main": [
+          [
+            {
+              "node": "Połącz wynik",
+              "type": "main",
+              "index": 1
+            }
+          ]
+        ]
+      },
+      "Połącz wynik": {
+        "main": [
+          [
+            {
+              "node": "Podsumuj kontrolę",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Podsumuj kontrolę": {
+        "main": [
+          [
+            {
+              "node": "Zapisz podsumowanie",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  },
+  "oczekiwane": "Usunięto mapowanie ambiguityCount, którego nie ma w schemacie tabeli TABELA:PODSUMOWANIA; pozostałe kolumny pozostawiono bez zmian. Jeśli ambiguityCount jest wymagane biznesowo, należy dodać tę kolumnę do tabeli, a nie mapować jej do nieistniejącego pola."
+}

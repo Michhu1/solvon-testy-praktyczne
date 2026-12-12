@@ -1,0 +1,78 @@
+{
+  "wezly": [
+    {
+      "nazwa": "Codziennie 7:00 (pn–pt)",
+      "plik": "zrzuty/wf-01-wezel-01.png",
+      "podpis": "Codziennie 7:00 (pn–pt) — harmonogram"
+    },
+    {
+      "nazwa": "Uruchom teraz",
+      "plik": "zrzuty/wf-01-wezel-02.png",
+      "podpis": "Uruchom teraz — start ręczny"
+    },
+    {
+      "nazwa": "Parametry",
+      "plik": "zrzuty/wf-01-wezel-03.png",
+      "podpis": "Parametry — ustawienie pól"
+    },
+    {
+      "nazwa": "Profile spółek",
+      "plik": "zrzuty/wf-01-wezel-04.png",
+      "podpis": "Profile spółek — tabela danych"
+    },
+    {
+      "nazwa": "BOAMP — nowe ogłoszenia",
+      "plik": "zrzuty/wf-01-wezel-05.png",
+      "podpis": "BOAMP — nowe ogłoszenia — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Dopasuj do spółek",
+      "plik": "zrzuty/wf-01-wezel-06.png",
+      "podpis": "Dopasuj do spółek — kod"
+    },
+    {
+      "nazwa": "Tylko nowe",
+      "plik": "zrzuty/wf-01-wezel-07.png",
+      "podpis": "Tylko nowe — tabela danych"
+    },
+    {
+      "nazwa": "Zapisz przetarg",
+      "plik": "zrzuty/wf-01-wezel-08.png",
+      "podpis": "Zapisz przetarg — tabela danych"
+    },
+    {
+      "nazwa": "Zestaw na spółkę",
+      "plik": "zrzuty/wf-01-wezel-09.png",
+      "podpis": "Zestaw na spółkę — zestawienie"
+    },
+    {
+      "nazwa": "Mail do handlowców spółki",
+      "plik": "zrzuty/wf-01-wezel-10.png",
+      "podpis": "Mail do handlowców spółki — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Mail: BOAMP nie odpowiada",
+      "plik": "zrzuty/wf-01-wezel-11.png",
+      "podpis": "Mail: BOAMP nie odpowiada — zapytanie HTTP"
+    }
+  ],
+  "output": [
+    {
+      "plik": "zrzuty/wf-01-wezel-09.png",
+      "podpis": "Dane wyjściowe węzła „Zestaw na spółkę” w Solvonie"
+    }
+  ],
+  "prezes": {
+    "plik": "zrzuty/wf-01-prezes.png",
+    "zrodlo": "mail"
+  },
+  "plotno": {
+    "solvon": "zrzuty/wf-01-plotno-solvon.png",
+    "n8n": "zrzuty/wf-01-plotno-n8n.png"
+  },
+  "zloty": {
+    "wejscie": "węzeł „Parametry”: dni: 14; od: 2026-11-27; mailAdmin: it@cegelec.test",
+    "solvon": "węzeł „Zestaw na spółkę”: count_idweb: 54; sum_pilneN: 4; mail: idf@cegelec.test; spolka: Spółka A1 — Île-de-France",
+    "n8n": "węzeł „Zestaw na spółkę”: count_idweb: 54; sum_pilneN: 4; mail: idf@cegelec.test; spolka: Spółka A1 — Île-de-France"
+  }
+}

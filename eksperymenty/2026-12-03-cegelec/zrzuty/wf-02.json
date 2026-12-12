@@ -1,0 +1,133 @@
+{
+  "wezly": [
+    {
+      "nazwa": "Co poniedziałek 6:00",
+      "plik": "zrzuty/wf-02-wezel-01.png",
+      "podpis": "Co poniedziałek 6:00 — harmonogram"
+    },
+    {
+      "nazwa": "Uruchom teraz",
+      "plik": "zrzuty/wf-02-wezel-02.png",
+      "podpis": "Uruchom teraz — start ręczny"
+    },
+    {
+      "nazwa": "Formularz: nowy podwykonawca",
+      "plik": "zrzuty/wf-02-wezel-03.png",
+      "podpis": "Formularz: nowy podwykonawca — formularz"
+    },
+    {
+      "nazwa": "Lista podwykonawców",
+      "plik": "zrzuty/wf-02-wezel-04.png",
+      "podpis": "Lista podwykonawców — tabela danych"
+    },
+    {
+      "nazwa": "Dopisz do listy",
+      "plik": "zrzuty/wf-02-wezel-05.png",
+      "podpis": "Dopisz do listy — tabela danych"
+    },
+    {
+      "nazwa": "Po 5 naraz",
+      "plik": "zrzuty/wf-02-wezel-06.png",
+      "podpis": "Po 5 naraz — pętla po porcjach"
+    },
+    {
+      "nazwa": "Sprawdź numer SIREN",
+      "plik": "zrzuty/wf-02-wezel-07.png",
+      "podpis": "Sprawdź numer SIREN — kod"
+    },
+    {
+      "nazwa": "Numer poprawny?",
+      "plik": "zrzuty/wf-02-wezel-08.png",
+      "podpis": "Numer poprawny? — warunek"
+    },
+    {
+      "nazwa": "Rejestr Sirene",
+      "plik": "zrzuty/wf-02-wezel-09.png",
+      "podpis": "Rejestr Sirene — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Dołącz odpowiedź",
+      "plik": "zrzuty/wf-02-wezel-10.png",
+      "podpis": "Dołącz odpowiedź — łączenie"
+    },
+    {
+      "nazwa": "Oceń podwykonawcę",
+      "plik": "zrzuty/wf-02-wezel-11.png",
+      "podpis": "Oceń podwykonawcę — kod"
+    },
+    {
+      "nazwa": "Błędny numer",
+      "plik": "zrzuty/wf-02-wezel-12.png",
+      "podpis": "Błędny numer — ustawienie pól"
+    },
+    {
+      "nazwa": "Wyniki partii",
+      "plik": "zrzuty/wf-02-wezel-13.png",
+      "podpis": "Wyniki partii — łączenie"
+    },
+    {
+      "nazwa": "Pauza 1 s (limit API)",
+      "plik": "zrzuty/wf-02-wezel-14.png",
+      "podpis": "Pauza 1 s (limit API) — czekanie"
+    },
+    {
+      "nazwa": "Zapisz statusy",
+      "plik": "zrzuty/wf-02-wezel-15.png",
+      "podpis": "Zapisz statusy — tabela danych"
+    },
+    {
+      "nazwa": "Zmiana na gorsze?",
+      "plik": "zrzuty/wf-02-wezel-16.png",
+      "podpis": "Zmiana na gorsze? — filtr"
+    },
+    {
+      "nazwa": "Lista zmian",
+      "plik": "zrzuty/wf-02-wezel-17.png",
+      "podpis": "Lista zmian — zebranie w całość"
+    },
+    {
+      "nazwa": "Mail do działu zgodności",
+      "plik": "zrzuty/wf-02-wezel-18.png",
+      "podpis": "Mail do działu zgodności — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Czekaj na decyzję (3 dni)",
+      "plik": "zrzuty/wf-02-wezel-19.png",
+      "podpis": "Czekaj na decyzję (3 dni) — czekanie"
+    },
+    {
+      "nazwa": "Zablokować?",
+      "plik": "zrzuty/wf-02-wezel-20.png",
+      "podpis": "Zablokować? — warunek"
+    },
+    {
+      "nazwa": "Rozbij listę",
+      "plik": "zrzuty/wf-02-wezel-21.png",
+      "podpis": "Rozbij listę — kod"
+    },
+    {
+      "nazwa": "Oznacz: zablokowany",
+      "plik": "zrzuty/wf-02-wezel-22.png",
+      "podpis": "Oznacz: zablokowany — tabela danych"
+    }
+  ],
+  "output": [
+    {
+      "plik": "zrzuty/wf-02-wezel-22.png",
+      "podpis": "Dane wyjściowe węzła „Oznacz: zablokowany” w Solvonie"
+    }
+  ],
+  "prezes": {
+    "plik": "zrzuty/wf-02-prezes.png",
+    "zrodlo": "mail"
+  },
+  "plotno": {
+    "solvon": "zrzuty/wf-02-plotno-solvon.png",
+    "n8n": "zrzuty/wf-02-plotno-n8n.png"
+  },
+  "zloty": {
+    "wejscie": "węzeł „Lista podwykonawców”: siren: 056800659; nazwa: Podwykonawca 1 — instalacje elektryczne; wymagaRge: true; status: OK; zablokowany: false",
+    "solvon": "węzeł „Oznacz: zablokowany”: siren: 217500016; nazwa: Przykład: urząd miasta (inna branża); wymagaRge: false; status: NAF_INNY; powod: Branża 84.11Z nie pasuje do robót elektrycznych",
+    "n8n": "węzeł „Oznacz: zablokowany”: siren: 217500016; nazwa: Przykład: urząd miasta (inna branża); wymagaRge: false; status: NAF_INNY; powod: Branża 84.11Z nie pasuje do robót elektrycznych"
+  }
+}

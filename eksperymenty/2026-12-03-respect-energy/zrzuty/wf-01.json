@@ -1,0 +1,113 @@
+{
+  "wezly": [
+    {
+      "nazwa": "Codziennie 6:30",
+      "plik": "zrzuty/wf-01-wezel-01.png",
+      "podpis": "Codziennie 6:30 — harmonogram"
+    },
+    {
+      "nazwa": "Uruchom teraz",
+      "plik": "zrzuty/wf-01-wezel-02.png",
+      "podpis": "Uruchom teraz — start ręczny"
+    },
+    {
+      "nazwa": "Parametry",
+      "plik": "zrzuty/wf-01-wezel-03.png",
+      "podpis": "Parametry — ustawienie pól"
+    },
+    {
+      "nazwa": "TED — nowe przetargi",
+      "plik": "zrzuty/wf-01-wezel-04.png",
+      "podpis": "TED — nowe przetargi — zapytanie HTTP"
+    },
+    {
+      "nazwa": "TED — wyniki przetargów",
+      "plik": "zrzuty/wf-01-wezel-05.png",
+      "podpis": "TED — wyniki przetargów — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Uporządkuj ogłoszenia",
+      "plik": "zrzuty/wf-01-wezel-06.png",
+      "podpis": "Uporządkuj ogłoszenia — kod"
+    },
+    {
+      "nazwa": "Tylko nowe",
+      "plik": "zrzuty/wf-01-wezel-07.png",
+      "podpis": "Tylko nowe — tabela danych"
+    },
+    {
+      "nazwa": "Zapisz przetarg",
+      "plik": "zrzuty/wf-01-wezel-08.png",
+      "podpis": "Zapisz przetarg — tabela danych"
+    },
+    {
+      "nazwa": "Zestaw nowych",
+      "plik": "zrzuty/wf-01-wezel-09.png",
+      "podpis": "Zestaw nowych — zebranie w całość"
+    },
+    {
+      "nazwa": "Kto wygrał",
+      "plik": "zrzuty/wf-01-wezel-10.png",
+      "podpis": "Kto wygrał — kod"
+    },
+    {
+      "nazwa": "Zapisz wynik rynku",
+      "plik": "zrzuty/wf-01-wezel-11.png",
+      "podpis": "Zapisz wynik rynku — tabela danych"
+    },
+    {
+      "nazwa": "Ranking sprzedawców",
+      "plik": "zrzuty/wf-01-wezel-12.png",
+      "podpis": "Ranking sprzedawców — zestawienie"
+    },
+    {
+      "nazwa": "Od największych",
+      "plik": "zrzuty/wf-01-wezel-13.png",
+      "podpis": "Od największych — sortowanie"
+    },
+    {
+      "nazwa": "Ranking",
+      "plik": "zrzuty/wf-01-wezel-14.png",
+      "podpis": "Ranking — zebranie w całość"
+    },
+    {
+      "nazwa": "Oba zestawienia",
+      "plik": "zrzuty/wf-01-wezel-15.png",
+      "podpis": "Oba zestawienia — łączenie"
+    },
+    {
+      "nazwa": "Treść maila",
+      "plik": "zrzuty/wf-01-wezel-16.png",
+      "podpis": "Treść maila — kod"
+    },
+    {
+      "nazwa": "Mail do działu przetargów",
+      "plik": "zrzuty/wf-01-wezel-17.png",
+      "podpis": "Mail do działu przetargów — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Mail: TED nie odpowiada",
+      "plik": "zrzuty/wf-01-wezel-18.png",
+      "podpis": "Mail: TED nie odpowiada — zapytanie HTTP"
+    }
+  ],
+  "output": [
+    {
+      "plik": "zrzuty/wf-01-wezel-16.png",
+      "podpis": "Dane wyjściowe węzła „Treść maila” w Solvonie"
+    }
+  ],
+  "prezes": {
+    "plik": "zrzuty/wf-01-prezes.png",
+    "zrodlo": "mail"
+  },
+  "plotno": {
+    "solvon": "zrzuty/wf-01-plotno-solvon.png",
+    "n8n": "zrzuty/wf-01-plotno-n8n.png"
+  },
+  "zloty": {
+    "wejscie": "węzeł „Parametry”: od: 20261127; mailDo: przetargi@respect-energy.test",
+    "solvon": "węzeł „Treść maila”: temat: Przetargi na prąd: 13 nowych, ranking 38 sprzedawców",
+    "n8n": "węzeł „Treść maila”: temat: Przetargi na prąd: 13 nowych, ranking 38 sprzedawców"
+  }
+}

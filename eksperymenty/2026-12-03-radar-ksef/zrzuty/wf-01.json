@@ -1,0 +1,58 @@
+{
+  "wezly": [
+    {
+      "nazwa": "Faktura do sprawdzenia",
+      "plik": "zrzuty/wf-01-wezel-01.png",
+      "podpis": "Faktura do sprawdzenia — webhook"
+    },
+    {
+      "nazwa": "Wyciągnij pola z XML",
+      "plik": "zrzuty/wf-01-wezel-02.png",
+      "podpis": "Wyciągnij pola z XML — kod"
+    },
+    {
+      "nazwa": "Sprawdź reguły",
+      "plik": "zrzuty/wf-01-wezel-03.png",
+      "podpis": "Sprawdź reguły — kod"
+    },
+    {
+      "nazwa": "NIP-y poprawne?",
+      "plik": "zrzuty/wf-01-wezel-04.png",
+      "podpis": "NIP-y poprawne? — warunek"
+    },
+    {
+      "nazwa": "Biała lista MF: status VAT",
+      "plik": "zrzuty/wf-01-wezel-05.png",
+      "podpis": "Biała lista MF: status VAT — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Dołóż status VAT",
+      "plik": "zrzuty/wf-01-wezel-06.png",
+      "podpis": "Dołóż status VAT — kod"
+    },
+    {
+      "nazwa": "Odpowiedź",
+      "plik": "zrzuty/wf-01-wezel-07.png",
+      "podpis": "Odpowiedź — odpowiedź webhooka"
+    }
+  ],
+  "output": [
+    {
+      "plik": "zrzuty/wf-01-wezel-07.png",
+      "podpis": "Dane wyjściowe węzła „Odpowiedź” w Solvonie"
+    }
+  ],
+  "prezes": {
+    "plik": "zrzuty/wf-01-prezes.png",
+    "zrodlo": "wynik"
+  },
+  "plotno": {
+    "solvon": "zrzuty/wf-01-plotno-solvon.png",
+    "n8n": "zrzuty/wf-01-plotno-n8n.png"
+  },
+  "zloty": {
+    "wejscie": "węzeł „Wyciągnij pola z XML”: sprzedawca: {\"nip\":\"5260250995\",\"nazwa\":\"Sprzedawca (atrapa)\"}; nabywca: {\"nip\":\"7740001454\",\"nazwa\":\"Nabywca (atrapa)\"}; waluta: PLN; data: 2026-12-03; numer: FV/2026/12/002",
+    "solvon": "węzeł „Odpowiedź”: numer: FV/2026/12/002; sprzedawcaNip: 5260250995; nabywcaNip: 7740001454; nipyOk: true; dzien: 2026-12-11",
+    "n8n": "węzeł „Odpowiedź”: numer: FV/2026/12/002; sprzedawcaNip: 5260250995; nabywcaNip: 7740001454; nipyOk: true; dzien: 2026-12-11"
+  }
+}
