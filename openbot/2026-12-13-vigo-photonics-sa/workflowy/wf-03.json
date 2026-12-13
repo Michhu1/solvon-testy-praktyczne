@@ -1,0 +1,1651 @@
+{
+  "name": "[Noc 2026-12-13] 3. Trójstronne uzgadnianie faktur, zamówień i przelewów eksportowych (NBP + VAT + Audyt)",
+  "nodes": [
+    {
+      "id": "295c3791-0f03-4570-ab74-4e849840c985",
+      "name": "Start ręczny",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        80,
+        480
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "f8e5384f-a9a0-4ec2-ace6-5ed13150d7eb",
+      "name": "Pobierz kursy NBP (Tabela A)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        320,
+        120
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.nbp.pl/api/exchangerates/tables/A/last/2/?format=json",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "3b8a985d-77bc-457f-8acf-957082a8170e",
+      "name": "Odczytaj historię audytu",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        320,
+        280
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "20228569-de92-486b-a209-ee39fcd9702b",
+          "mode": "list",
+          "cachedResultName": "VIGO_Uzgadnianie_Audyt"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "2c416bb6-596b-4671-be6e-cf414f26f694",
+      "name": "Załaduj 60 faktur ERP (EUR/USD/PLN)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        440
+      ],
+      "parameters": {
+        "jsCode": "const kontrahenci = [\n  { nazwa: 'PCO S.A. (kontrakt obronny)', kraj: 'PL', nip: '5260250541', rachunek: '08124062921111001071493980', waluta: 'PLN' },\n  { nazwa: 'ORLEN Laboratorium S.A.', kraj: 'PL', nip: '7740001454', rachunek: '30102010260000140203550589', waluta: 'PLN' },\n  { nazwa: 'TAURON Automatyka Sp. z o.o.', kraj: 'PL', nip: '9542583988', rachunek: '34105000861000002320964667', waluta: 'PLN' },\n  { nazwa: 'ENEA Diagnostyka S.A.', kraj: 'PL', nip: '7770020640', rachunek: '32102010260000160202310407', waluta: 'PLN' },\n  { nazwa: 'LaserOptik GmbH (DE)', kraj: 'DE', nip: 'DE129274202', rachunek: 'DE89370400440532013000', waluta: 'EUR' },\n  { nazwa: 'Photonics Systems Corp (US)', kraj: 'US', nip: 'US943210881', rachunek: 'US64SVBKUS6S3300958879', waluta: 'USD' },\n  { nazwa: 'Hamamatsu Partner KK (JP)', kraj: 'JP', nip: 'JP701000109', rachunek: 'JP18MUFG00010023456789', waluta: 'USD' },\n  { nazwa: 'MedScan Europe B.V. (NL)', kraj: 'NL', nip: 'NL002230884B01', rachunek: 'NL91ABNA0417164300', waluta: 'EUR' },\n];\nconst faktury = [];\nfor (let i = 1; i <= 58; i++) {\n  const k = kontrahenci[(i - 1) % kontrahenci.length];\n  const typ = i === 15 || i === 33 ? 'KOREKTA' : 'FAKTURA';\n  const baza = typ === 'KOREKTA' ? -(1200 + i * 35) : (k.waluta === 'PLN' ? 14000 + i * 750 : 3200 + i * 240);\n  const rach = (i === 17 || i === 18) ? '99114020040000300201355387' : k.rachunek;\n  const nip = i === 19 ? '1234567890' : k.nip;\n  faktury.push({ json: {\n    nr_faktury: (typ === 'KOREKTA' ? 'KOR/2026/' : 'FV/2026/') + String(1000 + i),\n    nr_zamowienia: 'ZAM-2026-' + String(500 + i),\n    typ, kontrahent: k.nazwa, kraj: k.kraj, nip, rachunek: rach,\n    waluta: k.waluta, kwota_oryg: Number(baza.toFixed(2)),\n    data_wystawienia: '2026-12-' + String(1 + (i % 10)).padStart(2, '0'),\n    termin_platnosci: '2026-12-12',\n    klucz_dedup: (typ === 'KOREKTA' ? 'KOR/2026/' : 'FV/2026/') + String(1000 + i)\n  }});\n}\n// 2 celowe duplikaty w partii (razem 60 faktur)\nfaktury.push({ json: { ...faktury[3].json, uwagaZrodla: 'DUPLIKAT_ERP_1' } });\nfaktury.push({ json: { ...faktury[7].json, uwagaZrodla: 'DUPLIKAT_ERP_2' } });\nreturn faktury;"
+      }
+    },
+    {
+      "id": "9d83c2f1-f162-4e0f-bf34-353d507314ea",
+      "name": "Załaduj 55 zamówień z backlogu CRM",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        600
+      ],
+      "parameters": {
+        "jsCode": "const zam = [];\nfor (let i = 1; i <= 55; i++) {\n  const isPln = (i - 1) % 8 < 4;\n  const typ = i === 15 || i === 33 ? 'KOREKTA' : 'FAKTURA';\n  let kwota = typ === 'KOREKTA' ? -(1200 + i * 35) : (isPln ? 14000 + i * 750 : 3200 + i * 240);\n  if (i === 41 || i === 42) kwota = kwota - 28000; // duże odchylenie umowy > 20k PLN\n  zam.push({ json: {\n    nr_zamowienia: 'ZAM-2026-' + String(500 + i),\n    linia_produktowa: i % 3 === 0 ? 'FPA T2SL (chłodzone)' : i % 2 === 0 ? 'Detektor MWIR 2-6 um' : 'Moduł LWIR 8-12 um',\n    sztuk: 5 + (i % 25),\n    kwota_zam_oryg: Number(kwota.toFixed(2)),\n    incoterms: isPln ? 'DAP PL' : 'EXW Ożarów',\n    priorytet_obronny: (i - 1) % 8 === 0\n  }});\n}\nreturn zam;"
+      }
+    },
+    {
+      "id": "6516446f-2f91-4cfe-a505-15f60f0923ee",
+      "name": "Załaduj 58 przelewów z banku",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        760
+      ],
+      "parameters": {
+        "jsCode": "const prz = [];\nfor (let i = 1; i <= 58; i++) {\n  if (i === 49 || i === 50) continue; // 2 brakujące przelewy (niezapłacone)\n  const isPln = (i - 1) % 8 < 4;\n  const typ = i === 15 || i === 33 ? 'KOREKTA' : 'FAKTURA';\n  const baza = typ === 'KOREKTA' ? -(1200 + i * 35) : (isPln ? 14000 + i * 750 : 3200 + i * 240);\n  let kwotaPrzelewu = baza;\n  let tytul = (typ === 'KOREKTA' ? 'KOR/2026/' : 'FV/2026/') + String(1000 + i) + ' zaplata za detektory IR';\n  let pewnosc = 0.96;\n  if (i >= 35 && i <= 40 && !isPln) { kwotaPrzelewu = Number((baza * 1.008).toFixed(2)); } // różnica kursowa 0.8%\n  if (i === 43 || i === 44) { kwotaPrzelewu = Number((baza * 0.88).toFixed(2)); } // płatność częściowa (<20k różnicy)\n  if (i === 45 || i === 46 || i === 47) { tytul = 'Zaplata czesciowa za dostawe optyki Q4 bez numeru'; pewnosc = 0.62; } // niejasny tytuł (<0.8)\n  if (i === 48) { kwotaPrzelewu = Number((baza + 32500).toFixed(2)); } // duża nadpłata > 20k\n  if (i === 51 || i === 52) { kwotaPrzelewu = Number((baza - 26000).toFixed(2)); } // duża niedopłata > 20k\n  prz.push({ json: {\n    id_przelewu: 'PRZ-2026-' + String(2000 + i),\n    nr_faktury_ref: (typ === 'KOREKTA' ? 'KOR/2026/' : 'FV/2026/') + String(1000 + i),\n    kwota_przelewu_oryg: kwotaPrzelewu,\n    tytul_przelewu: tytul,\n    pewnosc_dopasowania: pewnosc,\n    data_ksiegowania: '2026-12-12'\n  }});\n}\n// 2 nadmiarowe podwójne przelewy (razem 58 rekordów)\nprz.push({ json: { id_przelewu: 'PRZ-2026-2901', nr_faktury_ref: 'FV/2026/1002', kwota_przelewu_oryg: 15500, tytul_przelewu: 'FV/2026/1002 ponowna wplata', pewnosc_dopasowania: 0.95, data_ksiegowania: '2026-12-12' } });\nprz.push({ json: { id_przelewu: 'PRZ-2026-2902', nr_faktury_ref: 'FV/2026/1010', kwota_przelewu_oryg: 21500, tytul_przelewu: 'FV/2026/1010 ponowna wplata', pewnosc_dopasowania: 0.95, data_ksiegowania: '2026-12-12' } });\nreturn prz;"
+      }
+    },
+    {
+      "id": "e376b7f4-4ef7-471b-a237-b567a2405754",
+      "name": "Wyodrębnij kursy EUR/USD/GBP/CHF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        120
+      ],
+      "parameters": {
+        "jsCode": "const raw = $input.all().map(i => i.json);\nconst tabele = Array.isArray(raw[0]) ? raw[0] : raw;\nconst ost = tabele[tabele.length - 1];\nconst kurs = c => Number((ost?.rates ?? []).find(r => r.code === c)?.mid ?? 1);\nreturn [{ json: { dataKursow: ost?.effectiveDate ?? '2026-12-11', nrTabeli: ost?.no ?? '', PLN: 1, EUR: kurs('EUR'), USD: kurs('USD'), GBP: kurs('GBP'), CHF: kurs('CHF') } }];"
+      }
+    },
+    {
+      "id": "edc1f36f-8ad3-4275-b7f1-91c04500d80f",
+      "name": "Normalizuj faktury ERP",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        440
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map((i, idx) => ({ json: { ...i.json, lp_wejscia: idx + 1, nip_czysty: String(i.json.nip || '').replace(/[^A-Z0-9]/g, ''), rachunek_czysty: String(i.json.rachunek || '').replace(/s+/g, '') } }));"
+      }
+    },
+    {
+      "id": "7062c68e-9f1f-4fac-8fd9-20372d3ad0cf",
+      "name": "Normalizuj zamówienia backlogu",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        560,
+        600
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8c21841a-f6d5-42d0-bb67-de72dbc5165f",
+              "name": "zrodlo_zam",
+              "value": "CRM_BACKLOG",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "023dced0-d808-4bfa-a7b0-6984585bc734",
+      "name": "Normalizuj przelewy bankowe",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        560,
+        760
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4d48ef1e-afb6-46af-a552-a6af86b86e06",
+              "name": "zrodlo_bank",
+              "value": "WYCIAG_MT940",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "95196754-5e30-42fa-a8cc-3b7b39e5bda4",
+      "name": "Wykryj duplikaty faktur w partii",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        440
+      ],
+      "parameters": {
+        "jsCode": "const seen = new Set();\nreturn $input.all().map(i => {\n  const k = i.json.nr_faktury;\n  const czyDuplikat = seen.has(k);\n  seen.add(k);\n  return { json: { ...i.json, czyDuplikatFaktury: czyDuplikat, klucz_audytu: k + (czyDuplikat ? '#DUP-' + i.json.lp_wejscia : '') } };\n});"
+      }
+    },
+    {
+      "id": "9685bca9-b26d-4d9b-ba41-146d780ad337",
+      "name": "Usuń podwójne przelewy po referencji",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        800,
+        760
+      ],
+      "parameters": {
+        "operation": "removeDuplicateInputItems",
+        "compare": "selectedFields",
+        "fieldsToCompare": "nr_faktury_ref",
+        "options": {}
+      }
+    },
+    {
+      "id": "9aa945e7-2d29-419e-8110-da764c98221c",
+      "name": "Połącz faktury z kursami NBP",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1040,
+        360
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 3
+      }
+    },
+    {
+      "id": "0dc0bfc3-2bd1-4f1b-abe0-6bc751630236",
+      "name": "Przelicz faktury na PLN wg NBP",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1260,
+        360
+      ],
+      "parameters": {
+        "jsCode": "const k = $('Wyodrębnij kursy EUR/USD/GBP/CHF').first().json;\nconst faktury = $('Wykryj duplikaty faktur w partii').all().map(i => i.json);\nreturn faktury.map(f => {\n  const kurs = Number(k[f.waluta] ?? 1);\n  const kwota_pln = Number((Number(f.kwota_oryg) * kurs).toFixed(2));\n  return { json: { ...f, kurs_nbp: kurs, data_kursu_nbp: k.dataKursow, kwota_pln } };\n});"
+      }
+    },
+    {
+      "id": "46ea9a1c-b0b4-40d3-9bfb-f0b949c86615",
+      "name": "Połącz 3 zbiory (Faktury + Zamówienia + Bank)",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1500,
+        520
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 3
+      }
+    },
+    {
+      "id": "6a541c69-efd2-4859-a19e-559ff6c63213",
+      "name": "Trójstronny silnik uzgadniania",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1740,
+        520
+      ],
+      "parameters": {
+        "jsCode": "const faktury = $('Przelicz faktury na PLN wg NBP').all().map(i => i.json);\nconst zamMap = new Map($('Normalizuj zamówienia backlogu').all().map(i => [i.json.nr_zamowienia, i.json]));\nconst przAll = $('Załaduj 58 przelewów z banku').all().map(i => i.json);\nconst przByFv = new Map();\nfor (const p of przAll) {\n  if (!przByFv.has(p.nr_faktury_ref)) przByFv.set(p.nr_faktury_ref, []);\n  przByFv.get(p.nr_faktury_ref).push(p);\n}\nfunction nipOk(nip) {\n  const s = String(nip || '').replace(/[^0-9]/g, '');\n  if (s.length !== 10) return false;\n  const w = [6,5,7,2,3,4,5,6,7];\n  let sum = 0; for (let j = 0; j < 9; j++) sum += Number(s[j]) * w[j];\n  return (sum % 11) === Number(s[9]);\n}\nreturn faktury.map(f => {\n  const z = zamMap.get(f.nr_zamowienia) || null;\n  const przelewy = przByFv.get(f.nr_faktury) || [];\n  const sumaPrzelewowOryg = przelewy.reduce((s, p) => s + Number(p.kwota_przelewu_oryg || 0), 0);\n  const przelewPln = Number((sumaPrzelewowOryg * f.kurs_nbp).toFixed(2));\n  const zamPln = z ? Number((Number(z.kwota_zam_oryg) * f.kurs_nbp).toFixed(2)) : null;\n  const roznicaBankPln = Number((przelewPln - f.kwota_pln).toFixed(2));\n  const roznicaZamPln = zamPln !== null ? Number((f.kwota_pln - zamPln).toFixed(2)) : 0;\n  const pewnosc = przelewy[0]?.pewnosc_dopasowania ?? 1.0;\n  const podwojnaWplata = przelewy.length > 1;\n  const nipPoprawny = f.kraj !== 'PL' || nipOk(f.nip_czysty);\n  return { json: {\n    ...f,\n    maZamowienie: !!z,\n    linia_produktowa: z?.linia_produktowa ?? 'Brak w backlogu',\n    priorytet_obronny: !!z?.priorytet_obronny,\n    liczbaPrzelewow: przelewy.length,\n    podwojnaWplata,\n    przelew_pln: przelewPln,\n    roznica_pln: roznicaBankPln,\n    roznica_zam_pln: roznicaZamPln,\n    pewnosc_dopasowania: pewnosc,\n    nipPoprawny,\n    data_audytu: '2026-12-13'\n  }};\n});"
+      }
+    },
+    {
+      "id": "75702fc7-9986-443a-b4ef-19d98819a5c8",
+      "name": "Wyodrębnij unikalne NIP PL do MF VAT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        320
+      ],
+      "parameters": {
+        "jsCode": "const all = $input.all().map(i => i.json);\nconst map = new Map();\nfor (const r of all) {\n  if (r.kraj === 'PL' && r.nipPoprawny && !map.has(r.nip_czysty)) {\n    map.set(r.nip_czysty, { nip: r.nip_czysty, data: '2026-12-13' });\n  }\n}\nreturn [...map.values()].map(x => ({ json: x }));"
+      }
+    },
+    {
+      "id": "bbc6d0c2-4ae5-4bea-94c3-3b7710d64385",
+      "name": "Waliduj schemat rekordów przed pętlą",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1980,
+        620
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b053d902-55bc-40ef-b0f8-f1fc3b7f8a3b",
+              "name": "etap",
+              "value": "PO_UZGODNIENIU_3_ZBIOROW",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "9652bd25-f371-4515-ba84-f683962ca8b1",
+      "name": "Pętla po unikalnych NIP (po 2)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2220,
+        320
+      ],
+      "parameters": {
+        "batchSize": 2,
+        "options": {}
+      }
+    },
+    {
+      "id": "73e9b4ac-ee72-49f0-a0b7-51a4448ff1ff",
+      "name": "Biała Lista VAT MF (żywe API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2460,
+        420
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://wl-api.mf.gov.pl/api/search/nip/{{ $json.nip }}?date={{ $json.data }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 800
+    },
+    {
+      "id": "27362bee-af39-42b1-8fb9-5542ad9afd03",
+      "name": "Odczytaj konta z Białej Listy MF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2700,
+        420
+      ],
+      "parameters": {
+        "jsCode": "const src = $('Pętla po unikalnych NIP (po 2)').all().map(i => i.json);\nreturn $input.all().map((item, idx) => {\n  const j = item.json || {};\n  const subj = j?.result?.subject;\n  const nip = subj?.nip || src[idx]?.nip || 'NIEZNANY';\n  return { json: {\n    nip,\n    apiOk: !!subj && !j.error,\n    statusVat: subj?.statusVat ?? 'BLAD_API',\n    kontaBialaLista: Array.isArray(subj?.accountNumbers) ? subj.accountNumbers : [],\n    komunikatBledu: j.error ? String(j.error.message || j.error) : ''\n  }};\n});"
+      }
+    },
+    {
+      "id": "61894475-a1dd-49eb-9e9d-bd575d44fc26",
+      "name": "Czy błąd API Białej Listy?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2940,
+        420
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "671c6b68-9a7d-4df0-9566-6f2212748447",
+              "leftValue": "={{ $json.apiOk }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "dcd8d4de-4dbf-458a-9e84-2b2e730c6b02",
+      "name": "Zapisz błąd API do VIGO_Log_Bledow",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3180,
+        320
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "52ca12f1-0f90-4ef8-b06d-ae9313e5ba49",
+          "mode": "list",
+          "cachedResultName": "VIGO_Log_Bledow"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow": "={{ $json.workflow }}",
+            "zrodlo": "={{ $json.zrodlo }}",
+            "rekord_id": "={{ $json.rekord_id }}",
+            "typ_bledu": "={{ $json.typ_bledu }}",
+            "komunikat": "={{ $json.komunikat }}",
+            "data_bledu": "={{ $json.data_bledu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "zrodlo",
+              "displayName": "zrodlo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rekord_id",
+              "displayName": "rekord_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "typ_bledu",
+              "displayName": "typ_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "komunikat",
+              "displayName": "komunikat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_bledu",
+              "displayName": "data_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2752ecf4-9079-4f8d-b770-d4f63cf97303",
+      "name": "Zwróć wynik partii do pętli",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3180,
+        500
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "8465a63b-2966-4004-8523-6ad6b6c32cf6",
+      "name": "Dołącz wyniki MF VAT do 60 faktur",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2520,
+        660
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "30c22fbc-2dac-48e5-8a5b-1d17d172afe6",
+      "name": "Klasyfikuj 60 faktur (reguły + progi)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2760,
+        660
+      ],
+      "parameters": {
+        "jsCode": "const vatRows = $('Pętla po unikalnych NIP (po 2)').all().map(i => i.json);\nconst vatMap = new Map(vatRows.map(v => [v.nip, v]));\nconst faktury = $('Waliduj schemat rekordów przed pętlą').all().map(i => i.json);\nreturn faktury.map(f => {\n  const v = f.kraj === 'PL' ? vatMap.get(f.nip_czysty) : null;\n  const kontoOk = f.kraj !== 'PL' ? true : (v && v.apiOk ? v.kontaBialaLista.includes(f.rachunek_czysty) : false);\n  const absRozn = Math.abs(Number(f.roznica_pln || 0));\n  const absZam = Math.abs(Number(f.roznica_zam_pln || 0));\n  const pctRozn = f.kwota_pln ? (absRozn / Math.abs(f.kwota_pln)) * 100 : 0;\n  let status = 'DOPASOWANE';\n  let kto_decyzja = 'AUTO_KSIEGOWOSC';\n  let uzasadnienie = 'Trójstronne uzgodnienie (ERP + Backlog + Bank + VAT) w tolerancji 0,02 PLN';\n\n  if (f.czyDuplikatFaktury) {\n    status = 'PODEJRZANE_BLOKADA'; kto_decyzja = 'COMPLIANCE_BLOKADA';\n    uzasadnienie = 'Duplikat numeru faktury ' + f.nr_faktury + ' w bieżącej paczce ERP';\n  } else if (!f.nipPoprawny) {\n    status = 'PODEJRZANE_BLOKADA'; kto_decyzja = 'COMPLIANCE_BLOKADA';\n    uzasadnienie = 'Niepoprawna suma kontrolna NIP (' + f.nip_czysty + ')';\n  } else if (f.kraj === 'PL' && !kontoOk) {\n    status = 'PODEJRZANE_BLOKADA'; kto_decyzja = 'COMPLIANCE_BLOKADA';\n    uzasadnienie = 'Rachunek ' + f.rachunek_czysty + ' NIE widnieje na Białej Liście VAT MF!';\n  } else if (f.podwojnaWplata) {\n    status = 'PODEJRZANE_BLOKADA'; kto_decyzja = 'COMPLIANCE_BLOKADA';\n    uzasadnienie = 'Wykryto podwójny przelew (' + f.liczbaPrzelewow + ' wpłaty) na tę samą fakturę';\n  } else if (absRozn > 20000 || absZam > 20000) {\n    status = 'ESKALACJA_ZARZAD'; kto_decyzja = 'AKCEPTACJA_CFO_24H';\n    uzasadnienie = 'Rozbieżność przekracza próg 20 000 PLN (bank: ' + f.roznica_pln + ' PLN, umowa: ' + f.roznica_zam_pln + ' PLN) — wymagana zgoda CFO w 24 h';\n  } else if (f.liczbaPrzelewow === 0) {\n    status = 'DO_WYJASNIENIA'; kto_decyzja = 'DZIAL_ROZLICZEN';\n    uzasadnienie = 'Brak wpływu na rachunku bankowym po terminie płatności';\n  } else if (f.pewnosc_dopasowania < 0.80) {\n    status = 'DO_WYJASNIENIA'; kto_decyzja = 'DZIAL_ROZLICZEN';\n    uzasadnienie = 'Niejasny tytuł przelewu (pewność ' + f.pewnosc_dopasowania + ' < 0,80) — wymaga weryfikacji człowieka';\n  } else if (f.waluta !== 'PLN' && absRozn > 0.02 && pctRozn <= 1.5) {\n    status = 'ROZNICA_KURSOWA_OK'; kto_decyzja = 'AUTO_DEKRET_FX';\n    uzasadnienie = 'Dodatnia/ujemna różnica kursowa ' + f.roznica_pln + ' PLN (' + pctRozn.toFixed(2) + '% <= 1,5%) wg kursu NBP ' + f.data_kursu_nbp;\n  } else if (absRozn > 0.02) {\n    status = 'DO_WYJASNIENIA'; kto_decyzja = 'DZIAL_ROZLICZEN';\n    uzasadnienie = 'Płatność częściowa / niedopłata: różnica ' + f.roznica_pln + ' PLN';\n  }\n  return { json: { ...f, statusVat: v?.statusVat ?? (f.kraj === 'PL' ? 'BRAK' : 'EKSPORT'), kontoBialaLista: kontoOk, status, kto_decyzja, uzasadnienie } };\n});"
+      }
+    },
+    {
+      "id": "b0f9769a-c956-44eb-858e-7f2c3c46a3fe",
+      "name": "Podział na 5 kolejek decyzji",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        3000,
+        660
+      ],
+      "parameters": {
+        "mode": "rules",
+        "options": {},
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "c9702522-3252-4833-b1b5-53bc12b6a83c",
+                    "leftValue": "={{ $json.status }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "DOPASOWANE"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "DOPASOWANE"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "1c823e10-4362-42d9-a506-dd41a7edb4b1",
+                    "leftValue": "={{ $json.status }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "ROZNICA_KURSOWA_OK"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "ROZNICA_KURSOWA_OK"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "f887a193-f8d3-4802-a6eb-d406de5bd589",
+                    "leftValue": "={{ $json.status }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "DO_WYJASNIENIA"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "DO_WYJASNIENIA"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "70fb51c1-9799-4c50-ab29-1b0e10420e0f",
+                    "leftValue": "={{ $json.status }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "ESKALACJA_ZARZAD"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "ESKALACJA_ZARZAD"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "c0c2fd1e-951b-4a22-820e-38e151fe6386",
+                    "leftValue": "={{ $json.status }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "PODEJRZANE_BLOKADA"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "PODEJRZANE_BLOKADA"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "eca00467-3e8b-4559-b5c1-c43564ecc84f",
+      "name": "Ścieżka 1: Dekret księgowy OK",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3280,
+        420
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "68d65996-b9bb-4baf-a07a-2a63e87c59ef",
+              "name": "priorytet",
+              "value": "NISKI",
+              "type": "string"
+            },
+            {
+              "id": "62335937-3cb8-4421-bd8b-620083c47e87",
+              "name": "akcja_kolejna",
+              "value": "Auto-księgowanie w ERP",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad4f20e0-9f50-4e04-b4d8-6ddd9d4b03f5",
+      "name": "Ścieżka 2: Dekret różnic kursowych",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3280,
+        540
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9de42532-23ad-4707-9db9-c307cff7b558",
+              "name": "priorytet",
+              "value": "NISKI",
+              "type": "string"
+            },
+            {
+              "id": "309b6772-472e-49c1-9c15-2b4b45cb7ad8",
+              "name": "akcja_kolejna",
+              "value": "Księgowanie różnic kursowych FX",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3c15322b-8b74-478f-8118-a67e258c3f42",
+      "name": "Ścieżka 3: Kolejka działu rozliczeń",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3280,
+        660
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "89adb1e7-5f61-421c-a0b3-4eef80aa2f8f",
+              "name": "priorytet",
+              "value": "SREDNI",
+              "type": "string"
+            },
+            {
+              "id": "663ee2f0-42f5-4760-a8d8-394b3e9611e8",
+              "name": "akcja_kolejna",
+              "value": "Kontakt z klientem / korekta",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c9bf1edd-58d3-4c53-a86e-1a22e33391d4",
+      "name": "Ścieżka 4: Karta akceptacji CFO (24h)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3280,
+        780
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "de1f1d0c-316a-4f19-b5e5-4fa59ed831d7",
+              "name": "priorytet",
+              "value": "WYSOKI",
+              "type": "string"
+            },
+            {
+              "id": "e0265255-8644-4fb3-9866-ffecb04af2a6",
+              "name": "akcja_kolejna",
+              "value": "Formularz akceptacji CFO + eskalacja po 24h",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1e837fed-6908-4afb-8e0a-fe4eec4d5762",
+      "name": "Ścieżka 5: Blokada Compliance",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3280,
+        900
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c28f6c1b-37f7-401f-8196-a401042b8147",
+              "name": "priorytet",
+              "value": "KRYTYCZNY",
+              "type": "string"
+            },
+            {
+              "id": "0dbee1bb-1712-4b25-a17c-a2ccdbd966b2",
+              "name": "akcja_kolejna",
+              "value": "Natychmiastowa blokada wypłaty/rozliczenia",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e6e8900f-5360-430c-8c40-6112035bd693",
+      "name": "Taguj ścieżkę 1 (OK)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3520,
+        420
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "c1f5e88e-5350-4f5c-b6c9-9371aa5a66a1",
+      "name": "Taguj ścieżkę 2 (FX)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3520,
+        540
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "51672dab-0158-4469-a4df-df6d1b04908e",
+      "name": "Taguj ścieżkę 3 (Wyjaśnienia)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3520,
+        660
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "40800be5-0854-49dd-a771-db76a2f2bd5f",
+      "name": "Przygotuj eskalację zarządu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        780
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(i => ({ json: { ...i.json, termin_eskalacji: '2026-12-14T17:00:00+01:00', adresat_akceptacji: 'cfo@vigophotonics.firma.test' } }));"
+      }
+    },
+    {
+      "id": "376e0e9a-946b-4f6c-bc9d-0b6b9ba758b8",
+      "name": "Przygotuj alert compliance",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        900
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(i => ({ json: { ...i.json, blokada_aktywna: true, adresat_alertu: 'compliance@vigophotonics.firma.test' } }));"
+      }
+    },
+    {
+      "id": "962e9dc1-464c-4ee6-97d9-18e504f9eda4",
+      "name": "Scal wszystkie 5 kolejek",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3780,
+        660
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 5
+      }
+    },
+    {
+      "id": "c470ffdf-608a-4ba4-a148-f6c3432fd9a3",
+      "name": "Sprawdź idempotencję przed zapisem",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4020,
+        540
+      ],
+      "parameters": {
+        "jsCode": "const hist = new Set($('Odczytaj historię audytu').all().map(i => i.json?.klucz_audytu).filter(Boolean));\nreturn $input.all().map(i => ({ json: { ...i.json, nowyDoAudytu: !hist.has(i.json.klucz_audytu) } }));"
+      }
+    },
+    {
+      "id": "8202e8bc-a20e-446f-9c1b-fdbca6ab7dd3",
+      "name": "Filtruj wyłącznie nowe wiersze audytu",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        4260,
+        540
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "d8d0137a-da93-465e-93d4-0d31dedba0dc",
+              "leftValue": "={{ $json.nowyDoAudytu }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4ab5c6d3-3dbb-47d6-95f9-fd94c96e34e2",
+      "name": "Zapisz audyt partiami (po 15)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        4500,
+        540
+      ],
+      "parameters": {
+        "batchSize": 15,
+        "options": {}
+      }
+    },
+    {
+      "id": "8f268f1d-0d46-43a8-95af-be8646ac33f6",
+      "name": "Zapisz wiersze do VIGO_Uzgadnianie_Audyt",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4740,
+        620
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "20228569-de92-486b-a209-ee39fcd9702b",
+          "mode": "list",
+          "cachedResultName": "VIGO_Uzgadnianie_Audyt"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "klucz_audytu": "={{ $json.klucz_audytu }}",
+            "nr_faktury": "={{ $json.nr_faktury }}",
+            "kontrahent": "={{ $json.kontrahent }}",
+            "waluta": "={{ $json.waluta }}",
+            "kwota_pln": "={{ $json.kwota_pln }}",
+            "roznica_pln": "={{ $json.roznica_pln }}",
+            "status": "={{ $json.status }}",
+            "kto_decyzja": "={{ $json.kto_decyzja }}",
+            "uzasadnienie": "={{ $json.uzasadnienie }}",
+            "data_audytu": "={{ $json.data_audytu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "klucz_audytu",
+              "displayName": "klucz_audytu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nr_faktury",
+              "displayName": "nr_faktury",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kontrahent",
+              "displayName": "kontrahent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "waluta",
+              "displayName": "waluta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kwota_pln",
+              "displayName": "kwota_pln",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "roznica_pln",
+              "displayName": "roznica_pln",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kto_decyzja",
+              "displayName": "kto_decyzja",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "uzasadnienie",
+              "displayName": "uzasadnienie",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_audytu",
+              "displayName": "data_audytu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6e573414-a405-484f-b03a-da0883a381b0",
+      "name": "Suma kontrolna i KPI uzgadniania",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4020,
+        800
+      ],
+      "parameters": {
+        "jsCode": "const wejscie = $('Załaduj 60 faktur ERP (EUR/USD/PLN)').all().length;\nconst all = $('Scal wszystkie 5 kolejek').all().map(i => i.json);\nconst licz = s => all.filter(x => x.status === s).length;\nconst k = $('Wyodrębnij kursy EUR/USD/GBP/CHF').first().json;\nconst sumaPln = Math.round(all.reduce((s, x) => s + Number(x.kwota_pln || 0), 0));\nconst sporne = all.filter(x => ['DO_WYJASNIENIA','ESKALACJA_ZARZAD','PODEJRZANE_BLOKADA'].includes(x.status));\nconst kwotaSpornaPln = Math.round(sporne.reduce((s, x) => s + Math.abs(Number(x.kwota_pln || 0)), 0));\nconst sumaKontrolnaOk = (wejscie === all.length);\nconst hist = new Set($('Odczytaj historię audytu').all().map(i => i.json?.klucz_audytu).filter(Boolean));\nconst nowychDoAudytu = all.filter(x => !hist.has(x.klucz_audytu)).length;\nreturn [{ json: {\n  przyszlo: wejscie, przetworzono: all.length, zagubione: wejscie - all.length, sumaKontrolnaOk,\n  dopasowane: licz('DOPASOWANE'), rozniceKursowe: licz('ROZNICA_KURSOWA_OK'),\n  doWyjasnienia: licz('DO_WYJASNIENIA'), eskalacjeZarzad: licz('ESKALACJA_ZARZAD'),\n  podejrzaneBlokada: licz('PODEJRZANE_BLOKADA'), nowychDoAudytu,\n  sumaPln, kwotaSpornaPln, kursEur: k.EUR, kursUsd: k.USD, dataKursow: k.dataKursow,\n  pozycjeDoDecyzji: sporne.slice(0, 14)\n} }];"
+      }
+    },
+    {
+      "id": "d241bf2a-6c89-485a-a264-2dffd55421c2",
+      "name": "Generuj raport CFO (HTML)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4280,
+        800
+      ],
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst fmt = n => Number(n || 0).toLocaleString('pl-PL');\nconst badge = s => s === 'PODEJRZANE_BLOKADA' ? '<span style=\"background:#dc2626;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700\">BLOKADA</span>'\n  : s === 'ESKALACJA_ZARZAD' ? '<span style=\"background:#7c3aed;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700\">ESKALACJA CFO</span>'\n  : '<span style=\"background:#d97706;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700\">DO WYJAŚNIENIA</span>';\nconst rows = d.pozycjeDoDecyzji.map(p => `<tr>\n  <td style=\"padding:7px;border-bottom:1px solid #e2e8f0;font-weight:600\">${p.nr_faktury}</td>\n  <td style=\"padding:7px;border-bottom:1px solid #e2e8f0\">${p.kontrahent}</td>\n  <td style=\"padding:7px;border-bottom:1px solid #e2e8f0;text-align:right\">${fmt(Math.round(p.kwota_pln))} PLN</td>\n  <td style=\"padding:7px;border-bottom:1px solid #e2e8f0;text-align:right\">${fmt(Math.round(p.roznica_pln))} PLN</td>\n  <td style=\"padding:7px;border-bottom:1px solid #e2e8f0;text-align:center\">${badge(p.status)}</td>\n  <td style=\"padding:7px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#334155\">${p.uzasadnienie}</td>\n</tr>`).join('');\nconst html = `<!DOCTYPE html><html lang=\"pl\"><head><meta charset=\"utf-8\"><title>Raport CFO — Uzgadnianie płatności VIGO Photonics</title></head>\n<body style=\"font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:24px\">\n<div style=\"max-width:1100px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden\">\n  <div style=\"background:#0f172a;color:#fff;padding:20px 24px\">\n    <div style=\"font-size:12px;color:#38bdf8;text-transform:uppercase;letter-spacing:.08em\">VIGO Photonics S.A. · Trójstronne uzgadnianie ERP + Backlog + Bank</div>\n    <h1 style=\"margin:6px 0 0;font-size:22px\">Raport dla CFO: ${d.przyszlo} faktur (${fmt(d.sumaPln)} PLN) · kurs NBP ${d.dataKursow} (EUR ${d.kursEur}, USD ${d.kursUsd})</h1>\n  </div>\n  <div style=\"padding:24px\">\n    <div style=\"display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px\">\n      <div style=\"background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px\"><div style=\"font-size:11px;color:#166534\">DOPASOWANE</div><div style=\"font-size:24px;font-weight:700;color:#15803d\">${d.dopasowane}</div></div>\n      <div style=\"background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px\"><div style=\"font-size:11px;color:#1e40af\">RÓŻNICE KURSOWE OK</div><div style=\"font-size:24px;font-weight:700;color:#1d4ed8\">${d.rozniceKursowe}</div></div>\n      <div style=\"background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:12px\"><div style=\"font-size:11px;color:#92400e\">DO WYJAŚNIENIA</div><div style=\"font-size:24px;font-weight:700;color:#d97706\">${d.doWyjasnienia}</div></div>\n      <div style=\"background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:12px\"><div style=\"font-size:11px;color:#5b21b6\">ESKALACJA CFO (&gt;20k)</div><div style=\"font-size:24px;font-weight:700;color:#7c3aed\">${d.eskalacjeZarzad}</div></div>\n      <div style=\"background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:12px\"><div style=\"font-size:11px;color:#991b1b\">PODEJRZANE / BLOKADA</div><div style=\"font-size:24px;font-weight:700;color:#dc2626\">${d.podejrzaneBlokada}</div></div>\n    </div>\n    <div style=\"padding:10px 14px;background:#f1f5f9;border-radius:8px;font-size:13px;margin-bottom:18px\">\n      <strong>Suma kontrolna (100%):</strong> przyszło ${d.przyszlo} faktur → przetworzono ${d.przetworzono}, zagubiono ${d.zagubione} · Kwota sporna wymagająca decyzji: <strong>${fmt(d.kwotaSpornaPln)} PLN</strong> · Zapis audytu: <code>VIGO_Uzgadnianie_Audyt</code> (nowych: ${d.nowychDoAudytu}).\n    </div>\n    <h3 style=\"margin:0 0 10px;font-size:15px\">Lista pozycji do decyzji CFO i działu rozliczeń</h3>\n    <table style=\"width:100%;border-collapse:collapse;font-size:13px\">\n      <thead><tr style=\"background:#f1f5f9\">\n        <th style=\"padding:7px;text-align:left\">Faktura</th><th style=\"padding:7px;text-align:left\">Kontrahent</th>\n        <th style=\"padding:7px;text-align:right\">Kwota PLN</th><th style=\"padding:7px;text-align:right\">Różnica bank</th>\n        <th style=\"padding:7px;text-align:center\">Kolejka</th><th style=\"padding:7px;text-align:left\">Uzasadnienie i akcja</th>\n      </tr></thead>\n      <tbody>${rows}</tbody>\n    </table>\n  </div>\n</div></body></html>`;\nreturn [{ json: { ...d, pozycjeDoDecyzji: undefined, odbiorca: 'cfo@vigophotonics.firma.test', temat: `[CFO Uzgadnianie] ${d.dopasowane} OK · ${d.rozniceKursowe} FX · ${d.doWyjasnienia} wyjaśnień · ${d.eskalacjeZarzad} eskalacji · ${d.podejrzaneBlokada} blokad (${fmt(d.kwotaSpornaPln)} PLN)`, html, dlugoscHtml: html.length } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Start ręczny": {
+      "main": [
+        [
+          {
+            "node": "Pobierz kursy NBP (Tabela A)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Odczytaj historię audytu",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Załaduj 60 faktur ERP (EUR/USD/PLN)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Załaduj 55 zamówień z backlogu CRM",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Załaduj 58 przelewów z banku",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pobierz kursy NBP (Tabela A)": {
+      "main": [
+        [
+          {
+            "node": "Wyodrębnij kursy EUR/USD/GBP/CHF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Załaduj 60 faktur ERP (EUR/USD/PLN)": {
+      "main": [
+        [
+          {
+            "node": "Normalizuj faktury ERP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Załaduj 55 zamówień z backlogu CRM": {
+      "main": [
+        [
+          {
+            "node": "Normalizuj zamówienia backlogu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Załaduj 58 przelewów z banku": {
+      "main": [
+        [
+          {
+            "node": "Normalizuj przelewy bankowe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizuj faktury ERP": {
+      "main": [
+        [
+          {
+            "node": "Wykryj duplikaty faktur w partii",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizuj przelewy bankowe": {
+      "main": [
+        [
+          {
+            "node": "Usuń podwójne przelewy po referencji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wyodrębnij kursy EUR/USD/GBP/CHF": {
+      "main": [
+        [
+          {
+            "node": "Połącz faktury z kursami NBP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wykryj duplikaty faktur w partii": {
+      "main": [
+        [
+          {
+            "node": "Połącz faktury z kursami NBP",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Odczytaj historię audytu": {
+      "main": [
+        [
+          {
+            "node": "Połącz faktury z kursami NBP",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Połącz faktury z kursami NBP": {
+      "main": [
+        [
+          {
+            "node": "Przelicz faktury na PLN wg NBP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przelicz faktury na PLN wg NBP": {
+      "main": [
+        [
+          {
+            "node": "Połącz 3 zbiory (Faktury + Zamówienia + Bank)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizuj zamówienia backlogu": {
+      "main": [
+        [
+          {
+            "node": "Połącz 3 zbiory (Faktury + Zamówienia + Bank)",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Usuń podwójne przelewy po referencji": {
+      "main": [
+        [
+          {
+            "node": "Połącz 3 zbiory (Faktury + Zamówienia + Bank)",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Połącz 3 zbiory (Faktury + Zamówienia + Bank)": {
+      "main": [
+        [
+          {
+            "node": "Trójstronny silnik uzgadniania",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trójstronny silnik uzgadniania": {
+      "main": [
+        [
+          {
+            "node": "Wyodrębnij unikalne NIP PL do MF VAT",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Waliduj schemat rekordów przed pętlą",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wyodrębnij unikalne NIP PL do MF VAT": {
+      "main": [
+        [
+          {
+            "node": "Pętla po unikalnych NIP (po 2)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pętla po unikalnych NIP (po 2)": {
+      "main": [
+        [
+          {
+            "node": "Dołącz wyniki MF VAT do 60 faktur",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Biała Lista VAT MF (żywe API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Biała Lista VAT MF (żywe API)": {
+      "main": [
+        [
+          {
+            "node": "Odczytaj konta z Białej Listy MF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj konta z Białej Listy MF": {
+      "main": [
+        [
+          {
+            "node": "Czy błąd API Białej Listy?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy błąd API Białej Listy?": {
+      "main": [
+        [
+          {
+            "node": "Zapisz błąd API do VIGO_Log_Bledow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Zwróć wynik partii do pętli",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz błąd API do VIGO_Log_Bledow": {
+      "main": [
+        [
+          {
+            "node": "Pętla po unikalnych NIP (po 2)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zwróć wynik partii do pętli": {
+      "main": [
+        [
+          {
+            "node": "Pętla po unikalnych NIP (po 2)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waliduj schemat rekordów przed pętlą": {
+      "main": [
+        [
+          {
+            "node": "Dołącz wyniki MF VAT do 60 faktur",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Dołącz wyniki MF VAT do 60 faktur": {
+      "main": [
+        [
+          {
+            "node": "Klasyfikuj 60 faktur (reguły + progi)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Klasyfikuj 60 faktur (reguły + progi)": {
+      "main": [
+        [
+          {
+            "node": "Podział na 5 kolejek decyzji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Podział na 5 kolejek decyzji": {
+      "main": [
+        [
+          {
+            "node": "Ścieżka 1: Dekret księgowy OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ścieżka 2: Dekret różnic kursowych",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ścieżka 3: Kolejka działu rozliczeń",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ścieżka 4: Karta akceptacji CFO (24h)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ścieżka 5: Blokada Compliance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ścieżka 1: Dekret księgowy OK": {
+      "main": [
+        [
+          {
+            "node": "Taguj ścieżkę 1 (OK)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ścieżka 2: Dekret różnic kursowych": {
+      "main": [
+        [
+          {
+            "node": "Taguj ścieżkę 2 (FX)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ścieżka 3: Kolejka działu rozliczeń": {
+      "main": [
+        [
+          {
+            "node": "Taguj ścieżkę 3 (Wyjaśnienia)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ścieżka 4: Karta akceptacji CFO (24h)": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj eskalację zarządu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ścieżka 5: Blokada Compliance": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj alert compliance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Taguj ścieżkę 1 (OK)": {
+      "main": [
+        [
+          {
+            "node": "Scal wszystkie 5 kolejek",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Taguj ścieżkę 2 (FX)": {
+      "main": [
+        [
+          {
+            "node": "Scal wszystkie 5 kolejek",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Taguj ścieżkę 3 (Wyjaśnienia)": {
+      "main": [
+        [
+          {
+            "node": "Scal wszystkie 5 kolejek",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Przygotuj eskalację zarządu": {
+      "main": [
+        [
+          {
+            "node": "Scal wszystkie 5 kolejek",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Przygotuj alert compliance": {
+      "main": [
+        [
+          {
+            "node": "Scal wszystkie 5 kolejek",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Scal wszystkie 5 kolejek": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź idempotencję przed zapisem",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Suma kontrolna i KPI uzgadniania",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź idempotencję przed zapisem": {
+      "main": [
+        [
+          {
+            "node": "Filtruj wyłącznie nowe wiersze audytu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtruj wyłącznie nowe wiersze audytu": {
+      "main": [
+        [
+          {
+            "node": "Zapisz audyt partiami (po 15)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz audyt partiami (po 15)": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Zapisz wiersze do VIGO_Uzgadnianie_Audyt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz wiersze do VIGO_Uzgadnianie_Audyt": {
+      "main": [
+        [
+          {
+            "node": "Zapisz audyt partiami (po 15)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Suma kontrolna i KPI uzgadniania": {
+      "main": [
+        [
+          {
+            "node": "Generuj raport CFO (HTML)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,198 @@
+{
+  "name": "[Noc 2026-12-13] 1. Poranny alert kursów walut NBP dla wycen eksportowych",
+  "nodes": [
+    {
+      "id": "d06970d2-ae75-4567-92a1-22fe48ca69d3",
+      "name": "Start ręczny",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        160,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "70fd6983-ee34-4598-a2ca-cc78de9bbc36",
+      "name": "Pobierz tabele NBP (5 dni)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        400,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.nbp.pl/api/exchangerates/tables/A/last/5/?format=json",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "55256a4d-df49-482d-b7d3-b1d914214cab",
+      "name": "Oblicz zmiany kursów i marżę",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const raw = $input.all().map(i => i.json);\nconst tabele = Array.isArray(raw[0]) ? raw[0] : raw;\nconst liczbaTabel = tabele.length;\nconst pierwsza = tabele[0];\nconst przedostatnia = tabele[Math.max(0, liczbaTabel - 2)];\nconst ostatnia = tabele[liczbaTabel - 1];\nconst waluty = ['EUR', 'USD', 'GBP', 'CHF'];\nconst findRate = (tab, code) => {\n  const r = (tab?.rates ?? []).find(x => x.code === code);\n  return r ? Number(r.mid) : 0;\n};\nconst kursy = waluty.map(code => {\n  const teraz = findRate(ostatnia, code);\n  const wczoraj = findRate(przedostatnia, code);\n  const poczatek5d = findRate(pierwsza, code);\n  const zmiana1dPct = wczoraj ? Number((((teraz - wczoraj) / wczoraj) * 100).toFixed(2)) : 0;\n  const zmiana5dPct = poczatek5d ? Number((((teraz - poczatek5d) / poczatek5d) * 100).toFixed(2)) : 0;\n  const abs5 = Math.abs(zmiana5dPct);\n  const ocena = abs5 >= 2.0 ? 'ALARM' : abs5 >= 1.0 ? 'UWAGA' : 'OK';\n  return { code, teraz, wczoraj, poczatek5d, zmiana1dPct, zmiana5dPct, ocena };\n});\nconst eur = kursy.find(k => k.code === 'EUR');\nconst usd = kursy.find(k => k.code === 'USD');\nconst portfelEur = 10000000;\nconst portfelUsd = 4000000;\nconst wartoscPortfelaPln = Math.round(portfelEur * eur.teraz + portfelUsd * usd.teraz);\nconst wartosc5dPln = Math.round(portfelEur * eur.poczatek5d + portfelUsd * usd.poczatek5d);\nconst wplyw5dPln = wartoscPortfelaPln - wartosc5dPln;\nconst maAlarm = kursy.some(k => k.ocena === 'ALARM');\nconst maUwaga = kursy.some(k => k.ocena === 'UWAGA');\nconst statusOgolny = maAlarm ? 'ALARM' : maUwaga ? 'UWAGA' : 'OK';\nconst alertWalutowy = maAlarm || maUwaga;\nreturn [{\n  json: {\n    firma: 'VIGO Photonics S.A.',\n    dataTabeli: ostatnia?.effectiveDate ?? 'brak',\n    nrTabeli: ostatnia?.no ?? 'brak',\n    liczbaTabel,\n    kursy,\n    portfelEur,\n    portfelUsd,\n    wartoscPortfelaPln,\n    wplyw5dPln,\n    statusOgolny,\n    alertWalutowy,\n  }\n}];"
+      }
+    },
+    {
+      "id": "403355b8-b40c-46d3-bdbb-0066677e9ba2",
+      "name": "Czy przekroczono próg alertu?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "daea7859-1620-4485-8475-53fcb07d84c7",
+              "leftValue": "={{ $json.alertWalutowy }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f83a6d66-048b-497e-8265-f1ac656a3976",
+      "name": "Przygotuj raport alarmowy HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        180
+      ],
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst fmt = n => Number(n).toLocaleString('pl-PL');\nconst badge = s => s === 'ALARM' ? '<span style=\"background:#dc2626;color:#fff;padding:3px 9px;border-radius:12px;font-weight:700\">ALARM</span>'\n  : s === 'UWAGA' ? '<span style=\"background:#d97706;color:#fff;padding:3px 9px;border-radius:12px;font-weight:700\">UWAGA</span>'\n  : '<span style=\"background:#16a34a;color:#fff;padding:3px 9px;border-radius:12px;font-weight:700\">OK</span>';\nconst rows = d.kursy.map(k => `<tr>\n  <td style=\"padding:10px;border-bottom:1px solid #e5e7eb;font-weight:700\">${k.code}</td>\n  <td style=\"padding:10px;border-bottom:1px solid #e5e7eb;text-align:right\">${k.teraz.toFixed(4)} PLN</td>\n  <td style=\"padding:10px;border-bottom:1px solid #e5e7eb;text-align:right\">${k.zmiana1dPct >= 0 ? '+' : ''}${k.zmiana1dPct.toFixed(2)}%</td>\n  <td style=\"padding:10px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:700\">${k.zmiana5dPct >= 0 ? '+' : ''}${k.zmiana5dPct.toFixed(2)}%</td>\n  <td style=\"padding:10px;border-bottom:1px solid #e5e7eb;text-align:center\">${badge(k.ocena)}</td>\n</tr>`).join('');\nconst html = `<!DOCTYPE html><html lang=\"pl\"><head><meta charset=\"utf-8\"><title>Alert kursów NBP — VIGO Photonics S.A.</title></head>\n<body style=\"font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:24px\">\n<div style=\"max-width:860px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;box-shadow:0 4px 16px rgba(15,23,42,.06)\">\n  <div style=\"background:#991b1b;color:#fff;padding:20px 24px\">\n    <div style=\"font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.85\">VIGO Photonics S.A. · Alert walutowy CFO</div>\n    <h1 style=\"margin:6px 0 0;font-size:22px\">Przekroczony próg zmienności kursów NBP (${d.statusOgolny})</h1>\n    <div style=\"margin-top:6px;font-size:13px;opacity:.9\">Tabela NBP ${d.nrTabeli} z dnia ${d.dataTabeli} (analiza ${d.liczbaTabel} ostatnich tabel)</div>\n  </div>\n  <div style=\"padding:24px\">\n    <div style=\"display:flex;gap:16px;margin-bottom:20px\">\n      <div style=\"flex:1;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:14px\">\n        <div style=\"font-size:12px;color:#991b1b\">Wartość portfela eksportowego (10 mln EUR + 4 mln USD)</div>\n        <div style=\"font-size:24px;font-weight:700;margin-top:4px\">${fmt(d.wartoscPortfelaPln)} PLN</div>\n      </div>\n      <div style=\"flex:1;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:14px\">\n        <div style=\"font-size:12px;color:#92400e\">Wpływ 5-dniowych zmian FX na marżę</div>\n        <div style=\"font-size:24px;font-weight:700;margin-top:4px\">${d.wplyw5dPln >= 0 ? '+' : ''}${fmt(d.wplyw5dPln)} PLN</div>\n      </div>\n    </div>\n    <table style=\"width:100%;border-collapse:collapse;font-size:14px\">\n      <thead><tr style=\"background:#f1f5f9\">\n        <th style=\"padding:10px;text-align:left\">Waluta</th><th style=\"padding:10px;text-align:right\">Kurs NBP</th>\n        <th style=\"padding:10px;text-align:right\">Zmiana 1d</th><th style=\"padding:10px;text-align:right\">Zmiana 5d</th>\n        <th style=\"padding:10px;text-align:center\">Ocena</th>\n      </tr></thead>\n      <tbody>${rows}</tbody>\n    </table>\n    <div style=\"margin-top:18px;padding:14px;background:#fef2f2;border-left:4px solid #dc2626;font-size:13px\">\n      <strong>Decyzja CFO:</strong> Rozważ zabezpieczenie kontraktami forward części należności z backlogu (43,1 mln PLN) oraz aktualizację kursu kalkulacyjnego w nowych ofertach eksportowych MWIR/LWIR.\n    </div>\n  </div>\n</div></body></html>`;\nreturn [{ json: { ...d, odbiorca: 'cfo@vigophotonics.firma.test', sciezka: 'ALERT_CFO', temat: `[ALERT FX ${d.statusOgolny}] Kursy NBP ${d.dataTabeli} — wpływ ${d.wplyw5dPln >= 0 ? '+' : ''}${fmt(d.wplyw5dPln)} PLN`, html, dlugoscHtml: html.length } }];"
+      }
+    },
+    {
+      "id": "b4da7b3a-f80b-4420-92e0-916fdaa23c08",
+      "name": "Przygotuj raport standardowy HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        420
+      ],
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst fmt = n => Number(n).toLocaleString('pl-PL');\nconst badge = s => s === 'ALARM' ? '<span style=\"background:#dc2626;color:#fff;padding:3px 9px;border-radius:12px;font-weight:700\">ALARM</span>'\n  : s === 'UWAGA' ? '<span style=\"background:#d97706;color:#fff;padding:3px 9px;border-radius:12px;font-weight:700\">UWAGA</span>'\n  : '<span style=\"background:#16a34a;color:#fff;padding:3px 9px;border-radius:12px;font-weight:700\">OK</span>';\nconst rows = d.kursy.map(k => `<tr>\n  <td style=\"padding:10px;border-bottom:1px solid #e5e7eb;font-weight:700\">${k.code}</td>\n  <td style=\"padding:10px;border-bottom:1px solid #e5e7eb;text-align:right\">${k.teraz.toFixed(4)} PLN</td>\n  <td style=\"padding:10px;border-bottom:1px solid #e5e7eb;text-align:right\">${k.zmiana1dPct >= 0 ? '+' : ''}${k.zmiana1dPct.toFixed(2)}%</td>\n  <td style=\"padding:10px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:700\">${k.zmiana5dPct >= 0 ? '+' : ''}${k.zmiana5dPct.toFixed(2)}%</td>\n  <td style=\"padding:10px;border-bottom:1px solid #e5e7eb;text-align:center\">${badge(k.ocena)}</td>\n</tr>`).join('');\nconst html = `<!DOCTYPE html><html lang=\"pl\"><head><meta charset=\"utf-8\"><title>Poranny raport kursów NBP — VIGO Photonics S.A.</title></head>\n<body style=\"font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:24px\">\n<div style=\"max-width:860px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;box-shadow:0 4px 16px rgba(15,23,42,.06)\">\n  <div style=\"background:#0f172a;color:#fff;padding:20px 24px\">\n    <div style=\"font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#38bdf8\">VIGO Photonics S.A. · Dział Eksportu i Finansów</div>\n    <h1 style=\"margin:6px 0 0;font-size:22px\">Poranny raport kursów walut NBP — rynek stabilny (${d.statusOgolny})</h1>\n    <div style=\"margin-top:6px;font-size:13px;color:#cbd5e1\">Tabela NBP ${d.nrTabeli} z dnia ${d.dataTabeli} (analiza ${d.liczbaTabel} ostatnich tabel kursów średnich)</div>\n  </div>\n  <div style=\"padding:24px\">\n    <div style=\"display:flex;gap:16px;margin-bottom:20px\">\n      <div style=\"flex:1;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:14px\">\n        <div style=\"font-size:12px;color:#166534\">Wycena portfela eksportowego (10 mln EUR + 4 mln USD)</div>\n        <div style=\"font-size:24px;font-weight:700;margin-top:4px\">${fmt(d.wartoscPortfelaPln)} PLN</div>\n      </div>\n      <div style=\"flex:1;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px\">\n        <div style=\"font-size:12px;color:#475569\">Zmiana wyceny portfela (5 dni)</div>\n        <div style=\"font-size:24px;font-weight:700;margin-top:4px\">${d.wplyw5dPln >= 0 ? '+' : ''}${fmt(d.wplyw5dPln)} PLN</div>\n      </div>\n      <div style=\"flex:1;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:14px\">\n        <div style=\"font-size:12px;color:#166534\">Status zmienności FX</div>\n        <div style=\"font-size:24px;font-weight:700;margin-top:4px;color:#15803d\">${d.statusOgolny}</div>\n      </div>\n    </div>\n    <table style=\"width:100%;border-collapse:collapse;font-size:14px\">\n      <thead><tr style=\"background:#f1f5f9\">\n        <th style=\"padding:10px;text-align:left\">Waluta</th><th style=\"padding:10px;text-align:right\">Kurs NBP</th>\n        <th style=\"padding:10px;text-align:right\">Zmiana 1d</th><th style=\"padding:10px;text-align:right\">Zmiana 5d</th>\n        <th style=\"padding:10px;text-align:center\">Ocena (próg ±1% / ±2%)</th>\n      </tr></thead>\n      <tbody>${rows}</tbody>\n    </table>\n    <div style=\"margin-top:18px;padding:14px;background:#f0fdf4;border-left:4px solid #16a34a;font-size:13px\">\n      <strong>Podsumowanie dla handlowców:</strong> Wszystkie 4 główne waluty eksportowe mieszczą się w bezpiecznym korytarzu ±1,0% z ostatnich 5 notowań. Obowiązują standardowe cenniki ofertowe detektorów MWIR/LWIR i matryc FPA.\n    </div>\n  </div>\n</div></body></html>`;\nreturn [{ json: { ...d, odbiorca: 'eksport@vigophotonics.firma.test', sciezka: 'STANDARD_EKSPORT', temat: `[FX ${d.statusOgolny}] Poranne kursy NBP ${d.dataTabeli} — EUR ${d.kursy[0].teraz.toFixed(4)} / USD ${d.kursy[1].teraz.toFixed(4)}`, html, dlugoscHtml: html.length } }];"
+      }
+    },
+    {
+      "id": "f575e432-0d98-491b-9aed-df4be54b9f71",
+      "name": "Scal wynik do wysyłki",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1400,
+        300
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      }
+    }
+  ],
+  "connections": {
+    "Start ręczny": {
+      "main": [
+        [
+          {
+            "node": "Pobierz tabele NBP (5 dni)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pobierz tabele NBP (5 dni)": {
+      "main": [
+        [
+          {
+            "node": "Oblicz zmiany kursów i marżę",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oblicz zmiany kursów i marżę": {
+      "main": [
+        [
+          {
+            "node": "Czy przekroczono próg alertu?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy przekroczono próg alertu?": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj raport alarmowy HTML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Przygotuj raport standardowy HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj raport alarmowy HTML": {
+      "main": [
+        [
+          {
+            "node": "Scal wynik do wysyłki",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj raport standardowy HTML": {
+      "main": [
+        [
+          {
+            "node": "Scal wynik do wysyłki",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

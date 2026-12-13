@@ -1,0 +1,1661 @@
+{
+  "name": "[Noc 2026-12-13] 4. Nadzór produkcji cleanroom MES, wydajności płytek MOCVD i jakości partii FPA",
+  "nodes": [
+    {
+      "id": "b8ae7be4-450b-43da-a8a2-6d1521502562",
+      "name": "Start ręczny",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        80,
+        520
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "f7888b2c-fb1c-4ab1-bcf8-e24e6f2516ea",
+      "name": "Pobierz kursy EUR/USD z NBP",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        320,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.nbp.pl/api/exchangerates/tables/A/last/1/?format=json",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "ee9d9ce7-6782-403a-848e-8c794600eb1b",
+      "name": "Odczytaj historię audytu MES",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        320,
+        260
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "919c5de0-e5eb-40df-9918-ca3175682c09",
+          "mode": "list",
+          "cachedResultName": "VIGO_MES_Audyt"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "6c190671-f722-4e52-9078-fd650e913efe",
+      "name": "Załaduj 80 partii płytek z MES",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        420
+      ],
+      "parameters": {
+        "jsCode": "const reaktory = ['MOCVD-1', 'MOCVD-2', 'MOCVD-3', 'MOCVD-4'];\nconst struktury = ['MCT_MWIR', 'T2SL_FPA', 'InAsSb_LWIR'];\nconst podloza = ['GaAs_4cal', 'GaSb_3cal', 'CdZnTe_2cal', 'InP_3cal'];\nconst partie = [];\nfor (let i = 1; i <= 80; i++) {\n  if (i === 27 || i === 54 || i === 79) {\n    // 3 uszkodzone rekordy z czujnika MES (do tabeli błędów)\n    partie.push({ json: {\n      nr_partii: 'MES-2026-' + String(4000 + i),\n      reaktor: i === 27 ? '' : 'MOCVD-3',\n      struktura: 'T2SL_FPA', podloze: 'GaSb_3cal',\n      zmiana: 'Z' + (1 + (i % 3)),\n      nr_zamowienia: 'BK-2026-' + String(((i - 1) % 30) + 1),\n      sztuk_plan: 120, uzysk_pct: i === 54 ? -12 : null, detektywnosc_dstar: 0,\n      koszt_plytki_usd: 1450, uszkodzony_log: true\n    }});\n    continue;\n  }\n  const reaktor = reaktory[(i - 1) % 4];\n  const struktura = struktury[(i - 1) % 3];\n  const podloze = podloza[(i - 1) % 4];\n  let uzysk = 88 + ((i * 7) % 10); // normalnie 88-97%\n  let dstar = 4.2 + ((i % 5) * 0.25);\n  if (reaktor === 'MOCVD-3' && i % 4 === 3) { uzysk = 74 + (i % 8); } // dryf na MOCVD-3\n  if (i % 9 === 0) { uzysk = 58 + (i % 10); dstar = 2.1; } // kwarantanna QA (<70%)\n  if (i === 6 || i === 24 || i === 48 || i === 72 || i === 66) { uzysk = 62; dstar = 2.4; } // zagrożenie kontraktu PCO (1+ na każdą partię 20)\n  partie.push({ json: {\n    nr_partii: 'MES-2026-' + String(4000 + i),\n    reaktor, struktura, podloze,\n    zmiana: 'Z' + (1 + (i % 3)),\n    nr_zamowienia: 'BK-2026-' + String(((i - 1) % 30) + 1),\n    sztuk_plan: struktura === 'T2SL_FPA' ? 64 : 180,\n    uzysk_pct: uzysk, detektywnosc_dstar: Number(dstar.toFixed(2)),\n    koszt_plytki_usd: struktura === 'T2SL_FPA' ? 2800 : 1250,\n    uszkodzony_log: false\n  }});\n}\nreturn partie;"
+      }
+    },
+    {
+      "id": "d1c8c1c7-7166-47b3-b490-c498c2f18987",
+      "name": "Załaduj 24 odczyty cleanroom ISO-5",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        580
+      ],
+      "parameters": {
+        "jsCode": "const reaktory = ['MOCVD-1', 'MOCVD-2', 'MOCVD-3', 'MOCVD-4'];\nconst out = [];\nfor (const r of reaktory) {\n  for (let z = 1; z <= 3; z++) {\n    for (let s = 1; s <= 2; s++) {\n      const alarmCzastki = (r === 'MOCVD-3' && z === 2);\n      out.push({ json: {\n        klucz_czujnika: r + '_Z' + z, reaktor: r, zmiana: 'Z' + z,\n        czastki_iso5: alarmCzastki ? 3950 : 1400 + z * 180,\n        wilgotnosc_pct: alarmCzastki ? 51.2 : 42.5,\n        cisnienie_gazu_bar: r === 'MOCVD-3' ? 4.4 : 5.0,\n        dryf_cleanroom: alarmCzastki\n      }});\n    }\n  }\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "d130764c-1e76-4d3b-beed-36527def7353",
+      "name": "Załaduj 30 pozycji z backlogu ERP",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        740
+      ],
+      "parameters": {
+        "jsCode": "const out = [];\nfor (let i = 1; i <= 30; i++) {\n  const obronny = (i % 6 === 0);\n  out.push({ json: {\n    nr_zamowienia: 'BK-2026-' + i,\n    klient: obronny ? 'PCO S.A. (Umowa ramowa 192 mln PLN)' : i % 3 === 0 ? 'EuroLaser GmbH (DE)' : 'US Photonics Partner (US)',\n    kontrakt_obronny: obronny,\n    dni_do_terminu: obronny ? 9 : 18 + (i % 20),\n    kara_dzienna_pln: obronny ? 18500 : 2500\n  }});\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "76bb74df-41bd-42c8-bdc4-20555dff9657",
+      "name": "Załaduj 6 buforów podłoży dual-use",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        900
+      ],
+      "parameters": {
+        "jsCode": "return [\n  { json: { podloze: 'GaSb_3cal', pochodzenie: 'JP (dywersyfikacja po CN)', stan_szt: 38, zuzycie_dzienne: 2.6, cena_eur: 620, lead_time_dni: 28, krytyczny_dual_use: true } },\n  { json: { podloze: 'CdZnTe_2cal', pochodzenie: 'EU (Francja/Niemcy)', stan_szt: 24, zuzycie_dzienne: 1.8, cena_eur: 980, lead_time_dni: 35, krytyczny_dual_use: true } },\n  { json: { podloze: 'GaAs_4cal', pochodzenie: 'EU (Niemcy)', stan_szt: 190, zuzycie_dzienne: 4.5, cena_eur: 240, lead_time_dni: 14, krytyczny_dual_use: false } },\n  { json: { podloze: 'InP_3cal', pochodzenie: 'JP (Japonia)', stan_szt: 110, zuzycie_dzienne: 2.4, cena_eur: 410, lead_time_dni: 21, krytyczny_dual_use: true } },\n  { json: { podloze: 'Ge_okna_LWIR', pochodzenie: 'EU (Belgia)', stan_szt: 42, zuzycie_dzienne: 2.4, cena_eur: 310, lead_time_dni: 20, krytyczny_dual_use: true } },\n  { json: { podloze: 'Prekursor_TMIn', pochodzenie: 'EU/US', stan_szt: 65, zuzycie_dzienne: 1.5, cena_eur: 540, lead_time_dni: 18, krytyczny_dual_use: false } },\n];"
+      }
+    },
+    {
+      "id": "2e46bdbf-7def-4f21-8bf3-45b8fa870cba",
+      "name": "Wyodrębnij kursy EUR i USD z NBP",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        100
+      ],
+      "parameters": {
+        "jsCode": "const raw = $input.all().map(i => i.json);\nconst tab = Array.isArray(raw[0]) ? raw[0][0] : raw[0];\nconst rate = c => Number((tab?.rates ?? []).find(r => r.code === c)?.mid ?? 4.2);\nreturn [{ json: { dataKursu: tab?.effectiveDate ?? '2026-12-11', EUR: rate('EUR'), USD: rate('USD') } }];"
+      }
+    },
+    {
+      "id": "9fe9d5c6-c146-4214-b7c8-dc51d731c2be",
+      "name": "Waliduj schemat rekordów MES",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        420
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(i => {\n  const j = i.json;\n  const ok = !j.uszkodzony_log && !!j.reaktor && typeof j.uzysk_pct === 'number' && j.uzysk_pct >= 0 && j.uzysk_pct <= 100;\n  return { json: { ...j, rekordPoprawny: ok, klucz_partii: j.nr_partii, klucz_czujnika: j.reaktor + '_' + j.zmiana, data_audytu: '2026-12-13' } };\n});"
+      }
+    },
+    {
+      "id": "47de0f06-63b8-452d-a307-0c032cfaa3b5",
+      "name": "Usuń duplikaty odczytów czujników",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        560,
+        580
+      ],
+      "parameters": {
+        "operation": "removeDuplicateInputItems",
+        "compare": "selectedFields",
+        "fieldsToCompare": "klucz_czujnika",
+        "options": {}
+      }
+    },
+    {
+      "id": "5dd16271-378f-451f-b894-0599b2588176",
+      "name": "Oznacz priorytet backlogu",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        560,
+        740
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cca24ab2-cbe5-4eea-9003-9b3d2c8ab142",
+              "name": "zrodlo_backlog",
+              "value": "ERP_VIGO",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "79dcb530-e278-4cde-aad6-9c14b5f8636e",
+      "name": "Czy rekord MES poprawny?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        800,
+        420
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "92947a04-021c-468a-96dc-81029ee5efb5",
+              "leftValue": "={{ $json.rekordPoprawny }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "93635ef3-3784-4d2c-b90c-1cfe9d9042cb",
+      "name": "Przygotuj wpis błędu czujnika MES",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        260
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(i => ({ json: {\n  workflow: 'WF-04 MES MOCVD', zrodlo: 'MES_CLEANROOM', rekord_id: i.json.nr_partii,\n  typ_bledu: 'USZKODZONY_LOG_CZUJNIKA',\n  komunikat: 'Nieprawidłowy rekord: reaktor=' + (i.json.reaktor || 'BRAK') + ', uzysk=' + String(i.json.uzysk_pct),\n  data_bledu: '2026-12-13'\n}}));"
+      }
+    },
+    {
+      "id": "211a5466-77f4-46f5-8acb-fc3fbb532dbc",
+      "name": "Zapisz błędy MES do VIGO_Log_Bledow",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1280,
+        260
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "52ca12f1-0f90-4ef8-b06d-ae9313e5ba49",
+          "mode": "list",
+          "cachedResultName": "VIGO_Log_Bledow"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow": "={{ $json.workflow }}",
+            "zrodlo": "={{ $json.zrodlo }}",
+            "rekord_id": "={{ $json.rekord_id }}",
+            "typ_bledu": "={{ $json.typ_bledu }}",
+            "komunikat": "={{ $json.komunikat }}",
+            "data_bledu": "={{ $json.data_bledu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "zrodlo",
+              "displayName": "zrodlo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rekord_id",
+              "displayName": "rekord_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "typ_bledu",
+              "displayName": "typ_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "komunikat",
+              "displayName": "komunikat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_bledu",
+              "displayName": "data_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ee46d590-f48c-439a-83c2-0f4f05b37565",
+      "name": "Połącz partie MES z czujnikami i historią",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1060,
+        480
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 3
+      }
+    },
+    {
+      "id": "cbd7b79f-a49f-42a8-93e4-2d48609b0579",
+      "name": "Skoreluj partie z czujnikami cleanroomu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        480
+      ],
+      "parameters": {
+        "jsCode": "const partie = $('Czy rekord MES poprawny?').all(0).map(i => i.json);\nconst czMap = new Map($('Usuń duplikaty odczytów czujników').all().map(i => [i.json.klucz_czujnika, i.json]));\nreturn partie.map(p => {\n  const cz = czMap.get(p.klucz_czujnika) || { czastki_iso5: 1500, wilgotnosc_pct: 43, dryf_cleanroom: false };\n  return { json: { ...p, czastki_iso5: cz.czastki_iso5, wilgotnosc_pct: cz.wilgotnosc_pct, dryf_cleanroom: !!cz.dryf_cleanroom } };\n});"
+      }
+    },
+    {
+      "id": "c4aec033-7263-4e69-a68b-3d33beeb8984",
+      "name": "Połącz partie z backlogiem i kursami NBP",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1540,
+        560
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 3
+      }
+    },
+    {
+      "id": "897ba134-1957-478e-a99d-7ba18e794288",
+      "name": "Wzbogać o backlog i koszt złomu (PLN)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        560
+      ],
+      "parameters": {
+        "jsCode": "const k = $('Wyodrębnij kursy EUR i USD z NBP').first().json;\nconst partie = $('Skoreluj partie z czujnikami cleanroomu').all().map(i => i.json);\nconst bkMap = new Map($('Oznacz priorytet backlogu').all().map(i => [i.json.nr_zamowienia, i.json]));\nreturn partie.map(p => {\n  const bk = bkMap.get(p.nr_zamowienia) || { klient: 'Magazyn', kontrakt_obronny: false, dni_do_terminu: 30, kara_dzienna_pln: 0 };\n  const strataPct = Math.max(0, 100 - Number(p.uzysk_pct)) / 100;\n  const koszt_zlomu_pln = Math.round(Number(p.koszt_plytki_usd) * k.USD * strataPct);\n  return { json: { ...p, klient: bk.klient, kontrakt_obronny: !!bk.kontrakt_obronny, dni_do_terminu: bk.dni_do_terminu, kara_dzienna_pln: bk.kara_dzienna_pln, kurs_usd: k.USD, kurs_eur: k.EUR, koszt_zlomu_pln } };\n});"
+      }
+    },
+    {
+      "id": "b6e3970f-25b6-4f86-877d-1b8645a81e55",
+      "name": "Oblicz statystyki SPC (średnia i 3σ)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2020,
+        560
+      ],
+      "parameters": {
+        "jsCode": "const all = $input.all().map(i => i.json);\nconst stats = {};\nfor (const s of ['MCT_MWIR', 'T2SL_FPA', 'InAsSb_LWIR']) {\n  const vals = all.filter(x => x.struktura === s).map(x => x.uzysk_pct);\n  const avg = vals.reduce((a, b) => a + b, 0) / (vals.length || 1);\n  const sd = Math.sqrt(vals.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / (vals.length || 1));\n  stats[s] = { avg: Number(avg.toFixed(1)), sd: Number(sd.toFixed(1)), lcl: Number((avg - 1.5 * sd).toFixed(1)) };\n}\nreturn all.map(x => ({ json: { ...x, spc_srednia: stats[x.struktura].avg, spc_dolna_granica: stats[x.struktura].lcl } }));"
+      }
+    },
+    {
+      "id": "d4a2abaf-2159-47f2-bba1-ef46d7b39adb",
+      "name": "Przygotuj partie do pętli SPC",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2240,
+        560
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "433a5436-10d8-43d0-a445-ac050e26181c",
+              "name": "faza",
+              "value": "SPC_QA",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0ec49a73-5b2d-4168-8c96-d1edf23c72c7",
+      "name": "Pętla SPC po partiach (po 20)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2460,
+        560
+      ],
+      "parameters": {
+        "batchSize": 20,
+        "options": {}
+      }
+    },
+    {
+      "id": "b6d82001-8f7f-4ee7-aa62-28b2b057cdf2",
+      "name": "Klasyfikuj jakość partii (4 klasy QA)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2700,
+        680
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(i => {\n  const p = i.json;\n  let klasa_qa = 'KLASA_A_OK';\n  let decyzja = 'ZWOLNIJ_DO_MONTAZU';\n  let uzasadnienie = 'Uzysk ' + p.uzysk_pct + '% (powyżej progu 85%), D*=' + p.detektywnosc_dstar + ', cleanroom w normie';\n  if (p.kontrakt_obronny && (p.uzysk_pct < 70 || p.detektywnosc_dstar < 3.0)) {\n    klasa_qa = 'KRYTYCZNE_BACKLOG_OBRONNY';\n    decyzja = 'ESKALACJA_DYREKTOR_PRODUKCJI';\n    uzasadnienie = 'ZAGROŻENIE KONTRAKTU PCO (' + p.dni_do_terminu + ' dni do terminu, kara ' + p.kara_dzienna_pln + ' PLN/d): uzysk ' + p.uzysk_pct + '%, D*=' + p.detektywnosc_dstar;\n  } else if (p.uzysk_pct < 70 || p.detektywnosc_dstar < 3.0) {\n    klasa_qa = 'KWARANTANNA_QA';\n    decyzja = 'WSTRZYMAJ_PARTIE_QA';\n    uzasadnienie = 'Spadek uzysku ' + p.uzysk_pct + '% (<70%) lub D*=' + p.detektywnosc_dstar + ' — wymagana inspekcja inżyniera QA';\n  } else if (p.uzysk_pct < 85 || p.dryf_cleanroom) {\n    klasa_qa = 'OSTRZEZENIE_DRYFT';\n    decyzja = 'KALIBRACJA_REAKTORA';\n    uzasadnienie = 'Dryf procesu na ' + p.reaktor + ' (uzysk ' + p.uzysk_pct + '%, cząstki ISO-5: ' + p.czastki_iso5 + ')';\n  }\n  return { json: { ...p, klasa_qa, decyzja, uzasadnienie } };\n});"
+      }
+    },
+    {
+      "id": "27ad86c2-dd69-4137-907f-78fefe65d50b",
+      "name": "Podział wg klasy QA",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        2940,
+        680
+      ],
+      "parameters": {
+        "mode": "rules",
+        "options": {},
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "3d4dfa58-dec2-4c34-951f-f3a0ddfdf758",
+                    "leftValue": "={{ $json.klasa_qa }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "KLASA_A_OK"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "KLASA_A_OK"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "498ad39e-c6b8-4506-bcd3-9ffc0668e652",
+                    "leftValue": "={{ $json.klasa_qa }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "OSTRZEZENIE_DRYFT"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "OSTRZEZENIE_DRYFT"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "f2a7bb55-7e70-4613-a3c3-2eea538f05e0",
+                    "leftValue": "={{ $json.klasa_qa }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "KWARANTANNA_QA"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "KWARANTANNA_QA"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "2dfa4018-dfec-496e-be1b-048430c88c0d",
+                    "leftValue": "={{ $json.klasa_qa }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "KRYTYCZNE_BACKLOG_OBRONNY"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "KRYTYCZNE_BACKLOG_OBRONNY"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b41098f7-073e-4bce-b9bd-df72e009de9c",
+      "name": "Ścieżka QA 1: Zwolnienie Klasa A",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3200,
+        480
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0886937c-8913-4cb9-99ca-801e0e16a5a1",
+              "name": "priorytet_qa",
+              "value": "OK",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "56ba4b15-6517-4044-90f8-7865db4626b4",
+      "name": "Ścieżka QA 2: Zlecenie kalibracji MOCVD",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3200,
+        600
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7219714a-6409-4d9f-8308-915d6108cc19",
+              "name": "priorytet_qa",
+              "value": "UWAGA",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "33c4d674-2e50-48b8-8a0c-3c332b636736",
+      "name": "Ścieżka QA 3: Kwarantanna laboratorium QA",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3200,
+        720
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "68a29dbf-65c5-4159-94da-347ee977ce68",
+              "name": "priorytet_qa",
+              "value": "BLOKADA_QA",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1beed566-70a7-4501-9153-b690afd7883d",
+      "name": "Ścieżka QA 4: Eskalacja kontraktu PCO",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3200,
+        840
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "88453e5a-a6ad-40cf-a20e-2b601b1241d4",
+              "name": "priorytet_qa",
+              "value": "KRYTYCZNY",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "62bda103-c4a0-4602-b825-03033a1a98b0",
+      "name": "Scal wyniki partii QA",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3460,
+        680
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 4
+      }
+    },
+    {
+      "id": "0e7b1ea2-4ad4-46da-8d6e-4eadddbf7537",
+      "name": "Domknij iterację pętli SPC",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3680,
+        680
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "dabb70e3-3fd2-4d5f-b5f4-d3f92badf825",
+      "name": "Sortuj partie wg kosztu złomu",
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        2740,
+        380
+      ],
+      "parameters": {
+        "type": "simple",
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "koszt_zlomu_pln",
+              "order": "descending"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "56b1e987-9941-4758-8b73-8182daebcf0c",
+      "name": "Połącz bufory podłoży z kursem NBP",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        800,
+        900
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "7e2edf94-2805-4b79-a00a-1aa31868fad8",
+      "name": "Oblicz dni pokrycia podłoży dual-use",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1060,
+        900
+      ],
+      "parameters": {
+        "jsCode": "const k = $('Wyodrębnij kursy EUR i USD z NBP').first().json;\nconst buf = $('Załaduj 6 buforów podłoży dual-use').all().map(i => i.json);\nreturn buf.map(b => {\n  const dniPokrycia = Number((b.stan_szt / b.zuzycie_dzienne).toFixed(1));\n  const krytyczny = dniPokrycia < 21;\n  const iloscZamowienia = krytyczny ? Math.ceil(b.zuzycie_dzienne * 45) : 0;\n  const wartoscZamowieniaPln = Math.round(iloscZamowienia * b.cena_eur * k.EUR);\n  return { json: { ...b, dniPokrycia, krytyczny, iloscZamowienia, wartoscZamowieniaPln, wymagaEskalacjiZarzadu: wartoscZamowieniaPln > 50000 } };\n});"
+      }
+    },
+    {
+      "id": "0513c707-e937-492d-8e77-0a76bf636ab3",
+      "name": "Czy bufor podłoża < 21 dni?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1320,
+        900
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "b7345eff-2cab-490c-9286-7f90026680b1",
+              "leftValue": "={{ $json.krytyczny }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ef86d068-ceab-4d4b-87d8-7ee9682a5df8",
+      "name": "Czy zamówienie awaryjne > 50 000 PLN?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1580,
+        840
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1446f61-2d03-479f-83f4-8f3cf0bafdc9",
+              "leftValue": "={{ $json.wymagaEskalacjiZarzadu }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8e566ae1-dd54-402c-8d8a-9f076a980bc7",
+      "name": "Zamówienie awaryjne: Akceptacja Zarządu",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1840,
+        780
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c2a00646-307b-4da4-939e-69866a70c5ca",
+              "name": "sciezka_zakupu",
+              "value": "AKCEPTACJA_ZARZAD_24H",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d116ee76-92a2-432c-9910-ffbff41ab618",
+      "name": "Zamówienie awaryjne: Dyrektor Produkcji",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1840,
+        920
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "42281960-2a5f-4295-97d0-1652af4d3b90",
+              "name": "sciezka_zakupu",
+              "value": "DYREKTOR_PRODUKCJI",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "68fabab4-243c-47fa-b0f9-66bad11a5801",
+      "name": "Bufor podłoża bezpieczny (OK)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1580,
+        1020
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9c3c75d9-5ff8-4200-95d9-dd419bab0c5f",
+              "name": "sciezka_zakupu",
+              "value": "BUFOR_OK",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "61b89425-cd8e-4037-836b-18817b4c6107",
+      "name": "Scal oceny wszystkich 6 podłoży",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2120,
+        920
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 3
+      }
+    },
+    {
+      "id": "7c00e058-263f-4dd4-a2fa-18a1a2738c55",
+      "name": "Sprawdź idempotencję audytu MES",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3000,
+        260
+      ],
+      "parameters": {
+        "jsCode": "const hist = new Set($('Odczytaj historię audytu MES').all().map(i => i.json?.klucz_partii).filter(Boolean));\nreturn $input.all().map(i => ({ json: { ...i.json, nowyWpisMes: !hist.has(i.json.klucz_partii) } }));"
+      }
+    },
+    {
+      "id": "4a5dcb6f-3935-4ae5-98a6-af67edf575d6",
+      "name": "Filtruj wyłącznie nowe wpisy MES",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        3260,
+        260
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "fcf409bf-6953-4937-b706-16bd3c0cb9ae",
+              "leftValue": "={{ $json.nowyWpisMes }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "871b2a26-8379-443f-a751-969b16e6064f",
+      "name": "Zapisz audyt QA partiami (po 20)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3520,
+        260
+      ],
+      "parameters": {
+        "batchSize": 20,
+        "options": {}
+      }
+    },
+    {
+      "id": "49e2b4a8-7594-492b-aaf5-9cf3aae9ec01",
+      "name": "Zapisz decyzje do VIGO_MES_Audyt",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3780,
+        340
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "919c5de0-e5eb-40df-9918-ca3175682c09",
+          "mode": "list",
+          "cachedResultName": "VIGO_MES_Audyt"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "klucz_partii": "={{ $json.klucz_partii }}",
+            "nr_partii": "={{ $json.nr_partii }}",
+            "reaktor": "={{ $json.reaktor }}",
+            "struktura": "={{ $json.struktura }}",
+            "uzysk_pct": "={{ $json.uzysk_pct }}",
+            "koszt_zlomu_pln": "={{ $json.koszt_zlomu_pln }}",
+            "klasa_qa": "={{ $json.klasa_qa }}",
+            "decyzja": "={{ $json.decyzja }}",
+            "uzasadnienie": "={{ $json.uzasadnienie }}",
+            "data_audytu": "={{ $json.data_audytu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "klucz_partii",
+              "displayName": "klucz_partii",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nr_partii",
+              "displayName": "nr_partii",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reaktor",
+              "displayName": "reaktor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "struktura",
+              "displayName": "struktura",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "uzysk_pct",
+              "displayName": "uzysk_pct",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "koszt_zlomu_pln",
+              "displayName": "koszt_zlomu_pln",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "klasa_qa",
+              "displayName": "klasa_qa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "decyzja",
+              "displayName": "decyzja",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "uzasadnienie",
+              "displayName": "uzasadnienie",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_audytu",
+              "displayName": "data_audytu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c19a4843-7f78-4625-bcd8-f6aac68aabdd",
+      "name": "Połącz wyniki QA z analizą buforów",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3060,
+        480
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "225aec78-84ec-4208-bd1d-3b8268458317",
+      "name": "Suma kontrolna, KPI reaktorów i raport HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3340,
+        480
+      ],
+      "parameters": {
+        "jsCode": "const wejscie = $('Załaduj 80 partii płytek z MES').all().length;\nconst partie = $('Sortuj partie wg kosztu złomu').all().map(i => i.json);\nconst bledne = $('Czy rekord MES poprawny?').all(1).length;\nconst bufory = $('Scal oceny wszystkich 6 podłoży').all().map(i => i.json);\nconst hist = new Set($('Odczytaj historię audytu MES').all().map(i => i.json?.klucz_partii).filter(Boolean));\nconst nowychDoAudytu = partie.filter(p => !hist.has(p.klucz_partii)).length;\nconst licz = k => partie.filter(p => p.klasa_qa === k).length;\nconst sumaZlomuPln = partie.reduce((s, p) => s + Number(p.koszt_zlomu_pln || 0), 0);\nconst reaktory = ['MOCVD-1', 'MOCVD-2', 'MOCVD-3', 'MOCVD-4'].map(r => {\n  const rs = partie.filter(p => p.reaktor === r);\n  const avgYield = Number((rs.reduce((s, x) => s + x.uzysk_pct, 0) / (rs.length || 1)).toFixed(1));\n  const zlom = rs.reduce((s, x) => s + x.koszt_zlomu_pln, 0);\n  const kw = rs.filter(x => x.klasa_qa === 'KWARANTANNA_QA' || x.klasa_qa === 'KRYTYCZNE_BACKLOG_OBRONNY').length;\n  return { reaktor: r, partii: rs.length, avgYield, zlom, kw, status: avgYield < 80 ? 'ALARM' : avgYield < 86 ? 'UWAGA' : 'OK' };\n});\nconst krytBuf = bufory.filter(b => b.krytyczny);\nconst wartoscAwaryjnaPln = krytBuf.reduce((s, b) => s + Number(b.wartoscZamowieniaPln || 0), 0);\nconst fmt = n => Number(n || 0).toLocaleString('pl-PL');\nconst badge = s => s === 'ALARM' || s === 'KRYTYCZNE_BACKLOG_OBRONNY' ? '<span style=\"background:#dc2626;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700\">' + s + '</span>'\n  : s === 'UWAGA' || s === 'KWARANTANNA_QA' ? '<span style=\"background:#d97706;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700\">' + s + '</span>'\n  : '<span style=\"background:#16a34a;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700\">' + s + '</span>';\nconst rRows = reaktory.map(r => `<tr>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;font-weight:700\">${r.reaktor}</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;text-align:right\">${r.partii}</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700\">${r.avgYield}%</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;text-align:right\">${r.kw}</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;text-align:right\">${fmt(r.zlom)} PLN</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;text-align:center\">${badge(r.status)}</td>\n</tr>`).join('');\nconst bRows = bufory.map(b => `<tr>\n  <td style=\"padding:7px;border-bottom:1px solid #e2e8f0;font-weight:600\">${b.podloze}</td>\n  <td style=\"padding:7px;border-bottom:1px solid #e2e8f0\">${b.pochodzenie}</td>\n  <td style=\"padding:7px;border-bottom:1px solid #e2e8f0;text-align:right\">${b.stan_szt} szt.</td>\n  <td style=\"padding:7px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;color:${b.krytyczny ? '#dc2626' : '#15803d'}\">${b.dniPokrycia} dni</td>\n  <td style=\"padding:7px;border-bottom:1px solid #e2e8f0;text-align:right\">${b.wartoscZamowieniaPln ? fmt(b.wartoscZamowieniaPln) + ' PLN' : '—'}</td>\n  <td style=\"padding:7px;border-bottom:1px solid #e2e8f0;font-size:12px\">${b.sciezka_zakupu}</td>\n</tr>`).join('');\nconst html = `<!DOCTYPE html><html lang=\"pl\"><head><meta charset=\"utf-8\"><title>Raport MES Cleanroom &amp; MOCVD — VIGO Photonics</title></head>\n<body style=\"font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:24px\">\n<div style=\"max-width:1100px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden\">\n  <div style=\"background:#0f172a;color:#fff;padding:20px 24px\">\n    <div style=\"font-size:12px;color:#38bdf8;text-transform:uppercase;letter-spacing:.08em\">VIGO Photonics S.A. · Nadzór Cleanroom MES, MOCVD i Buforów Dual-Use</div>\n    <h1 style=\"margin:6px 0 0;font-size:22px\">Raport Dyrektora Produkcji: ${wejscie} partii (${partie.length} OK/QA + ${bledne} błędy czujnika)</h1>\n  </div>\n  <div style=\"padding:24px\">\n    <div style=\"display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px\">\n      <div style=\"background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px\"><div style=\"font-size:11px;color:#166534\">KLASA A (ZWOLNIONE)</div><div style=\"font-size:24px;font-weight:700\">${licz('KLASA_A_OK')}</div></div>\n      <div style=\"background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:12px\"><div style=\"font-size:11px;color:#92400e\">DRYFT / KWARANTANNA QA</div><div style=\"font-size:24px;font-weight:700;color:#d97706\">${licz('OSTRZEZENIE_DRYFT')} / ${licz('KWARANTANNA_QA')}</div></div>\n      <div style=\"background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:12px\"><div style=\"font-size:11px;color:#991b1b\">KRYTYCZNE BACKLOG PCO</div><div style=\"font-size:24px;font-weight:700;color:#dc2626\">${licz('KRYTYCZNE_BACKLOG_OBRONNY')}</div></div>\n      <div style=\"background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px\"><div style=\"font-size:11px;color:#1e40af\">KOSZT ZŁOMU (SCRAP)</div><div style=\"font-size:22px;font-weight:700\">${fmt(sumaZlomuPln)} PLN</div></div>\n    </div>\n    <div style=\"padding:10px 14px;background:#f1f5f9;border-radius:8px;font-size:13px;margin-bottom:18px\">\n      <strong>Suma kontrolna (100%):</strong> przyszło ${wejscie} partii → przetworzono ${partie.length}, odrzucono ${bledne} (zapisane w <code>VIGO_Log_Bledow</code>) · Nowe wpisy audytu w <code>VIGO_MES_Audyt</code>: ${nowychDoAudytu}.\n    </div>\n    <h3 style=\"margin:0 0 8px;font-size:15px\">Wydajność reaktorów epitaksji MOCVD-1..4</h3>\n    <table style=\"width:100%;border-collapse:collapse;font-size:13px;margin-bottom:20px\">\n      <thead><tr style=\"background:#f1f5f9\"><th style=\"padding:8px;text-align:left\">Reaktor</th><th style=\"padding:8px;text-align:right\">Partii</th><th style=\"padding:8px;text-align:right\">Średni uzysk</th><th style=\"padding:8px;text-align:right\">Kwarantanna/PCO</th><th style=\"padding:8px;text-align:right\">Koszt złomu</th><th style=\"padding:8px;text-align:center\">Ocena</th></tr></thead>\n      <tbody>${rRows}</tbody>\n    </table>\n    <h3 style=\"margin:0 0 8px;font-size:15px\">Bufory podłoży półprzewodnikowych (dywersyfikacja dual-use, próg 21 dni)</h3>\n    <table style=\"width:100%;border-collapse:collapse;font-size:13px\">\n      <thead><tr style=\"background:#f1f5f9\"><th style=\"padding:7px;text-align:left\">Podłoże</th><th style=\"padding:7px;text-align:left\">Pochodzenie</th><th style=\"padding:7px;text-align:right\">Stan</th><th style=\"padding:7px;text-align:right\">Pokrycie</th><th style=\"padding:7px;text-align:right\">Zamówienie awaryjne</th><th style=\"padding:7px;text-align:left\">Ścieżka akceptacji</th></tr></thead>\n      <tbody>${bRows}</tbody>\n    </table>\n  </div>\n</div></body></html>`;\nreturn [{ json: {\n  odbiorca: 'produkcja@vigophotonics.firma.test',\n  temat: `[MES/QA] ${licz('KRYTYCZNE_BACKLOG_OBRONNY')} kryt. PCO · ${licz('KWARANTANNA_QA')} kwarantann · ${krytBuf.length} podłoży <21 dni (${fmt(wartoscAwaryjnaPln)} PLN)`,\n  przyszlo: wejscie, przetworzono: partie.length, odrzucone_blad_danych: bledne, sumaKontrolnaOk: (wejscie === partie.length + bledne),\n  klasaA: licz('KLASA_A_OK'), dryft: licz('OSTRZEZENIE_DRYFT'), kwarantannaQa: licz('KWARANTANNA_QA'), krytycznePco: licz('KRYTYCZNE_BACKLOG_OBRONNY'),\n  sumaZlomuPln, krytycznePodloza: krytBuf.length, wartoscAwaryjnaPln, nowychDoAudytu, reaktory, html, dlugoscHtml: html.length\n} }];"
+      }
+    }
+  ],
+  "connections": {
+    "Start ręczny": {
+      "main": [
+        [
+          {
+            "node": "Pobierz kursy EUR/USD z NBP",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Odczytaj historię audytu MES",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Załaduj 80 partii płytek z MES",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Załaduj 24 odczyty cleanroom ISO-5",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Załaduj 30 pozycji z backlogu ERP",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Załaduj 6 buforów podłoży dual-use",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pobierz kursy EUR/USD z NBP": {
+      "main": [
+        [
+          {
+            "node": "Wyodrębnij kursy EUR i USD z NBP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Załaduj 80 partii płytek z MES": {
+      "main": [
+        [
+          {
+            "node": "Waliduj schemat rekordów MES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Załaduj 24 odczyty cleanroom ISO-5": {
+      "main": [
+        [
+          {
+            "node": "Usuń duplikaty odczytów czujników",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Załaduj 30 pozycji z backlogu ERP": {
+      "main": [
+        [
+          {
+            "node": "Oznacz priorytet backlogu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waliduj schemat rekordów MES": {
+      "main": [
+        [
+          {
+            "node": "Czy rekord MES poprawny?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy rekord MES poprawny?": {
+      "main": [
+        [
+          {
+            "node": "Połącz partie MES z czujnikami i historią",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Przygotuj wpis błędu czujnika MES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Usuń duplikaty odczytów czujników": {
+      "main": [
+        [
+          {
+            "node": "Połącz partie MES z czujnikami i historią",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Odczytaj historię audytu MES": {
+      "main": [
+        [
+          {
+            "node": "Połącz partie MES z czujnikami i historią",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Przygotuj wpis błędu czujnika MES": {
+      "main": [
+        [
+          {
+            "node": "Zapisz błędy MES do VIGO_Log_Bledow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Połącz partie MES z czujnikami i historią": {
+      "main": [
+        [
+          {
+            "node": "Skoreluj partie z czujnikami cleanroomu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skoreluj partie z czujnikami cleanroomu": {
+      "main": [
+        [
+          {
+            "node": "Połącz partie z backlogiem i kursami NBP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz priorytet backlogu": {
+      "main": [
+        [
+          {
+            "node": "Połącz partie z backlogiem i kursami NBP",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Wyodrębnij kursy EUR i USD z NBP": {
+      "main": [
+        [
+          {
+            "node": "Połącz partie z backlogiem i kursami NBP",
+            "type": "main",
+            "index": 2
+          },
+          {
+            "node": "Połącz bufory podłoży z kursem NBP",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Połącz partie z backlogiem i kursami NBP": {
+      "main": [
+        [
+          {
+            "node": "Wzbogać o backlog i koszt złomu (PLN)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wzbogać o backlog i koszt złomu (PLN)": {
+      "main": [
+        [
+          {
+            "node": "Oblicz statystyki SPC (średnia i 3σ)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oblicz statystyki SPC (średnia i 3σ)": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj partie do pętli SPC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj partie do pętli SPC": {
+      "main": [
+        [
+          {
+            "node": "Pętla SPC po partiach (po 20)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pętla SPC po partiach (po 20)": {
+      "main": [
+        [
+          {
+            "node": "Sortuj partie wg kosztu złomu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Klasyfikuj jakość partii (4 klasy QA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Klasyfikuj jakość partii (4 klasy QA)": {
+      "main": [
+        [
+          {
+            "node": "Podział wg klasy QA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Podział wg klasy QA": {
+      "main": [
+        [
+          {
+            "node": "Ścieżka QA 1: Zwolnienie Klasa A",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ścieżka QA 2: Zlecenie kalibracji MOCVD",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ścieżka QA 3: Kwarantanna laboratorium QA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ścieżka QA 4: Eskalacja kontraktu PCO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ścieżka QA 1: Zwolnienie Klasa A": {
+      "main": [
+        [
+          {
+            "node": "Scal wyniki partii QA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ścieżka QA 2: Zlecenie kalibracji MOCVD": {
+      "main": [
+        [
+          {
+            "node": "Scal wyniki partii QA",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Ścieżka QA 3: Kwarantanna laboratorium QA": {
+      "main": [
+        [
+          {
+            "node": "Scal wyniki partii QA",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Ścieżka QA 4: Eskalacja kontraktu PCO": {
+      "main": [
+        [
+          {
+            "node": "Scal wyniki partii QA",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Scal wyniki partii QA": {
+      "main": [
+        [
+          {
+            "node": "Domknij iterację pętli SPC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Domknij iterację pętli SPC": {
+      "main": [
+        [
+          {
+            "node": "Pętla SPC po partiach (po 20)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Załaduj 6 buforów podłoży dual-use": {
+      "main": [
+        [
+          {
+            "node": "Połącz bufory podłoży z kursem NBP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Połącz bufory podłoży z kursem NBP": {
+      "main": [
+        [
+          {
+            "node": "Oblicz dni pokrycia podłoży dual-use",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oblicz dni pokrycia podłoży dual-use": {
+      "main": [
+        [
+          {
+            "node": "Czy bufor podłoża < 21 dni?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy bufor podłoża < 21 dni?": {
+      "main": [
+        [
+          {
+            "node": "Czy zamówienie awaryjne > 50 000 PLN?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bufor podłoża bezpieczny (OK)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy zamówienie awaryjne > 50 000 PLN?": {
+      "main": [
+        [
+          {
+            "node": "Zamówienie awaryjne: Akceptacja Zarządu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Zamówienie awaryjne: Dyrektor Produkcji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zamówienie awaryjne: Akceptacja Zarządu": {
+      "main": [
+        [
+          {
+            "node": "Scal oceny wszystkich 6 podłoży",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zamówienie awaryjne: Dyrektor Produkcji": {
+      "main": [
+        [
+          {
+            "node": "Scal oceny wszystkich 6 podłoży",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Bufor podłoża bezpieczny (OK)": {
+      "main": [
+        [
+          {
+            "node": "Scal oceny wszystkich 6 podłoży",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Sortuj partie wg kosztu złomu": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź idempotencję audytu MES",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Połącz wyniki QA z analizą buforów",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź idempotencję audytu MES": {
+      "main": [
+        [
+          {
+            "node": "Filtruj wyłącznie nowe wpisy MES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtruj wyłącznie nowe wpisy MES": {
+      "main": [
+        [
+          {
+            "node": "Zapisz audyt QA partiami (po 20)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz audyt QA partiami (po 20)": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Zapisz decyzje do VIGO_MES_Audyt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz decyzje do VIGO_MES_Audyt": {
+      "main": [
+        [
+          {
+            "node": "Zapisz audyt QA partiami (po 20)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scal oceny wszystkich 6 podłoży": {
+      "main": [
+        [
+          {
+            "node": "Połącz wyniki QA z analizą buforów",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Połącz wyniki QA z analizą buforów": {
+      "main": [
+        [
+          {
+            "node": "Suma kontrolna, KPI reaktorów i raport HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

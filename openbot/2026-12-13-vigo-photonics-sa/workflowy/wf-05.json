@@ -1,0 +1,1680 @@
+{
+  "name": "[Noc 2026-12-13] 5. Triage zapytań eksportowych RFQ, kontrola dual-use (EU/US/CN) i wycena ofertowa",
+  "nodes": [
+    {
+      "id": "15ae6536-54ca-4da4-9fec-4471f2ca30a3",
+      "name": "Start ręczny",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        80,
+        520
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "70ca99e3-4ece-4df8-abfc-c10188bd69ad",
+      "name": "Pobierz kursy NBP (EUR/USD/GBP/CHF)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        320,
+        80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.nbp.pl/api/exchangerates/tables/A/last/1/?format=json",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "1f0e34b8-8c6f-48dc-8296-39c20b2b0f3c",
+      "name": "Odczytaj historię z VIGO_RFQ_Audyt",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        320,
+        240
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "3c9ea882-05db-478a-af75-c724dc5c2ad2",
+          "mode": "list",
+          "cachedResultName": "VIGO_RFQ_Audyt"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "833a091a-1942-4c08-815f-6866fd13d2ea",
+      "name": "Kanał 1: Portal WWW (20 zapytań RFQ)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const out = [];\nfor (let i = 1; i <= 20; i++) {\n  const niejasne = (i === 7 || i === 14 || i === 19);\n  const embargo = (i === 17 || i === 20);\n  const kraj = embargo ? (i === 17 ? 'RU' : 'IR') : (i % 3 === 0 ? 'PL' : i % 2 === 0 ? 'DE' : 'NL');\n  const tekst = niejasne\n    ? 'Potrzebujemy czujnikow podczerwieni do analizatora, szczegoly i dlugosc fali podamy pozniej.'\n    : (i % 4 === 0 ? 'Zapytanie o 45 szt. detektorow LWIR 10.6 um chlodzenie TE do kontroli laserow CO2 przemysl.'\n      : 'Prosze o oferte na 25 szt. detektorow MWIR 4.2 um niechłodzonych do analizy gazow przemysl.');\n  out.push({ json: {\n    id_rfq: 'RFQ-WEB-' + String(100 + i), kanal: 'PORTAL_WWW',\n    klient: embargo ? 'Restricted Trading LLC (' + kraj + ')' : kraj === 'PL' ? 'Polskie Zakłady Pomiarowe #' + i : 'EuroSensor Tech #' + i,\n    email: 'buyer' + i + '@klient.firma.test', kraj,\n    krs: kraj === 'PL' ? '0000113394' : '', vat_ue: kraj === 'DE' ? '129274202' : kraj === 'NL' ? '002230884B01' : '', lei: '',\n    waluta: kraj === 'PL' ? 'PLN' : 'EUR', tresc_rfq: tekst\n  }});\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "5d529027-94a8-4a43-8cc8-6dee794d9f58",
+      "name": "Kanał 2: Dystrybutorzy US/UE/JP (18 RFQ)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        560
+      ],
+      "parameters": {
+        "jsCode": "const out = [];\nfor (let i = 1; i <= 17; i++) {\n  const duzaSeria = (i === 3 || i === 8 || i === 12 || i === 16);\n  const niejasne = (i === 6 || i === 15);\n  const wrażliwyCN = (i === 11 || i === 14);\n  const kraj = wrażliwyCN ? 'CN' : i % 3 === 0 ? 'JP' : i % 2 === 0 ? 'US' : 'DE';\n  const tekst = niejasne\n    ? 'Inquiry for IR sensor module, wavelength TBD, custom housing.'\n    : duzaSeria\n      ? 'RFQ for 620 pcs MWIR 4.5 um uncooled SMT detectors for gas analyzers industry.'\n      : wrażliwyCN\n        ? 'Request for 30 pcs LWIR 9.5 um TE cooled detector modules for security systems.'\n        : 'Quote needed for 40 pcs MWIR 5.0 um LN2 cooled detectors for medical spectroscopy.';\n  out.push({ json: {\n    id_rfq: 'RFQ-DIST-' + String(200 + i), kanal: 'DYSTRYBUTOR',\n    klient: wrażliwyCN ? 'Shenzhen ElectroOptics Co (' + i + ')' : kraj === 'US' ? 'Boston Photonics Inc #' + i : kraj === 'JP' ? 'Tokyo Optics KK #' + i : 'Munich Lasers GmbH #' + i,\n    email: 'dist' + i + '@partner.firma.test', kraj,\n    krs: '', vat_ue: kraj === 'DE' ? '129274202' : '', lei: (kraj === 'US' || kraj === 'JP') ? '259400UV4SDEMBUZ6J93' : '',\n    waluta: (kraj === 'US' || kraj === 'JP' || kraj === 'CN') ? 'USD' : 'EUR', tresc_rfq: tekst\n  }});\n}\n// 1 duplikat z kanału 1 (razem 18 w kanale 2)\nout.push({ json: {\n  id_rfq: 'RFQ-WEB-101', kanal: 'DYSTRYBUTOR', klient: 'EuroSensor Tech #1 (DUPLIKAT)',\n  email: 'buyer1@klient.firma.test', kraj: 'NL', krs: '', vat_ue: '002230884B01', lei: '',\n  waluta: 'EUR', tresc_rfq: 'Prosze o oferte na 25 szt. detektorow MWIR 4.2 um niechłodzonych do analizy gazow przemysl.'\n}});\nreturn out;"
+      }
+    },
+    {
+      "id": "09d876bd-6f9b-41a5-ab9b-34a423097639",
+      "name": "Kanał 3: Targi i Obronność (12 RFQ)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        720
+      ],
+      "parameters": {
+        "jsCode": "const out = [];\nfor (let i = 1; i <= 11; i++) {\n  const embargo = (i === 9 || i === 11);\n  const fpa = (i <= 7);\n  const kraj = embargo ? (i === 9 ? 'BY' : 'KP') : (i % 2 === 0 ? 'PL' : 'US');\n  const tekst = fpa\n    ? 'Zapytanie obronne o 18 szt. matryc FPA T2SL 4.8 um chlodzonych kriogenicznie LN2 do kamer termowizyjnych UAV.'\n    : 'RFQ 35 pcs epi-wafer MOCVD HgCdTe 8.5 um for scientific research laboratory.';\n  out.push({ json: {\n    id_rfq: 'RFQ-DEF-' + String(300 + i), kanal: 'TARGI_OBRONNOSC',\n    klient: embargo ? 'Sanctioned Entity #' + i : kraj === 'PL' ? 'Konsorcjum Optyki Obronnej PL #' + i : 'US AeroThermal Labs #' + i,\n    email: 'defense' + i + '@sector.firma.test', kraj,\n    krs: kraj === 'PL' ? '0000113394' : '', vat_ue: '', lei: kraj === 'US' ? '259400UV4SDEMBUZ6J93' : '',\n    waluta: kraj === 'PL' ? 'PLN' : 'USD', tresc_rfq: tekst\n  }});\n}\n// 2. duplikat celowy (razem 12 w kanale 3; łącznie 20+18+12 = 50 RFQ)\nout.push({ json: {\n  id_rfq: 'RFQ-DEF-301', kanal: 'TARGI_OBRONNOSC', klient: 'US AeroThermal Labs #1 (DUPLIKAT)',\n  email: 'defense1@sector.firma.test', kraj: 'US', krs: '', vat_ue: '', lei: '259400UV4SDEMBUZ6J93',\n  waluta: 'USD', tresc_rfq: 'Zapytanie obronne o 18 szt. matryc FPA T2SL 4.8 um chlodzonych kriogenicznie LN2 do kamer termowizyjnych UAV.'\n}});\nreturn out;"
+      }
+    },
+    {
+      "id": "f773354c-7023-4570-b909-1ffcb7189b6e",
+      "name": "Załaduj macierz reguł Dual-Use 6A002",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        880
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: {\n  krajeEmbargo: ['RU', 'BY', 'KP', 'IR', 'SY'],\n  krajeWrazliwe: ['CN', 'HK', 'AE'],\n  progDyrektorPln: 150000,\n  progSeriiSzt: 500,\n  progPewnosci: 0.80,\n  cennikUsd: { MWIR: 420, LWIR: 680, FPA_T2SL: 14500, EPI_WAFER: 2900, NIEZNANA: 500 }\n}}];"
+      }
+    },
+    {
+      "id": "19830d71-0089-4e34-8e98-751998ff9196",
+      "name": "Wyodrębnij kursy NBP",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        80
+      ],
+      "parameters": {
+        "jsCode": "const raw = $input.all().map(i => i.json);\nconst tab = Array.isArray(raw[0]) ? raw[0][0] : raw[0];\nconst rate = c => Number((tab?.rates ?? []).find(r => r.code === c)?.mid ?? 4.2);\nreturn [{ json: { dataKursu: tab?.effectiveDate ?? '2026-12-11', PLN: 1, EUR: rate('EUR'), USD: rate('USD'), GBP: rate('GBP'), CHF: rate('CHF') } }];"
+      }
+    },
+    {
+      "id": "5ff08fe7-db0d-4572-b06b-d3f0cbe53e9e",
+      "name": "Oznacz kanał 1 (WWW)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        560,
+        400
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e10e8598-a9e0-47fb-bab7-dcdb51a989ec",
+              "name": "sla_godz",
+              "value": 24,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1bd57e76-e07e-4c49-adb4-02b446fd62de",
+      "name": "Oznacz kanał 2 (Dystrybutorzy)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        560,
+        560
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3c9eafa1-8232-43da-a2b1-09c194a754ed",
+              "name": "sla_godz",
+              "value": 12,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d97461c0-2d24-403e-81e3-bee2a8c4a1ef",
+      "name": "Oznacz kanał 3 (Targi/Obronność)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        560,
+        720
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "98738784-d0e1-4680-b97a-28760521c606",
+              "name": "sla_godz",
+              "value": 8,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a724e06a-d9b4-46fb-b78b-f84213c85d7a",
+      "name": "Scal 3 kanały RFQ + historię + reguły",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        820,
+        540
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 5
+      }
+    },
+    {
+      "id": "5235d044-6269-404c-9fad-15d1199cf7e1",
+      "name": "Wykryj duplikaty RFQ między kanałami",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1060,
+        540
+      ],
+      "parameters": {
+        "jsCode": "const all = [\n  ...$('Oznacz kanał 1 (WWW)').all().map(i => i.json),\n  ...$('Oznacz kanał 2 (Dystrybutorzy)').all().map(i => i.json),\n  ...$('Oznacz kanał 3 (Targi/Obronność)').all().map(i => i.json),\n];\nconst seen = new Set();\nreturn all.map((r, idx) => {\n  const dup = seen.has(r.id_rfq);\n  seen.add(r.id_rfq);\n  return { json: { ...r, lp: idx + 1, czyDuplikat: dup, klucz_rfq: r.id_rfq + (dup ? '#DUP-' + (idx + 1) : ''), data_audytu: '2026-12-13' } };\n});"
+      }
+    },
+    {
+      "id": "9ebb4b3e-b777-40ec-973b-db2f63962bf8",
+      "name": "Ekstraktor strukturalny JSON (parametry IR)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        540
+      ],
+      "parameters": {
+        "jsCode": "// Kontrakt JSON 1:1 zgodny z Output Parserem LLM — gotowy do zamiany na AI Agent po dodaniu poświadczenia modelu w teste\nreturn $input.all().map(i => {\n  const r = i.json;\n  const t = String(r.tresc_rfq || '');\n  const rodzina = /FPA|T2SL|matryc/i.test(t) ? 'FPA_T2SL'\n    : /epi-wafer|MOCVD|HgCdTe/i.test(t) ? 'EPI_WAFER'\n    : /LWIR/i.test(t) ? 'LWIR'\n    : /MWIR/i.test(t) ? 'MWIR' : 'NIEZNANA';\n  const lamMatch = t.match(/(\\d+(?:\\.\\d+)?)\\s*um/i);\n  const dlugosc_fali_um = lamMatch ? Number(lamMatch[1]) : null;\n  const chlodzenie = /LN2|kriogenicz/i.test(t) ? 'LN2' : /\\bTE\\b/i.test(t) ? 'TE' : /niechłodz|uncooled/i.test(t) ? 'UNCOOLED' : 'NIEZNANE';\n  const qtyMatch = t.match(/(\\d+)\\s*(?:szt|pcs)/i);\n  const ilosc = qtyMatch ? Number(qtyMatch[1]) : 0;\n  const sektor = /obronn|UAV|termowiz|security/i.test(t) ? 'OBRONNOSC' : /medical|medycz/i.test(t) ? 'MEDYCYNA' : /scientific|research/i.test(t) ? 'NAUKA' : 'PRZEMYSL';\n  let pewnosc = 0.94;\n  if (rodzina === 'NIEZNANA') pewnosc -= 0.35;\n  if (dlugosc_fali_um === null) pewnosc -= 0.25;\n  if (ilosc === 0) pewnosc -= 0.20;\n  if (/TBD|pozniej/i.test(t)) pewnosc = Math.min(pewnosc, 0.55);\n  return { json: { ...r, ekstrakcja_json: { rodzina, dlugosc_fali_um, chlodzenie, ilosc, sektor }, rodzina, dlugosc_fali_um, chlodzenie, ilosc, sektor, pewnosc: Number(Math.max(0.2, pewnosc).toFixed(2)) } };\n});"
+      }
+    },
+    {
+      "id": "f569bfb4-f183-4ba4-ab10-521379c73523",
+      "name": "Walidator schematu JSON (reguły twarde)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        540
+      ],
+      "parameters": {
+        "jsCode": "const reg = $('Załaduj macierz reguł Dual-Use 6A002').first().json;\nreturn $input.all().map(i => {\n  const r = i.json;\n  const braki = [];\n  if (r.rodzina === 'NIEZNANA') braki.push('brak rodziny detektora');\n  if (r.dlugosc_fali_um === null) braki.push('brak pasma λ (µm)');\n  if (!r.ilosc || r.ilosc <= 0) braki.push('brak ilości');\n  const schematKompletny = braki.length === 0 && r.pewnosc >= reg.progPewnosci;\n  return { json: { ...r, schematKompletny, brakiSpecyfikacji: braki.join(', ') } };\n});"
+      }
+    },
+    {
+      "id": "f0e5c3df-437d-47d4-a24a-065b66dd1dd4",
+      "name": "Silnik klasyfikacji Dual-Use (EU 6A002)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        540
+      ],
+      "parameters": {
+        "jsCode": "const reg = $('Załaduj macierz reguł Dual-Use 6A002').first().json;\nreturn $input.all().map(i => {\n  const r = i.json;\n  let klasa_dual_use = 'STANDARD';\n  let jurysdykcja = r.kraj === 'PL' ? 'PL_KRS' : (r.kraj === 'DE' || r.kraj === 'NL') ? 'UE_VIES' : 'GLOBAL_GLEIF';\n  if (reg.krajeEmbargo.includes(r.kraj)) {\n    klasa_dual_use = 'EMBARGO_ZAKAZ';\n    jurysdykcja = 'EMBARGO_STOP';\n  } else if (r.rodzina === 'FPA_T2SL' || r.sektor === 'OBRONNOSC' || reg.krajeWrazliwe.includes(r.kraj)) {\n    klasa_dual_use = 'DUAL_USE_6A002';\n  }\n  return { json: { ...r, klasa_dual_use, jurysdykcja } };\n});"
+      }
+    },
+    {
+      "id": "bffe6287-b781-42c7-8cec-1a410a959d75",
+      "name": "Przygotuj unikalne zapytania do rejestrów",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2020,
+        340
+      ],
+      "parameters": {
+        "jsCode": "return [\n  { json: { klucz_rej: 'PL_0000113394', jurysdykcja: 'PL_KRS', id: '0000113394' } },\n  { json: { klucz_rej: 'DE_129274202', jurysdykcja: 'UE_VIES', kraj: 'DE', id: '129274202' } },\n  { json: { klucz_rej: 'LEI_259400UV4SDEMBUZ6J93', jurysdykcja: 'GLOBAL_GLEIF', id: '259400UV4SDEMBUZ6J93' } },\n  { json: { klucz_rej: 'PL_0000113394_B', jurysdykcja: 'PL_KRS', id: '0000113394' } },\n  { json: { klucz_rej: 'NL_002230884B01', jurysdykcja: 'UE_VIES', kraj: 'NL', id: '002230884B01' } },\n  { json: { klucz_rej: 'LEI_259400UV4SDEMBUZ6J93_B', jurysdykcja: 'GLOBAL_GLEIF', id: '259400UV4SDEMBUZ6J93' } },\n];"
+      }
+    },
+    {
+      "id": "d22bba1f-5ec8-4779-b8c6-06597778399b",
+      "name": "Pętla weryfikacji rejestrów (po 3)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2260,
+        340
+      ],
+      "parameters": {
+        "batchSize": 3,
+        "options": {}
+      }
+    },
+    {
+      "id": "da32b00b-b6b4-4e9f-9c66-bde8e47bf091",
+      "name": "Podział wg jurysdykcji rejestru",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        2500,
+        440
+      ],
+      "parameters": {
+        "mode": "rules",
+        "options": {},
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "9c521e73-789a-4162-aae7-95ae9d88ea7a",
+                    "leftValue": "={{ $json.jurysdykcja }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "PL_KRS"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "PL_KRS"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "53c035da-51cb-477d-941c-58b92f182a2d",
+                    "leftValue": "={{ $json.jurysdykcja }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "UE_VIES"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "UE_VIES"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "a1d4d09f-18b6-4670-a76f-584443d00154",
+                    "leftValue": "={{ $json.jurysdykcja }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "GLOBAL_GLEIF"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "GLOBAL_GLEIF"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f2ca9307-306d-482c-a082-ef732757b46a",
+      "name": "API KRS (Polska)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2760,
+        320
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api-krs.ms.gov.pl/api/krs/OdpisAktualny/{{ $json.id }}?rejestr=P&format=json",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 800
+    },
+    {
+      "id": "49fc2168-9fbc-4894-9bea-4c1df8c4016b",
+      "name": "API VIES (Unia Europejska)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2760,
+        460
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://ec.europa.eu/taxation_customs/vies/rest-api/ms/{{ $json.kraj }}/vat/{{ $json.id }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 800
+    },
+    {
+      "id": "2b64aab9-74ee-45dc-9843-796d37e4fe0a",
+      "name": "API GLEIF LEI (Globalne)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2760,
+        600
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.gleif.org/api/v1/lei-records/{{ $json.id }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 800
+    },
+    {
+      "id": "aee0ba5e-3f1d-4edc-b261-8c315990c518",
+      "name": "Normalizuj odpowiedź KRS",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3000,
+        320
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(i => ({ json: { klucz_rej: 'PL_0000113394', rejestr: 'KRS', aktywny: !!i.json?.odpis?.dane, apiOk: !i.json?.error } }));"
+      }
+    },
+    {
+      "id": "b7d50942-f466-43a1-87ae-ec9e367fa073",
+      "name": "Normalizuj odpowiedź VIES",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3000,
+        460
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(i => ({ json: { klucz_rej: (i.json?.countryCode || 'UE') + '_' + (i.json?.vatNumber || ''), rejestr: 'VIES', aktywny: i.json?.isValid === true, apiOk: !i.json?.error } }));"
+      }
+    },
+    {
+      "id": "697a0f2a-cc22-4616-9254-04b0c319ccbc",
+      "name": "Normalizuj odpowiedź GLEIF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3000,
+        600
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(i => ({ json: { klucz_rej: 'LEI_' + (i.json?.data?.id || '259400UV4SDEMBUZ6J93'), rejestr: 'GLEIF', aktywny: i.json?.data?.attributes?.entity?.status === 'ACTIVE', apiOk: !i.json?.error } }));"
+      }
+    },
+    {
+      "id": "b7fc09f0-5e33-4cad-84f7-66fe5270d932",
+      "name": "Scal wyniki rejestrów partii",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3260,
+        460
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 3
+      }
+    },
+    {
+      "id": "ce403173-4119-40e3-b40d-bdd9fdf2f950",
+      "name": "Zwróć partię rejestrów do pętli",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3480,
+        460
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "842baa1d-e718-4ece-87e4-e1ed9e5631c9",
+      "name": "Połącz 50 RFQ z kursami NBP i rejestrami",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2380,
+        740
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 3
+      }
+    },
+    {
+      "id": "0d913040-0852-4dc0-8f97-7d3c64ba9b8c",
+      "name": "Wycena ofertowa i wybór kolejki decyzji",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        740
+      ],
+      "parameters": {
+        "jsCode": "const k = $('Wyodrębnij kursy NBP').first().json;\nconst reg = $('Załaduj macierz reguł Dual-Use 6A002').first().json;\nconst rejAll = $('Pętla weryfikacji rejestrów (po 3)').all().map(i => i.json);\nconst rejMap = new Map(rejAll.map(x => [x.klucz_rej, x]));\nconst rfqs = $('Silnik klasyfikacji Dual-Use (EU 6A002)').all().map(i => i.json);\n\nreturn rfqs.map(r => {\n  const cenaJednUsd = reg.cennikUsd[r.rodzina] || 500;\n  const rabat = r.ilosc >= 500 ? 0.85 : r.ilosc >= 100 ? 0.92 : 1.0;\n  const wartoscUsd = Math.round((r.ilosc || 10) * cenaJednUsd * rabat);\n  const wartosc_pln = Math.round(wartoscUsd * k.USD);\n  const kluczRej = r.kraj === 'PL' ? 'PL_' + r.krs : (r.kraj === 'DE' || r.kraj === 'NL') ? r.kraj + '_' + r.vat_ue : 'LEI_' + r.lei;\n  const rej = rejMap.get(kluczRej) || { rejestr: 'BRAK', aktywny: false };\n\n  let kolejka = 'AUTO_OFERTA_STANDARD';\n  let uzasadnienie = 'Standardowe RFQ (' + r.rodzina + ', ' + r.ilosc + ' szt.), pewność ' + r.pewnosc + ', rejestr ' + rej.rejestr + ' aktywny';\n  if (r.czyDuplikat) {\n    kolejka = 'BLOKADA_SANKCYJNA_LUB_DUPLIKAT';\n    uzasadnienie = 'Duplikat zapytania ' + r.id_rfq + ' wykryty między kanałami';\n  } else if (r.klasa_dual_use === 'EMBARGO_ZAKAZ') {\n    kolejka = 'BLOKADA_SANKCYJNA_LUB_DUPLIKAT';\n    uzasadnienie = 'TWARDA BLOKADA EKSPORTOWA: kraj docelowy ' + r.kraj + ' objęty embargiem/sankcjami UE';\n  } else if (r.klasa_dual_use === 'DUAL_USE_6A002') {\n    kolejka = 'AKCEPTACJA_EXPORT_COMPLIANCE';\n    uzasadnienie = 'Towar podwójnego zastosowania kat. 6A002 / sektor ' + r.sektor + ' / kierunek ' + r.kraj + ' — wymagany przegląd Export Compliance Officer i EUC';\n  } else if (!r.schematKompletny) {\n    kolejka = 'KOLEJKA_INZYNIER_APLIKACJI';\n    uzasadnienie = 'Niska pewność ekstrakcji (' + r.pewnosc + ' < 0,80) lub braki: ' + r.brakiSpecyfikacji;\n  } else if (wartosc_pln > reg.progDyrektorPln || r.ilosc > reg.progSeriiSzt) {\n    kolejka = 'AKCEPTACJA_DYREKTOR_HANDLOWY';\n    uzasadnienie = 'Wysoka wartość oferty (' + wartosc_pln + ' PLN > 150 tys. PLN) lub duża seria (' + r.ilosc + ' szt.) — akceptacja Dyrektora Handlowego w 24 h';\n  }\n  return { json: { ...r, wartosc_usd: wartoscUsd, wartosc_pln, rejestr_status: rej.aktywny ? 'AKTYWNY_' + rej.rejestr : 'DO_SPRAWDZENIA', kolejka, uzasadnienie } };\n});"
+      }
+    },
+    {
+      "id": "42595679-7b7c-4b94-8bbb-2e83c34a95bd",
+      "name": "Routing na 5 kolejek RFQ",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        2900,
+        740
+      ],
+      "parameters": {
+        "mode": "rules",
+        "options": {},
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "e79e7d1a-e921-4997-a0b0-7c541ebc5467",
+                    "leftValue": "={{ $json.kolejka }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "AUTO_OFERTA_STANDARD"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "AUTO_OFERTA_STANDARD"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "6ce420dc-44cc-4fc3-b1be-04992f1b0212",
+                    "leftValue": "={{ $json.kolejka }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "KOLEJKA_INZYNIER_APLIKACJI"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "KOLEJKA_INZYNIER_APLIKACJI"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "1420cc7a-36cb-4942-ab1d-de99e7545669",
+                    "leftValue": "={{ $json.kolejka }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "AKCEPTACJA_DYREKTOR_HANDLOWY"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "AKCEPTACJA_DYREKTOR_HANDLOWY"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "f1853a92-34c8-4582-a910-36cc84ddd654",
+                    "leftValue": "={{ $json.kolejka }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "AKCEPTACJA_EXPORT_COMPLIANCE"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "AKCEPTACJA_EXPORT_COMPLIANCE"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "f0229dba-a5bf-4b1e-ad3a-be06405ac274",
+                    "leftValue": "={{ $json.kolejka }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "BLOKADA_SANKCYJNA_LUB_DUPLIKAT"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "BLOKADA_SANKCYJNA_LUB_DUPLIKAT"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d590c33d-ebcb-4e0c-927f-e03156a26423",
+      "name": "Kolejka 1: Szkic oferty standardowej",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3180,
+        500
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "26f73095-004c-4bc7-bf06-b5d31fee0016",
+              "name": "wlasciciel_kolejki",
+              "value": "Dział Sprzedaży Eksportowej",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "61c13063-6bc4-4938-9763-f4bcb024a98a",
+      "name": "Kolejka 2: Weryfikacja Inżyniera Aplikacji",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3180,
+        620
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "db42e5f2-7505-47f6-88c5-8319175963c1",
+              "name": "wlasciciel_kolejki",
+              "value": "Inżynier Aplikacji Fotoniki",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ecef1793-6864-4bc1-a407-4d84fdaa1c4c",
+      "name": "Kolejka 3: Akceptacja Dyrektora Handlowego",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3180,
+        740
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "85ea1256-1c02-4031-b297-ca3c0e72db41",
+              "name": "wlasciciel_kolejki",
+              "value": "Dyrektor Handlowy (SLA 24h)",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c2584bf6-2d72-4cf9-b307-0f66c7d169da",
+      "name": "Kolejka 4: Przegląd Export Compliance 6A002",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3180,
+        860
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "af3bb708-8ccf-4a3e-be2f-f2484fadf126",
+              "name": "wlasciciel_kolejki",
+              "value": "Export Compliance Officer (EUC)",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "789c09d5-c3bf-44d0-b129-20be6b649963",
+      "name": "Kolejka 5: Blokada Sankcyjna / Duplikat",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3180,
+        980
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "abb57687-30b7-430e-9367-5c5f239f0814",
+              "name": "wlasciciel_kolejki",
+              "value": "Compliance — Blokada Twarda",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2c0d2d4d-724d-4274-8e38-d2cb64813667",
+      "name": "Przygotuj ofertę standardową",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3420,
+        500
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "fc0b7033-9223-46c2-90e1-a06762f508e8",
+      "name": "Przygotuj kartę pytań technicznych",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3420,
+        620
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "0b449ae5-529d-4a0f-8933-5e1cf39585e7",
+      "name": "Przygotuj kartę akceptacji handlowej",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3420,
+        740
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(i => ({ json: { ...i.json, eskalacja_po_24h: 'zarzad@vigophotonics.firma.test' } }));"
+      }
+    },
+    {
+      "id": "293b0394-105d-4867-a41c-5364a2e0deba",
+      "name": "Przygotuj kartę kontroli dual-use EUC",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3420,
+        860
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(i => ({ json: { ...i.json, wymagany_euc: true, adres_compliance: 'compliance@vigophotonics.firma.test' } }));"
+      }
+    },
+    {
+      "id": "6ca38e62-3166-4f2a-a642-01030ccab3f0",
+      "name": "Zaloguj twardą blokadę sankcyjną",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3420,
+        980
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(i => ({ json: { ...i.json, blokada_zapisana: true } }));"
+      }
+    },
+    {
+      "id": "bfdf174b-4595-4352-bee8-6aad6f560640",
+      "name": "Scal wszystkie 5 kolejek RFQ",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3680,
+        740
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 5
+      }
+    },
+    {
+      "id": "657d2686-17d6-4eea-b182-a801790a4129",
+      "name": "Sprawdź idempotencję audytu RFQ",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3920,
+        600
+      ],
+      "parameters": {
+        "jsCode": "const hist = new Set($('Odczytaj historię z VIGO_RFQ_Audyt').all().map(i => i.json?.klucz_rfq).filter(Boolean));\nreturn $input.all().map(i => ({ json: { ...i.json, nowyWpisRfq: !hist.has(i.json.klucz_rfq) } }));"
+      }
+    },
+    {
+      "id": "860ea831-a72b-4e30-983c-9f81034acdff",
+      "name": "Filtruj wyłącznie nowe wpisy RFQ",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        4160,
+        600
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c939fac5-f274-472b-9a6f-557b49f6c99e",
+              "leftValue": "={{ $json.nowyWpisRfq }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "59672272-44eb-4766-85ab-a6d0ed08b828",
+      "name": "Zapisz audyt RFQ partiami (po 15)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        4400,
+        600
+      ],
+      "parameters": {
+        "batchSize": 15,
+        "options": {}
+      }
+    },
+    {
+      "id": "36c6b64b-d3cb-463a-aa45-5bb97af4c8f1",
+      "name": "Zapisz decyzje do VIGO_RFQ_Audyt",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4640,
+        680
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "3c9ea882-05db-478a-af75-c724dc5c2ad2",
+          "mode": "list",
+          "cachedResultName": "VIGO_RFQ_Audyt"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "klucz_rfq": "={{ $json.klucz_rfq }}",
+            "id_rfq": "={{ $json.id_rfq }}",
+            "klient": "={{ $json.klient }}",
+            "kraj": "={{ $json.kraj }}",
+            "rodzina": "={{ $json.rodzina }}",
+            "wartosc_pln": "={{ $json.wartosc_pln }}",
+            "klasa_dual_use": "={{ $json.klasa_dual_use }}",
+            "pewnosc": "={{ $json.pewnosc }}",
+            "kolejka": "={{ $json.kolejka }}",
+            "uzasadnienie": "={{ $json.uzasadnienie }}",
+            "data_audytu": "={{ $json.data_audytu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "klucz_rfq",
+              "displayName": "klucz_rfq",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "id_rfq",
+              "displayName": "id_rfq",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "klient",
+              "displayName": "klient",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kraj",
+              "displayName": "kraj",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rodzina",
+              "displayName": "rodzina",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "wartosc_pln",
+              "displayName": "wartosc_pln",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "klasa_dual_use",
+              "displayName": "klasa_dual_use",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pewnosc",
+              "displayName": "pewnosc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kolejka",
+              "displayName": "kolejka",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "uzasadnienie",
+              "displayName": "uzasadnienie",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_audytu",
+              "displayName": "data_audytu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "dbce2628-8340-47df-bfe0-0fde94a83168",
+      "name": "Suma kontrolna, lejek i raport Compliance HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3940,
+        860
+      ],
+      "parameters": {
+        "jsCode": "const wejscie = $('Wykryj duplikaty RFQ między kanałami').all().length;\nconst all = $('Scal wszystkie 5 kolejek RFQ').all().map(i => i.json);\nconst k = $('Wyodrębnij kursy NBP').first().json;\nconst hist = new Set($('Odczytaj historię z VIGO_RFQ_Audyt').all().map(i => i.json?.klucz_rfq).filter(Boolean));\nconst nowychDoAudytu = all.filter(x => !hist.has(x.klucz_rfq)).length;\nconst licz = q => all.filter(x => x.kolejka === q).length;\nconst duplikaty = all.filter(x => x.czyDuplikat).length;\nconst embargo = all.filter(x => x.klasa_dual_use === 'EMBARGO_ZAKAZ').length;\nconst wartoscLejkaPln = all.filter(x => x.kolejka !== 'BLOKADA_SANKCYJNA_LUB_DUPLIKAT').reduce((s, x) => s + Number(x.wartosc_pln || 0), 0);\nconst wartoscCompliancePln = all.filter(x => x.kolejka === 'AKCEPTACJA_EXPORT_COMPLIANCE').reduce((s, x) => s + Number(x.wartosc_pln || 0), 0);\nconst doDecyzji = all.filter(x => ['AKCEPTACJA_EXPORT_COMPLIANCE','AKCEPTACJA_DYREKTOR_HANDLOWY','BLOKADA_SANKCYJNA_LUB_DUPLIKAT'].includes(x.kolejka)).slice(0, 14);\nconst fmt = n => Number(n || 0).toLocaleString('pl-PL');\nconst badge = q => q === 'BLOKADA_SANKCYJNA_LUB_DUPLIKAT' ? '<span style=\"background:#dc2626;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700\">BLOKADA</span>'\n  : q === 'AKCEPTACJA_EXPORT_COMPLIANCE' ? '<span style=\"background:#7c3aed;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700\">COMPLIANCE 6A002</span>'\n  : '<span style=\"background:#d97706;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700\">DYREKTOR HANDL.</span>';\nconst rows = doDecyzji.map(r => `<tr>\n  <td style=\"padding:7px;border-bottom:1px solid #e2e8f0;font-weight:600\">${r.id_rfq}</td>\n  <td style=\"padding:7px;border-bottom:1px solid #e2e8f0\">${r.klient} (${r.kraj})</td>\n  <td style=\"padding:7px;border-bottom:1px solid #e2e8f0\">${r.rodzina} · ${r.ilosc} szt.</td>\n  <td style=\"padding:7px;border-bottom:1px solid #e2e8f0;text-align:right\">${fmt(r.wartosc_pln)} PLN</td>\n  <td style=\"padding:7px;border-bottom:1px solid #e2e8f0;text-align:center\">${badge(r.kolejka)}</td>\n  <td style=\"padding:7px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#334155\">${r.uzasadnienie}</td>\n</tr>`).join('');\nconst html = `<!DOCTYPE html><html lang=\"pl\"><head><meta charset=\"utf-8\"><title>Triage RFQ &amp; Dual-Use 6A002 — VIGO Photonics S.A.</title></head>\n<body style=\"font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:24px\">\n<div style=\"max-width:1120px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden\">\n  <div style=\"background:#0f172a;color:#fff;padding:20px 24px\">\n    <div style=\"font-size:12px;color:#38bdf8;text-transform:uppercase;letter-spacing:.08em\">VIGO Photonics S.A. · Triage RFQ (3 kanały) + Screening Dual-Use (EU 6A002)</div>\n    <h1 style=\"margin:6px 0 0;font-size:22px\">Lejek ofertowy: ${fmt(wartoscLejkaPln)} PLN (${wejscie} RFQ · kurs NBP USD ${k.USD} / EUR ${k.EUR})</h1>\n  </div>\n  <div style=\"padding:24px\">\n    <div style=\"display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px\">\n      <div style=\"background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px\"><div style=\"font-size:11px;color:#166534\">AUTO OFERTA</div><div style=\"font-size:24px;font-weight:700;color:#15803d\">${licz('AUTO_OFERTA_STANDARD')}</div></div>\n      <div style=\"background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px\"><div style=\"font-size:11px;color:#1e40af\">INŻYNIER APLIKACJI</div><div style=\"font-size:24px;font-weight:700;color:#1d4ed8\">${licz('KOLEJKA_INZYNIER_APLIKACJI')}</div></div>\n      <div style=\"background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:12px\"><div style=\"font-size:11px;color:#92400e\">DYREKTOR HANDL.</div><div style=\"font-size:24px;font-weight:700;color:#d97706\">${licz('AKCEPTACJA_DYREKTOR_HANDLOWY')}</div></div>\n      <div style=\"background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:12px\"><div style=\"font-size:11px;color:#5b21b6\">EXPORT COMPLIANCE</div><div style=\"font-size:24px;font-weight:700;color:#7c3aed\">${licz('AKCEPTACJA_EXPORT_COMPLIANCE')}</div></div>\n      <div style=\"background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:12px\"><div style=\"font-size:11px;color:#991b1b\">BLOKADA / DUPLIKAT</div><div style=\"font-size:24px;font-weight:700;color:#dc2626\">${licz('BLOKADA_SANKCYJNA_LUB_DUPLIKAT')}</div></div>\n    </div>\n    <div style=\"padding:10px 14px;background:#f1f5f9;border-radius:8px;font-size:13px;margin-bottom:18px\">\n      <strong>Suma kontrolna (100%):</strong> przyszło ${wejscie} RFQ → przetworzono ${all.length}, zagubiono ${wejscie - all.length} · Duplikaty: ${duplikaty} · Twarde blokady embargo: ${embargo} · Wartość w kolejce 6A002: <strong>${fmt(wartoscCompliancePln)} PLN</strong> · Audyt: <code>VIGO_RFQ_Audyt</code> (nowych: ${nowychDoAudytu}).\n    </div>\n    <h3 style=\"margin:0 0 8px;font-size:15px\">Sprawy wymagające decyzji Export Compliance Officer i Dyrektora Handlowego</h3>\n    <table style=\"width:100%;border-collapse:collapse;font-size:13px\">\n      <thead><tr style=\"background:#f1f5f9\"><th style=\"padding:7px;text-align:left\">RFQ</th><th style=\"padding:7px;text-align:left\">Klient (Kraj)</th><th style=\"padding:7px;text-align:left\">Produkt</th><th style=\"padding:7px;text-align:right\">Wartość PLN</th><th style=\"padding:7px;text-align:center\">Kolejka</th><th style=\"padding:7px;text-align:left\">Uzasadnienie i reguła</th></tr></thead>\n      <tbody>${rows}</tbody>\n    </table>\n  </div>\n</div></body></html>`;\nreturn [{ json: {\n  odbiorca: 'compliance@vigophotonics.firma.test',\n  temat: `[RFQ Dual-Use] Lejek ${fmt(wartoscLejkaPln)} PLN · ${licz('AKCEPTACJA_EXPORT_COMPLIANCE')} spraw 6A002 · ${embargo} blokad embargo · ${duplikaty} duplikaty`,\n  przyszlo: wejscie, przetworzono: all.length, zagubione: wejscie - all.length, sumaKontrolnaOk: (wejscie === all.length),\n  autoOferta: licz('AUTO_OFERTA_STANDARD'), inzynierAplikacji: licz('KOLEJKA_INZYNIER_APLIKACJI'),\n  dyrektorHandlowy: licz('AKCEPTACJA_DYREKTOR_HANDLOWY'), exportCompliance: licz('AKCEPTACJA_EXPORT_COMPLIANCE'),\n  blokadaLubDuplikat: licz('BLOKADA_SANKCYJNA_LUB_DUPLIKAT'), duplikaty, embargo,\n  wartoscLejkaPln, wartoscCompliancePln, nowychDoAudytu, html, dlugoscHtml: html.length\n} }];"
+      }
+    }
+  ],
+  "connections": {
+    "Start ręczny": {
+      "main": [
+        [
+          {
+            "node": "Pobierz kursy NBP (EUR/USD/GBP/CHF)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Odczytaj historię z VIGO_RFQ_Audyt",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Kanał 1: Portal WWW (20 zapytań RFQ)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Kanał 2: Dystrybutorzy US/UE/JP (18 RFQ)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Kanał 3: Targi i Obronność (12 RFQ)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Załaduj macierz reguł Dual-Use 6A002",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pobierz kursy NBP (EUR/USD/GBP/CHF)": {
+      "main": [
+        [
+          {
+            "node": "Wyodrębnij kursy NBP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kanał 1: Portal WWW (20 zapytań RFQ)": {
+      "main": [
+        [
+          {
+            "node": "Oznacz kanał 1 (WWW)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kanał 2: Dystrybutorzy US/UE/JP (18 RFQ)": {
+      "main": [
+        [
+          {
+            "node": "Oznacz kanał 2 (Dystrybutorzy)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kanał 3: Targi i Obronność (12 RFQ)": {
+      "main": [
+        [
+          {
+            "node": "Oznacz kanał 3 (Targi/Obronność)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz kanał 1 (WWW)": {
+      "main": [
+        [
+          {
+            "node": "Scal 3 kanały RFQ + historię + reguły",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz kanał 2 (Dystrybutorzy)": {
+      "main": [
+        [
+          {
+            "node": "Scal 3 kanały RFQ + historię + reguły",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Oznacz kanał 3 (Targi/Obronność)": {
+      "main": [
+        [
+          {
+            "node": "Scal 3 kanały RFQ + historię + reguły",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Odczytaj historię z VIGO_RFQ_Audyt": {
+      "main": [
+        [
+          {
+            "node": "Scal 3 kanały RFQ + historię + reguły",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Załaduj macierz reguł Dual-Use 6A002": {
+      "main": [
+        [
+          {
+            "node": "Scal 3 kanały RFQ + historię + reguły",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Scal 3 kanały RFQ + historię + reguły": {
+      "main": [
+        [
+          {
+            "node": "Wykryj duplikaty RFQ między kanałami",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wykryj duplikaty RFQ między kanałami": {
+      "main": [
+        [
+          {
+            "node": "Ekstraktor strukturalny JSON (parametry IR)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ekstraktor strukturalny JSON (parametry IR)": {
+      "main": [
+        [
+          {
+            "node": "Walidator schematu JSON (reguły twarde)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Walidator schematu JSON (reguły twarde)": {
+      "main": [
+        [
+          {
+            "node": "Silnik klasyfikacji Dual-Use (EU 6A002)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Silnik klasyfikacji Dual-Use (EU 6A002)": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj unikalne zapytania do rejestrów",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Połącz 50 RFQ z kursami NBP i rejestrami",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj unikalne zapytania do rejestrów": {
+      "main": [
+        [
+          {
+            "node": "Pętla weryfikacji rejestrów (po 3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pętla weryfikacji rejestrów (po 3)": {
+      "main": [
+        [
+          {
+            "node": "Połącz 50 RFQ z kursami NBP i rejestrami",
+            "type": "main",
+            "index": 2
+          }
+        ],
+        [
+          {
+            "node": "Podział wg jurysdykcji rejestru",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Podział wg jurysdykcji rejestru": {
+      "main": [
+        [
+          {
+            "node": "API KRS (Polska)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "API VIES (Unia Europejska)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "API GLEIF LEI (Globalne)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API KRS (Polska)": {
+      "main": [
+        [
+          {
+            "node": "Normalizuj odpowiedź KRS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API VIES (Unia Europejska)": {
+      "main": [
+        [
+          {
+            "node": "Normalizuj odpowiedź VIES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API GLEIF LEI (Globalne)": {
+      "main": [
+        [
+          {
+            "node": "Normalizuj odpowiedź GLEIF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizuj odpowiedź KRS": {
+      "main": [
+        [
+          {
+            "node": "Scal wyniki rejestrów partii",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizuj odpowiedź VIES": {
+      "main": [
+        [
+          {
+            "node": "Scal wyniki rejestrów partii",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Normalizuj odpowiedź GLEIF": {
+      "main": [
+        [
+          {
+            "node": "Scal wyniki rejestrów partii",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Scal wyniki rejestrów partii": {
+      "main": [
+        [
+          {
+            "node": "Zwróć partię rejestrów do pętli",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zwróć partię rejestrów do pętli": {
+      "main": [
+        [
+          {
+            "node": "Pętla weryfikacji rejestrów (po 3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wyodrębnij kursy NBP": {
+      "main": [
+        [
+          {
+            "node": "Połącz 50 RFQ z kursami NBP i rejestrami",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Połącz 50 RFQ z kursami NBP i rejestrami": {
+      "main": [
+        [
+          {
+            "node": "Wycena ofertowa i wybór kolejki decyzji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wycena ofertowa i wybór kolejki decyzji": {
+      "main": [
+        [
+          {
+            "node": "Routing na 5 kolejek RFQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Routing na 5 kolejek RFQ": {
+      "main": [
+        [
+          {
+            "node": "Kolejka 1: Szkic oferty standardowej",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Kolejka 2: Weryfikacja Inżyniera Aplikacji",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Kolejka 3: Akceptacja Dyrektora Handlowego",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Kolejka 4: Przegląd Export Compliance 6A002",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Kolejka 5: Blokada Sankcyjna / Duplikat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kolejka 1: Szkic oferty standardowej": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj ofertę standardową",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kolejka 2: Weryfikacja Inżyniera Aplikacji": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj kartę pytań technicznych",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kolejka 3: Akceptacja Dyrektora Handlowego": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj kartę akceptacji handlowej",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kolejka 4: Przegląd Export Compliance 6A002": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj kartę kontroli dual-use EUC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kolejka 5: Blokada Sankcyjna / Duplikat": {
+      "main": [
+        [
+          {
+            "node": "Zaloguj twardą blokadę sankcyjną",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj ofertę standardową": {
+      "main": [
+        [
+          {
+            "node": "Scal wszystkie 5 kolejek RFQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj kartę pytań technicznych": {
+      "main": [
+        [
+          {
+            "node": "Scal wszystkie 5 kolejek RFQ",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Przygotuj kartę akceptacji handlowej": {
+      "main": [
+        [
+          {
+            "node": "Scal wszystkie 5 kolejek RFQ",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Przygotuj kartę kontroli dual-use EUC": {
+      "main": [
+        [
+          {
+            "node": "Scal wszystkie 5 kolejek RFQ",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Zaloguj twardą blokadę sankcyjną": {
+      "main": [
+        [
+          {
+            "node": "Scal wszystkie 5 kolejek RFQ",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Scal wszystkie 5 kolejek RFQ": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź idempotencję audytu RFQ",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Suma kontrolna, lejek i raport Compliance HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź idempotencję audytu RFQ": {
+      "main": [
+        [
+          {
+            "node": "Filtruj wyłącznie nowe wpisy RFQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtruj wyłącznie nowe wpisy RFQ": {
+      "main": [
+        [
+          {
+            "node": "Zapisz audyt RFQ partiami (po 15)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz audyt RFQ partiami (po 15)": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Zapisz decyzje do VIGO_RFQ_Audyt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz decyzje do VIGO_RFQ_Audyt": {
+      "main": [
+        [
+          {
+            "node": "Zapisz audyt RFQ partiami (po 15)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
