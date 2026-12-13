@@ -113,8 +113,8 @@
   ],
   "output": [
     {
-      "plik": "zrzuty/wf-01-wezel-10.png",
-      "podpis": "Dane wyjściowe węzła „Czy duplikat” w Solvonie"
+      "plik": "zrzuty/wf-01-wezel-21.png",
+      "podpis": "Dane wyjściowe węzła „Zbierz do maila” w Solvonie"
     }
   ],
   "prezes": {
@@ -127,7 +127,7 @@
   },
   "zloty": {
     "wejscie": "węzeł „Wnioski testowe”: name: Anna Müller; kontakt: anna@firma.test; plz: 80331; opis: Brauche erneut Lebensmittel.; zgoda: true",
-    "solvon": "węzeł „Czy duplikat”: name: Anna Müller; kontakt: anna@firma.test; plz: 80331; opis: Brauche erneut Lebensmittel.; zgoda: true",
-    "n8n": "węzeł „Czy duplikat”: name: Anna Müller; kontakt: anna@firma.test; plz: 80331; opis: Brauche erneut Lebensmittel.; zgoda: true"
+    "solvon": "węzeł „Zbierz do maila”: subject: 0 spraw pilnych, 1 wniosków, 0 duplikat; text: MSS-1104 inne normalna nowa",
+    "n8n": "węzeł „Zbierz do maila”: subject: 1 spraw pilnych, 4 wniosków, 0 duplikat; text: MSS-1101 inne wysoka nowa\nMSS-1103 inne uwaga nowa\nMSS-1100 inne normalna nowa\nMSS-1104 - brak odrzucony"
   }
 }

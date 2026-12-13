@@ -77,7 +77,7 @@
   },
   "zloty": {
     "wejscie": "węzeł „Sprawy do oceny”: sprawa: S-1; osoba: P-101; rodzaj: bon_zywnosciowy; kwota: 50; pomocUstawowaBrak: true",
-    "solvon": "węzeł „Zbuduj kartę decyzji HTML”: temat: 4 sprawy: 1 do zgody kierownictwa",
-    "n8n": "węzeł „Zbuduj kartę decyzji HTML”: temat: 4 sprawy: 1 do zgody kierownictwa"
+    "solvon": "węzeł „Zbuduj kartę decyzji HTML”: temat: 5 sprawy: 0 do zgody kierownictwa",
+    "n8n": "węzeł „Zbuduj kartę decyzji HTML”: temat: 5 sprawy: 0 do zgody kierownictwa"
   }
 }

@@ -5,15 +5,11 @@
       "nazwa": "wnioski",
       "kolumny": [
         {
-          "name": "idSprawy",
-          "type": "string"
-        },
-        {
-          "name": "kluczDedup",
-          "type": "string"
-        },
-        {
           "name": "data",
+          "type": "string"
+        },
+        {
+          "name": "idSprawy",
           "type": "string"
         },
         {
@@ -21,90 +17,20 @@
           "type": "string"
         },
         {
-          "name": "pilnosc",
+          "name": "kluczDedup",
           "type": "string"
         },
         {
-          "name": "status",
+          "name": "pilnosc",
           "type": "string"
         },
         {
           "name": "plz",
           "type": "string"
-        }
-      ],
-      "wiersze": [
-        {
-          "data": "2026-11-02",
-          "idSprawy": "MSS-0001",
-          "kategoria": "zywnosc",
-          "kluczDedup": "mueller|anna|80331",
-          "pilnosc": "normalna",
-          "plz": "80331",
-          "status": "zamkniete"
         },
         {
-          "data": "2026-11-03",
-          "idSprawy": "MSS-0002",
-          "kategoria": "czynsz",
-          "kluczDedup": "huber|franz|81667",
-          "pilnosc": "wysoka",
-          "plz": "81667",
-          "status": "zamkniete"
-        },
-        {
-          "data": "2026-11-05",
-          "idSprawy": "MSS-0003",
-          "kategoria": "transport_zdrowie",
-          "kluczDedup": "schmid|eva|85049",
-          "pilnosc": "wysoka",
-          "plz": "85049",
-          "status": "zamkniete"
-        },
-        {
-          "data": "2026-11-06",
-          "idSprawy": "MSS-0004",
-          "kategoria": "inne",
-          "kluczDedup": "wagner|paul|90402",
-          "pilnosc": "niska",
-          "plz": "90402",
-          "status": "zamkniete"
-        },
-        {
-          "data": "2026-11-09",
-          "idSprawy": "MSS-0005",
-          "kategoria": "zywnosc",
-          "kluczDedup": "bauer|lena|93047",
-          "pilnosc": "normalna",
-          "plz": "93047",
-          "status": "zamkniete"
-        },
-        {
-          "data": "2026-11-10",
-          "idSprawy": "MSS-0006",
-          "kategoria": "czynsz",
-          "kluczDedup": "fischer|tom|86150",
-          "pilnosc": "normalna",
-          "plz": "86150",
-          "status": "otwarte"
-        },
-        {
-          "data": "2026-11-12",
-          "idSprawy": "MSS-0007",
-          "kategoria": "inne",
-          "kluczDedup": "weber|ida|82024",
-          "pilnosc": "niska",
-          "plz": "82024",
-          "status": "zamkniete"
-        },
-        {
-          "data": "2026-11-13",
-          "idSprawy": "MSS-0008",
-          "kategoria": "transport_zdrowie",
-          "kluczDedup": "hofmann|karl|94032",
-          "pilnosc": "wysoka",
-          "plz": "94032",
-          "status": "zamkniete"
+          "name": "status",
+          "type": "string"
         }
       ]
     }
@@ -571,13 +497,18 @@
         "typeVersion": 3.4
       },
       {
-        "alwaysOutputData": true,
         "id": "n8",
+        "position": [
+          1100,
+          -200
+        ],
+        "alwaysOutputData": true,
         "name": "Szukaj wcześniejszych",
         "parameters": {
           "dataTableId": {
             "__rl": true,
-            "mode": "id",
+            "cachedResultName": "TABELA:wnioski",
+            "mode": "list",
             "value": "TABELA:wnioski"
           },
           "filters": {
@@ -595,10 +526,6 @@
           "resource": "row",
           "returnAll": true
         },
-        "position": [
-          1100,
-          -200
-        ],
         "type": "n8n-nodes-base.dataTable",
         "typeVersion": 1
       },
@@ -608,10 +535,9 @@
           1320,
           -200
         ],
-        "alwaysOutputData": true,
         "name": "Oznacz duplikat",
         "parameters": {
-          "jsCode": "const src = $('Walidacja i klucz').all();\nconst found = $input.all();\nconst out = [];\nfor (let i = 0; i < src.length; i++) {\n  const base = (src[i] && src[i].json) ? src[i].json : {};\n  const klucz = base.klucz;\n  let prev = null;\n  for (const f of found) {\n    const j = (f && f.json) ? f.json : {};\n    if (j.idSprawy && (klucz === undefined || j.klucz === undefined || j.klucz === klucz)) { prev = j.idSprawy; break; }\n  }\n  out.push({ json: { ...base, duplikat: !!prev, poprzedniaSprawa: prev } });\n}\nreturn out;",
+          "jsCode": "const src = $('Walidacja i klucz').all();\nconst found = $input.all();\nconst byKey = {};\nfor (const f of found) {\n  const j = (f && f.json) || {};\n  const k = j.kluczWniosku || j.klucz;\n  if (k && j.idSprawy && !byKey[k]) byKey[k] = j.idSprawy;\n}\nconst hasPrev = found.some(f => f && f.json && f.json.idSprawy);\nreturn src.map((s, i) => {\n  const base = (s && s.json) || {};\n  const k = base.kluczWniosku || base.klucz;\n  let prev = k ? byKey[k] : undefined;\n  if (!prev && found.length === src.length && found[i] && found[i].json) prev = found[i].json.idSprawy;\n  return { json: { ...base, duplikat: !!prev, poprzedniaSprawa: prev || null } };\n});",
           "language": "javaScript",
           "mode": "runOnceForAllItems"
         },
@@ -719,21 +645,25 @@
         "typeVersion": 1.1
       },
       {
+        "id": "n13",
+        "position": [
+          1760,
+          -600
+        ],
         "credentials": {
           "anthropicApi": {
             "name": "Nocny model (pośrednik) 2026-12-12"
           }
         },
-        "id": "n13",
         "name": "Model klasyfikacji",
         "parameters": {
-          "model": "claude-sonnet-5-5",
+          "model": {
+            "__rl": true,
+            "mode": "id",
+            "value": "claude-sonnet-5-5"
+          },
           "options": {}
         },
-        "position": [
-          1760,
-          -600
-        ],
         "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
         "typeVersion": 1.3
       },
@@ -970,5 +900,5 @@
       }
     ]
   },
-  "oczekiwane": "Węzeł 'Oznacz duplikat' nie używa już $('...').item (powodowało 'Multiple matches' w n8n i TypeError w Solvonie przy braku wyników wyszukiwania). Teraz działa na wszystkich elementach: bierze rekordy z 'Walidacja i klucz' po indeksie, dopasowuje wcześniejszą sprawę po kluczu (jeśli tabela zwraca pole klucz) i ustawia duplikat/poprzedniaSprawa. Przy pustym wyniku wyszukiwania (alwaysOutputData) zwraca elementy z duplikat=false. Uwaga: jeśli 'Szukaj wcześniejszych' zwraca wiele wierszy na wniosek, bierzemy pierwszy pasujący."
+  "oczekiwane": "Model klasyfikacji: parametr model jako resourceLocator (__rl, mode id, value claude-sonnet-5-5) – n8n wymaga model.value. Tabela wnioski: pełna definicja z kolumną 'data' (string) obok idSprawy, kategoria, kluczDedup, pilnosc, plz, status – węzeł 'Zapis sprawy' i 'Szukaj wcześniejszych' używają tych kolumn. Uwaga: tabela została podana w całości, bo nie widziałem jej poprzedniej definicji; jeśli miała dodatkowe kolumny (np. używane przez 'Szukaj wcześniejszych'), trzeba je dołączyć."
 }

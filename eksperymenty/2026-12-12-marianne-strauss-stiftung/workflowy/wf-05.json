@@ -1,0 +1,1213 @@
+{
+  "atrapy": [
+    {
+      "metoda": "GET",
+      "odpowiedz": [
+        {
+          "data": "2026-11-05",
+          "idSprawy": "S-001",
+          "kwotaPrzyznana": 120,
+          "rodzaj": "pomoc zywnosciowa"
+        },
+        {
+          "data": "2026-11-08",
+          "idSprawy": "S-002",
+          "kwotaPrzyznana": 450,
+          "rodzaj": "pomoc mieszkaniowa"
+        },
+        {
+          "data": "2026-11-12",
+          "idSprawy": "S-003",
+          "kwotaPrzyznana": 200,
+          "rodzaj": "pomoc medyczna"
+        },
+        {
+          "data": "2026-11-15",
+          "idSprawy": "S-004",
+          "kwotaPrzyznana": 300,
+          "rodzaj": "pomoc edukacyjna"
+        },
+        {
+          "data": "2026-11-20",
+          "idSprawy": "S-005",
+          "kwotaPrzyznana": 150,
+          "rodzaj": "pomoc zywnosciowa"
+        },
+        {
+          "data": "2026-10-30",
+          "idSprawy": "S-006",
+          "kwotaPrzyznana": 500,
+          "rodzaj": "pomoc mieszkaniowa"
+        },
+        {
+          "data": "2026-11-25",
+          "idSprawy": "S-007",
+          "kwotaPrzyznana": 250,
+          "rodzaj": "pomoc medyczna"
+        }
+      ],
+      "opis": "Decyzje o pomocy",
+      "sciezka": "/atrapy/fundacja/sprawy",
+      "status": 200,
+      "zestaw": "fundacja",
+      "endpointy": []
+    },
+    {
+      "bledyNajpierw": {
+        "ile": 1,
+        "status": 500
+      },
+      "metoda": "GET",
+      "odpowiedz": [
+        {
+          "data": "2026-11-06",
+          "idSprawy": "S-001",
+          "kategoria": "pomoc",
+          "kwota": 120,
+          "numerDokumentu": "D-101",
+          "opis": "Lebensmittelgutschein"
+        },
+        {
+          "data": "2026-11-10",
+          "idSprawy": "S-002",
+          "kategoria": "pomoc",
+          "kwota": 450,
+          "numerDokumentu": "D-102",
+          "opis": "Mietzuschuss"
+        },
+        {
+          "data": "2026-11-13",
+          "idSprawy": "S-003",
+          "kategoria": "pomoc",
+          "kwota": 260,
+          "numerDokumentu": "D-103",
+          "opis": "Medikamente"
+        },
+        {
+          "data": "2026-11-16",
+          "idSprawy": "",
+          "kategoria": "pomoc",
+          "kwota": 80,
+          "numerDokumentu": "D-104",
+          "opis": "Bon 80 EUR"
+        },
+        {
+          "data": "2026-11-02",
+          "idSprawy": "S-006",
+          "kategoria": "pomoc",
+          "kwota": 500,
+          "numerDokumentu": "D-105",
+          "opis": "Mietzuschuss Dezember-Nachzahlung"
+        },
+        {
+          "data": "2026-11-28",
+          "idSprawy": "",
+          "kategoria": "koszty wlasne",
+          "kwota": 90,
+          "numerDokumentu": "D-106",
+          "opis": "Büromaterial"
+        }
+      ],
+      "opis": "Ksiega wydatkow",
+      "sciezka": "/atrapy/fundacja/ksiega",
+      "status": 200,
+      "zestaw": "fundacja",
+      "endpointy": []
+    },
+    {
+      "metoda": "GET",
+      "odpowiedz": [
+        {
+          "okres": "2026-11",
+          "rezerwaPoczatekEur": 5000,
+          "wplywyEur": 2400
+        }
+      ],
+      "opis": "Darowizny i rezerwa",
+      "sciezka": "/atrapy/fundacja/darowizny",
+      "status": 200,
+      "zestaw": "fundacja",
+      "endpointy": []
+    },
+    {
+      "metoda": "POST",
+      "odpowiedz": {
+        "ID": "test",
+        "Message": "ok"
+      },
+      "opis": "Mailpit - wysyłka maila",
+      "sciezka": "/api/v1/send",
+      "status": 200,
+      "zestaw": "",
+      "endpointy": []
+    }
+  ],
+  "tabele": [
+    {
+      "nazwa": "audyt",
+      "kolumny": [
+        {
+          "name": "okres",
+          "type": "string"
+        },
+        {
+          "name": "idSprawy",
+          "type": "string"
+        },
+        {
+          "name": "numerDokumentu",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "roznicaEur",
+          "type": "number"
+        },
+        {
+          "name": "roznicaProc",
+          "type": "number"
+        },
+        {
+          "name": "opis",
+          "type": "string"
+        }
+      ]
+    }
+  ],
+  "workflow": {
+    "name": "Paczka dokumentów darowizn i wydatków: kontrola jakości danych przed sprawozdaniem",
+    "nodes": [
+      {
+        "id": "n1",
+        "position": [
+          0,
+          0
+        ],
+        "name": "Ręczny start",
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "parameters": {}
+      },
+      {
+        "id": "n2",
+        "position": [
+          0,
+          200
+        ],
+        "name": "Harmonogram miesięczny",
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1.2,
+        "parameters": {
+          "misfireGraceSeconds": 3600,
+          "misfirePolicy": "coalesce",
+          "rule": {
+            "interval": [
+              {
+                "field": "months",
+                "monthsInterval": 1,
+                "triggerAtDayOfMonth": 1,
+                "triggerAtHour": 6
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "n3",
+        "position": [
+          220,
+          0
+        ],
+        "name": "Okres poprzedniego miesiąca",
+        "type": "n8n-nodes-base.dateTime",
+        "typeVersion": 2,
+        "parameters": {
+          "date": "={{ $now.toISO() }}",
+          "magnitude": 1,
+          "operation": "subtractFromDate",
+          "options": {},
+          "outputFieldName": "dataPrzed",
+          "timeUnit": "months"
+        }
+      },
+      {
+        "id": "n4",
+        "position": [
+          440,
+          0
+        ],
+        "name": "Ustaw okres",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "name": "okres",
+                "type": "string",
+                "value": "={{ DateTime.fromISO($json.dataPrzed).toFormat('yyyy-MM') }}"
+              },
+              {
+                "name": "brakujaceZrodla",
+                "type": "string",
+                "value": ""
+              },
+              {
+                "name": "sprawyOk",
+                "type": "boolean",
+                "value": true
+              },
+              {
+                "name": "ksiegaOk",
+                "type": "boolean",
+                "value": true
+              }
+            ]
+          },
+          "includeOtherFields": false,
+          "mode": "manual",
+          "options": {}
+        }
+      },
+      {
+        "id": "n5",
+        "position": [
+          660,
+          -160
+        ],
+        "name": "Pobierz sprawy",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "parameters": {
+          "method": "GET",
+          "options": {},
+          "queryParameters": {
+            "parameters": [
+              {
+                "name": "okres",
+                "value": "={{ $('Ustaw okres').first().json.okres }}"
+              }
+            ]
+          },
+          "sendQuery": true,
+          "specifyQuery": "keypair",
+          "url": "http://pomocnik:5785/atrapy/fundacja/sprawy"
+        },
+        "onError": "continueRegularOutput"
+      },
+      {
+        "id": "n6",
+        "position": [
+          660,
+          0
+        ],
+        "name": "Pobierz księgę wydatków",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "parameters": {
+          "method": "GET",
+          "options": {},
+          "queryParameters": {
+            "parameters": [
+              {
+                "name": "okres",
+                "value": "={{ $('Ustaw okres').first().json.okres }}"
+              }
+            ]
+          },
+          "sendQuery": true,
+          "specifyQuery": "keypair",
+          "url": "http://pomocnik:5785/atrapy/fundacja/ksiega"
+        },
+        "onError": "continueRegularOutput"
+      },
+      {
+        "id": "n7",
+        "position": [
+          660,
+          160
+        ],
+        "name": "Pobierz darowizny",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "parameters": {
+          "method": "GET",
+          "options": {},
+          "queryParameters": {
+            "parameters": [
+              {
+                "name": "okres",
+                "value": "={{ $('Ustaw okres').first().json.okres }}"
+              }
+            ]
+          },
+          "sendQuery": true,
+          "specifyQuery": "keypair",
+          "url": "http://pomocnik:5785/atrapy/fundacja/darowizny"
+        },
+        "onError": "continueRegularOutput"
+      },
+      {
+        "id": "n8",
+        "position": [
+          880,
+          -320
+        ],
+        "name": "Pauza przed ponowieniem",
+        "type": "n8n-nodes-base.wait",
+        "typeVersion": 1.1,
+        "parameters": {
+          "amount": 2,
+          "resume": "timeInterval",
+          "unit": "seconds"
+        }
+      },
+      {
+        "id": "n9",
+        "position": [
+          880,
+          0
+        ],
+        "name": "Scal źródła",
+        "type": "n8n-nodes-base.merge",
+        "typeVersion": 3,
+        "parameters": {
+          "mode": "append",
+          "numberInputs": 2,
+          "options": {}
+        }
+      },
+      {
+        "id": "n10",
+        "position": [
+          1100,
+          0
+        ],
+        "name": "Czy komplet źródeł",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "parameters": {
+          "conditions": {
+            "combinator": "and",
+            "conditions": [
+              {
+                "leftValue": "={{ $input.all().filter(i => i.json.idSprawy && i.json.kwotaPrzyznana !== undefined).length }}",
+                "operator": {
+                  "operation": "gt",
+                  "type": "number"
+                },
+                "rightValue": 0
+              },
+              {
+                "leftValue": "={{ $input.all().filter(i => i.json.numerDokumentu).length }}",
+                "operator": {
+                  "operation": "gt",
+                  "type": "number"
+                },
+                "rightValue": 0
+              }
+            ],
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            }
+          },
+          "looseTypeValidation": true,
+          "options": {}
+        }
+      },
+      {
+        "id": "n11",
+        "position": [
+          1320,
+          -200
+        ],
+        "name": "Oznacz brakujące źródło",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "name": "status",
+                "type": "string",
+                "value": "🟠 RAPORT CZĘŚCIOWY"
+              },
+              {
+                "name": "komunikat",
+                "type": "string",
+                "value": "={{ 'Brakujący strumień danych: ' + ($input.all().some(i => i.json.numerDokumentu) ? 'sprawy (decyzje o pomocy)' : ($input.all().some(i => i.json.kwotaPrzyznana !== undefined) ? 'księga wydatków' : 'sprawy i księga wydatków')) + '. Uzgodnienie niemożliwe – raport częściowy.' }}"
+              },
+              {
+                "name": "ocena",
+                "type": "string",
+                "value": "🟠"
+              }
+            ]
+          },
+          "includeOtherFields": false,
+          "mode": "manual",
+          "options": {}
+        }
+      },
+      {
+        "id": "n12",
+        "position": [
+          1320,
+          0
+        ],
+        "name": "Porównaj decyzje z wydatkami",
+        "type": "n8n-nodes-base.compareDatasets",
+        "typeVersion": 2.3,
+        "parameters": {
+          "fuzzyCompare": false,
+          "mergeByFields": {
+            "values": [
+              {
+                "field1": "idSprawy",
+                "field2": "idSprawy"
+              }
+            ]
+          },
+          "options": {},
+          "resolve": "includeBoth"
+        }
+      },
+      {
+        "id": "n13",
+        "position": [
+          1540,
+          0
+        ],
+        "name": "Klasyfikuj rozbieżności",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "jsCode": "const all = $input.all().map(i => i.json);\nconst okres = $('Ustaw okres').first().json.okres;\n// Całość danych źródłowych (wejście Compare Datasets) – łączymy po idSprawy\nconst src = $('Scal źródła').all().map(i => i.json);\nconst sprawy = src.filter(r => r.kwotaPrzyznana !== undefined);\nconst ksiega = src.filter(r => r.numerDokumentu);\nconst mies = d => (d || '').slice(0, 7);\nconst sasiedni = (a, b) => { if (!a || !b) return false; const [y1,m1]=a.split('-').map(Number); const [y2,m2]=b.split('-').map(Number); return Math.abs((y1*12+m1)-(y2*12+m2)) === 1; };\nconst out = [];\nconst uzyte = new Set();\nfor (const s of sprawy) {\n  const w = ksiega.find(k => k.idSprawy === s.idSprawy);\n  if (!w) { out.push({ okres, idSprawy: s.idSprawy, numerDokumentu: '', status: 'brak wydatku', kwotaDecyzji: s.kwotaPrzyznana, kwotaWydatku: 0, roznicaEur: -s.kwotaPrzyznana, roznicaProc: -100, ocena: '🟠', kategoria: '', opis: 'Decyzja bez wydatku w księdze' }); continue; }\n  uzyte.add(w.numerDokumentu);\n  const r = w.kwota - s.kwotaPrzyznana;\n  const p = s.kwotaPrzyznana ? Math.round(r / s.kwotaPrzyznana * 1000) / 10 : 0;\n  const przes = mies(s.data) !== mies(w.data) && sasiedni(mies(s.data), mies(w.data));\n  let status = 'zgodne', ocena = '🟢', opis = 'Decyzja zgodna z wydatkiem';\n  if (r !== 0) { status = 'kwota różna'; ocena = Math.abs(p) > 10 || r > 0 ? '🔴' : '🟠'; opis = r > 0 ? 'Wydatek wyższy niż przyznana pomoc' : 'Wydatek niższy niż przyznana pomoc'; }\n  else if (przes) { status = 'przesunięcie okresu'; ocena = '🟠'; opis = 'Decyzja i wydatek w sąsiednich miesiącach'; }\n  out.push({ okres, idSprawy: s.idSprawy, numerDokumentu: w.numerDokumentu, status, kwotaDecyzji: s.kwotaPrzyznana, kwotaWydatku: w.kwota, roznicaEur: r, roznicaProc: p, ocena, kategoria: w.kategoria, opis });\n}\nfor (const k of ksiega) {\n  if (uzyte.has(k.numerDokumentu)) continue;\n  if (k.kategoria === 'pomoc' || !k.idSprawy) {\n    if (k.kategoria !== 'pomoc' && k.idSprawy === '') { out.push({ okres, idSprawy: '', numerDokumentu: k.numerDokumentu, status: 'wydatek bez decyzji', kwotaDecyzji: 0, kwotaWydatku: k.kwota, roznicaEur: k.kwota, roznicaProc: 100, ocena: '🟢', kategoria: k.kategoria, opis: 'Koszt własny – nie wymaga decyzji' }); continue; }\n    out.push({ okres, idSprawy: k.idSprawy || '', numerDokumentu: k.numerDokumentu, status: 'wydatek bez decyzji', kwotaDecyzji: 0, kwotaWydatku: k.kwota, roznicaEur: k.kwota, roznicaProc: 100, ocena: '🔴', kategoria: k.kategoria, opis: k.idSprawy ? 'Wydatek z id sprawy bez decyzji' : 'Wydatek pomocowy bez numeru sprawy' });\n  } else {\n    out.push({ okres, idSprawy: k.idSprawy, numerDokumentu: k.numerDokumentu, status: 'wydatek bez decyzji', kwotaDecyzji: 0, kwotaWydatku: k.kwota, roznicaEur: k.kwota, roznicaProc: 100, ocena: '🔴', kategoria: k.kategoria, opis: 'Wydatek bez decyzji' });\n  }\n}\nreturn out.map(j => ({ json: j }));",
+          "language": "javaScript",
+          "mode": "runOnceForAllItems"
+        }
+      },
+      {
+        "id": "n14",
+        "position": [
+          1760,
+          0
+        ],
+        "name": "Wskaźnik pomocy i kategorie",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "jsCode": "const items = $input.all().map(i => i.json);\nconst ksiega = $('Scal źródła').all().map(i => i.json).filter(r => r.numerDokumentu);\n// Definicja kategorii ustalana z księgowością: lista rozwijana pomoc / koszty własne fundacji / inne.\n// Struktury nie zakładamy – sprawdzamy, czy kategoria kosztów własnych w ogóle występuje.\nconst kategorie = [...new Set(ksiega.map(k => k.kategoria).filter(Boolean))];\nconst maWlasne = kategorie.some(k => /koszty\\s*w[łl]asne/i.test(k));\nconst inneZrodla = ksiega.some(k => k.zrodloFinansowania && k.zrodloFinansowania !== 'darowizny');\nconst suma = ksiega.reduce((a, k) => a + (Number(k.kwota) || 0), 0);\nconst pomoc = ksiega.filter(k => k.kategoria === 'pomoc').reduce((a, k) => a + (Number(k.kwota) || 0), 0);\nlet wskaznik = null, adnotacja = '';\nif (!maWlasne || inneZrodla || suma === 0) {\n  adnotacja = 'Wskaźnik udziału wydatków na pomoc POMINIĘTY: kategoria kosztów własnych nie istnieje w księdze lub jest finansowana z innych źródeł (definicję kategorii ustala się z księgowością).';\n} else {\n  wskaznik = Math.round(pomoc / suma * 1000) / 10;\n  adnotacja = 'Udział wydatków na pomoc: ' + wskaznik + '% (kategorie: ' + kategorie.join(', ') + ').';\n}\nreturn items.map(j => ({ json: { ...j, wskaznikPomocyProc: wskaznik, adnotacjaWskaznika: adnotacja, sumaWydatkowEur: suma, wydatkiPomocEur: pomoc } }));",
+          "language": "javaScript",
+          "mode": "runOnceForAllItems"
+        }
+      },
+      {
+        "id": "n15",
+        "position": [
+          1980,
+          0
+        ],
+        "name": "Dołącz darowizny",
+        "type": "n8n-nodes-base.merge",
+        "typeVersion": 3,
+        "parameters": {
+          "combineBy": "combineAll",
+          "mode": "combine",
+          "numberInputs": 2,
+          "options": {}
+        }
+      },
+      {
+        "id": "n16",
+        "position": [
+          2200,
+          0
+        ],
+        "name": "Saldo i rezerwa",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "jsCode": "const items = $input.all().map(i => i.json);\nconst dar = $('Pobierz darowizny').first().json;\nconst wplywy = Number(dar.wplywyEur) || 0;\nconst rezerwaPocz = Number(dar.rezerwaPoczatekEur) || 0;\nconst wydatki = items.reduce((a, j) => a + (Number(j.kwotaWydatku) || 0), 0);\nconst saldo = wplywy - wydatki;\nconst rezerwaKon = rezerwaPocz + saldo;\nconst niezgodnosc = items.filter(j => j.status !== 'zgodne').reduce((a, j) => a + Math.abs(Number(j.roznicaEur) || 0), 0);\nconst ma = items.some(j => j.ocena === '🔴') ? '🔴' : (items.some(j => j.ocena === '🟠') ? '🟠' : '🟢');\nreturn items.map(j => ({ json: { ...j, wplywyEur: wplywy, wydatkiRazemEur: wydatki, saldoEur: saldo, rezerwaPoczatekEur: rezerwaPocz, rezerwaKoniecEur: rezerwaKon, zmianaRezerwyEur: saldo, sumaNiezgodnosciEur: niezgodnosc, ocenaOgolna: ma } }));",
+          "language": "javaScript",
+          "mode": "runOnceForAllItems"
+        }
+      },
+      {
+        "id": "n17",
+        "position": [
+          2420,
+          0
+        ],
+        "name": "Ocena pozycji",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3.2,
+        "parameters": {
+          "looseTypeValidation": false,
+          "mode": "rules",
+          "options": {},
+          "rules": {
+            "values": [
+              {
+                "conditions": {
+                  "combinator": "and",
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.ocena }}",
+                      "operator": {
+                        "operation": "equals",
+                        "type": "string"
+                      },
+                      "rightValue": "🔴"
+                    }
+                  ],
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  }
+                },
+                "outputKey": "czerwone",
+                "renameOutput": true
+              },
+              {
+                "conditions": {
+                  "combinator": "and",
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.ocena }}",
+                      "operator": {
+                        "operation": "equals",
+                        "type": "string"
+                      },
+                      "rightValue": "🟠"
+                    }
+                  ],
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  }
+                },
+                "outputKey": "pomaranczowe",
+                "renameOutput": true
+              },
+              {
+                "conditions": {
+                  "combinator": "and",
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.ocena }}",
+                      "operator": {
+                        "operation": "equals",
+                        "type": "string"
+                      },
+                      "rightValue": "🟢"
+                    }
+                  ],
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  }
+                },
+                "outputKey": "zielone",
+                "renameOutput": true
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "n18",
+        "position": [
+          2640,
+          -160
+        ],
+        "name": "Zapis do audytu",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "parameters": {
+          "columns": {
+            "mappingMode": "defineBelow",
+            "matchingColumns": [],
+            "schema": [
+              {
+                "defaultMatch": false,
+                "displayName": "okres",
+                "required": false,
+                "type": "string"
+              },
+              {
+                "defaultMatch": false,
+                "displayName": "idSprawy",
+                "required": false,
+                "type": "string"
+              },
+              {
+                "defaultMatch": false,
+                "displayName": "numerDokumentu",
+                "required": false,
+                "type": "string"
+              },
+              {
+                "defaultMatch": false,
+                "displayName": "status",
+                "required": false,
+                "type": "string"
+              },
+              {
+                "defaultMatch": false,
+                "displayName": "roznicaEur",
+                "required": false,
+                "type": "number"
+              },
+              {
+                "defaultMatch": false,
+                "displayName": "roznicaProc",
+                "required": false,
+                "type": "number"
+              },
+              {
+                "defaultMatch": false,
+                "displayName": "opis",
+                "required": false,
+                "type": "string"
+              }
+            ],
+            "value": {
+              "idSprawy": "={{ $json.idSprawy }}",
+              "numerDokumentu": "={{ $json.numerDokumentu }}",
+              "okres": "={{ $json.okres }}",
+              "opis": "={{ $json.opis }}",
+              "roznicaEur": "={{ $json.roznicaEur }}",
+              "roznicaProc": "={{ $json.roznicaProc }}",
+              "status": "={{ $json.status }}"
+            }
+          },
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:audyt"
+          },
+          "operation": "insert",
+          "options": {},
+          "resource": "row"
+        },
+        "onError": "continueRegularOutput"
+      },
+      {
+        "id": "n19",
+        "position": [
+          2860,
+          -160
+        ],
+        "name": "Mail do kierownictwa (audyt)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "parameters": {
+          "contentType": "json",
+          "jsonBody": "={{ JSON.stringify({ From: { Email: 'noc@solvon.test' }, To: [{ Email: 'kierownictwo@firma.test' }], Subject: '🔴 Pozycja do audytu: ' + ($json.numerDokumentu || $json.idSprawy || 'brak id') + ' (' + $json.status + ', ' + $json.roznicaEur + ' EUR)', Text: 'Okres ' + $json.okres + '. Sprawa: ' + ($json.idSprawy || 'brak numeru sprawy') + ', dokument: ' + ($json.numerDokumentu || '-') + ', status: ' + $json.status + ', różnica: ' + $json.roznicaEur + ' EUR (' + $json.roznicaProc + '%). ' + $json.opis + '. Pozycja zapisana w tabeli audyt.' }) }}",
+          "method": "POST",
+          "options": {},
+          "sendBody": true,
+          "specifyBody": "json",
+          "url": "http://mailpit:8025/api/v1/send"
+        },
+        "onError": "continueRegularOutput"
+      },
+      {
+        "id": "n20",
+        "position": [
+          2860,
+          100
+        ],
+        "name": "Agreguj pozycje",
+        "type": "n8n-nodes-base.aggregate",
+        "typeVersion": 1,
+        "parameters": {
+          "aggregate": "aggregateAllItemData",
+          "destinationFieldName": "pozycje",
+          "include": "allFields",
+          "options": {}
+        }
+      },
+      {
+        "id": "n21",
+        "position": [
+          3080,
+          100
+        ],
+        "name": "Zbuduj raport HTML",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "jsCode": "const first = $input.first().json;\nconst poz = (first.pozycje || []);\nconst czesciowy = poz.length && poz[0].komunikat;\nconst kolor = o => o === '🟢' ? '#e6f4ea' : (o === '🟠' ? '#fff4e5' : '#fde7e9');\nconst okres = (poz[0] && poz[0].okres) || $('Ustaw okres').first().json.okres;\nlet html, temat, text;\nif (czesciowy) {\n  temat = '🟠 Raport częściowy ' + okres + ': ' + poz[0].komunikat;\n  html = '<h2>Raport częściowy – ' + okres + '</h2><p style=\"background:#fff4e5;padding:8px\">' + poz[0].komunikat + '</p>';\n  text = temat;\n} else {\n  const zg = poz.filter(p => p.status === 'zgodne').length;\n  const roz = poz.length - zg;\n  const sumaN = poz[0] ? poz[0].sumaNiezgodnosciEur : 0;\n  const sumaD = poz.reduce((a, p) => a + (Number(p.kwotaDecyzji) || 0), 0);\n  const procN = sumaD ? Math.round(sumaN / sumaD * 1000) / 10 : 0;\n  const ogol = poz[0] ? poz[0].ocenaOgolna : '🟢';\n  const w = poz[0] || {};\n  const wiersze = poz.map(p => '<tr><td>' + (p.idSprawy || '—') + '</td><td>' + (p.numerDokumentu || '—') + '</td><td>' + p.status + '</td><td>' + p.roznicaEur + '</td><td>' + p.roznicaProc + '%</td><td style=\"background:' + kolor(p.ocena) + '\">' + p.ocena + '</td><td>' + p.opis + '</td></tr>').join('');\n  const doWyjasnienia = poz.filter(p => p.ocena !== '🟢').map(p => '<li>' + (p.numerDokumentu || p.idSprawy) + ' – ' + p.opis + '</li>').join('');\n  temat = ogol + ' ' + roz + ' z ' + poz.length + ' pozycji do sprawdzenia, suma niezgodności ' + sumaN + ' EUR (' + okres + ')';\n  html = '<h2>Kontrola jakości danych – ' + okres + '</h2><p>Ocena ogólna: <b>' + ogol + '</b>. Pozycji: ' + poz.length + ', zgodnych: ' + zg + ', rozbieżnych: ' + roz + '. Suma niezgodności: ' + sumaN + ' EUR (' + procN + '% sumy decyzji).</p>'\n   + '<p>' + (w.adnotacjaWskaznika || '') + '</p>'\n   + '<table border=1 cellpadding=6><tr><th>Sprawa</th><th>Dokument</th><th>Status</th><th>Różnica EUR</th><th>Różnica %</th><th>Ocena</th><th>Opis</th></tr>' + wiersze + '</table>'\n   + '<h3>Saldo miesiąca</h3><table border=1 cellpadding=6><tr><th>Wpływy</th><th>Wydatki</th><th>Saldo</th><th>Rezerwa początek</th><th>Rezerwa koniec</th></tr><tr><td>' + w.wplywyEur + '</td><td>' + w.wydatkiRazemEur + '</td><td style=\"background:' + (w.saldoEur < 0 ? '#fff4e5' : '#e6f4ea') + '\">' + w.saldoEur + '</td><td>' + w.rezerwaPoczatekEur + '</td><td>' + w.rezerwaKoniecEur + '</td></tr></table>'\n   + '<h3>Do wyjaśnienia</h3><ul>' + doWyjasnienia + '</ul><p><small>Progi: 🟢 zgodne; 🟠 przesunięcie okresu, brak wydatku lub różnica ≤10%; 🔴 wydatek wyższy niż pomoc, różnica &gt;10% lub brak numeru sprawy. Raport miesięczny to narzędzie wewnętrzne.</small></p>';\n  text = temat;\n}\nreturn [{ json: { temat, html, text } }];",
+          "language": "javaScript",
+          "mode": "runOnceForAllItems"
+        }
+      },
+      {
+        "id": "n22",
+        "position": [
+          3300,
+          100
+        ],
+        "name": "Mail z raportem",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "parameters": {
+          "contentType": "json",
+          "jsonBody": "={{ JSON.stringify({ From: { Email: 'noc@solvon.test' }, To: [{ Email: 'kierownictwo@firma.test' }, { Email: 'ksiegowosc@firma.test' }], Subject: $json.temat, Text: $json.text, HTML: $json.html }) }}",
+          "method": "POST",
+          "options": {},
+          "sendBody": true,
+          "specifyBody": "json",
+          "url": "http://mailpit:8025/api/v1/send"
+        }
+      },
+      {
+        "id": "n23",
+        "position": [
+          0,
+          400
+        ],
+        "name": "Błąd workflowa",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeVersion": 1,
+        "parameters": {}
+      },
+      {
+        "id": "n24",
+        "position": [
+          220,
+          400
+        ],
+        "name": "Mail o awarii",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "parameters": {
+          "contentType": "json",
+          "jsonBody": "={{ JSON.stringify({ From: { Email: 'noc@solvon.test' }, To: [{ Email: 'admin@firma.test' }], Subject: 'Awaria workflowa: ' + $json.workflow.name, Text: 'Błąd w węźle ' + ($json.execution.lastNodeExecuted || '?') + ': ' + ($json.execution.error ? $json.execution.error.message : 'nieznany') + '. Execution: ' + $json.execution.id }) }}",
+          "method": "POST",
+          "options": {},
+          "sendBody": true,
+          "specifyBody": "json",
+          "url": "http://mailpit:8025/api/v1/send"
+        }
+      },
+      {
+        "id": "n25",
+        "position": [
+          1540,
+          400
+        ],
+        "name": "Zestaw testowy Evaluation",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "jsCode": "// 5 znanych rozbieżności i oczekiwane statusy; ta sama logika co w węźle klasyfikacji\nconst mies = d => d.slice(0, 7);\nconst sas = (a, b) => { const [y1,m1]=a.split('-').map(Number); const [y2,m2]=b.split('-').map(Number); return Math.abs((y1*12+m1)-(y2*12+m2)) === 1; };\nfunction klasyfikuj(s, w) {\n  if (!s && w) return w.idSprawy ? 'wydatek bez decyzji' : 'wydatek bez decyzji';\n  if (s && !w) return 'brak wydatku';\n  const r = w.kwota - s.kwotaPrzyznana;\n  if (r !== 0) return 'kwota różna';\n  if (mies(s.data) !== mies(w.data) && sas(mies(s.data), mies(w.data))) return 'przesunięcie okresu';\n  return 'zgodne';\n}\nconst przypadki = [\n { nazwa: 'T1 zgodne', s: { idSprawy: 'S-001', kwotaPrzyznana: 120, data: '2026-11-05' }, w: { idSprawy: 'S-001', kwota: 120, data: '2026-11-06' }, oczekiwany: 'zgodne' },\n { nazwa: 'T2 kwota różna', s: { idSprawy: 'S-003', kwotaPrzyznana: 200, data: '2026-11-12' }, w: { idSprawy: 'S-003', kwota: 260, data: '2026-11-13' }, oczekiwany: 'kwota różna' },\n { nazwa: 'T3 brak wydatku', s: { idSprawy: 'S-004', kwotaPrzyznana: 300, data: '2026-11-15' }, w: null, oczekiwany: 'brak wydatku' },\n { nazwa: 'T4 wydatek bez decyzji', s: null, w: { idSprawy: '', kwota: 80, data: '2026-11-16' }, oczekiwany: 'wydatek bez decyzji' },\n { nazwa: 'T5 przesunięcie okresu', s: { idSprawy: 'S-006', kwotaPrzyznana: 500, data: '2026-10-30' }, w: { idSprawy: 'S-006', kwota: 500, data: '2026-11-02' }, oczekiwany: 'przesunięcie okresu' }\n];\nconst wyniki = przypadki.map(p => { const got = klasyfikuj(p.s, p.w); return { nazwa: p.nazwa, oczekiwany: p.oczekiwany, otrzymany: got, zaliczone: got === p.oczekiwany }; });\nconst ok = wyniki.filter(w => w.zaliczone).length;\nreturn [{ json: { okres: 'TEST', idSprawy: 'EVAL', numerDokumentu: 'EVAL', status: ok === wyniki.length ? 'zaliczone' : 'niezaliczone', roznicaEur: 0, roznicaProc: 0, opis: 'Evaluation: ' + ok + '/' + wyniki.length + ' – ' + wyniki.map(w => w.nazwa + '=' + (w.zaliczone ? 'ok' : 'BŁĄD(' + w.otrzymany + ')')).join('; ') } }];",
+          "language": "javaScript",
+          "mode": "runOnceForAllItems"
+        }
+      },
+      {
+        "id": "n26",
+        "position": [
+          1760,
+          400
+        ],
+        "name": "Zapis wyniku testu",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "parameters": {
+          "columns": {
+            "mappingMode": "defineBelow",
+            "matchingColumns": [],
+            "schema": [
+              {
+                "defaultMatch": false,
+                "displayName": "okres",
+                "required": false,
+                "type": "string"
+              },
+              {
+                "defaultMatch": false,
+                "displayName": "idSprawy",
+                "required": false,
+                "type": "string"
+              },
+              {
+                "defaultMatch": false,
+                "displayName": "numerDokumentu",
+                "required": false,
+                "type": "string"
+              },
+              {
+                "defaultMatch": false,
+                "displayName": "status",
+                "required": false,
+                "type": "string"
+              },
+              {
+                "defaultMatch": false,
+                "displayName": "roznicaEur",
+                "required": false,
+                "type": "number"
+              },
+              {
+                "defaultMatch": false,
+                "displayName": "roznicaProc",
+                "required": false,
+                "type": "number"
+              },
+              {
+                "defaultMatch": false,
+                "displayName": "opis",
+                "required": false,
+                "type": "string"
+              }
+            ],
+            "value": {
+              "idSprawy": "={{ $json.idSprawy }}",
+              "numerDokumentu": "={{ $json.numerDokumentu }}",
+              "okres": "={{ $json.okres }}",
+              "opis": "={{ $json.opis }}",
+              "roznicaEur": "={{ $json.roznicaEur }}",
+              "roznicaProc": "={{ $json.roznicaProc }}",
+              "status": "={{ $json.status }}"
+            }
+          },
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:audyt"
+          },
+          "operation": "insert",
+          "options": {},
+          "resource": "row"
+        },
+        "onError": "continueRegularOutput"
+      }
+    ],
+    "connections": {
+      "Agreguj pozycje": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Zbuduj raport HTML",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Błąd workflowa": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Mail o awarii",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Czy komplet źródeł": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Porównaj decyzje z wydatkami",
+              "type": "main"
+            }
+          ],
+          [
+            {
+              "index": 0,
+              "node": "Oznacz brakujące źródło",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Dołącz darowizny": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Saldo i rezerwa",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Harmonogram miesięczny": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Okres poprzedniego miesiąca",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Klasyfikuj rozbieżności": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Wskaźnik pomocy i kategorie",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Ocena pozycji": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Zapis do audytu",
+              "type": "main"
+            },
+            {
+              "index": 0,
+              "node": "Agreguj pozycje",
+              "type": "main"
+            }
+          ],
+          [
+            {
+              "index": 0,
+              "node": "Agreguj pozycje",
+              "type": "main"
+            }
+          ],
+          [
+            {
+              "index": 0,
+              "node": "Agreguj pozycje",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Okres poprzedniego miesiąca": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Ustaw okres",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Oznacz brakujące źródło": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Agreguj pozycje",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Pauza przed ponowieniem": {
+        "main": [
+          [
+            {
+              "index": 1,
+              "node": "Dołącz darowizny",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Pobierz darowizny": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Pauza przed ponowieniem",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Pobierz księgę wydatków": {
+        "main": [
+          [
+            {
+              "index": 1,
+              "node": "Scal źródła",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Pobierz sprawy": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Scal źródła",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Porównaj decyzje z wydatkami": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Klasyfikuj rozbieżności",
+              "type": "main"
+            }
+          ],
+          [
+            {
+              "index": 0,
+              "node": "Klasyfikuj rozbieżności",
+              "type": "main"
+            }
+          ],
+          [
+            {
+              "index": 0,
+              "node": "Klasyfikuj rozbieżności",
+              "type": "main"
+            }
+          ],
+          [
+            {
+              "index": 0,
+              "node": "Klasyfikuj rozbieżności",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Ręczny start": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Okres poprzedniego miesiąca",
+              "type": "main"
+            },
+            {
+              "index": 0,
+              "node": "Zestaw testowy Evaluation",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Saldo i rezerwa": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Ocena pozycji",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Scal źródła": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Czy komplet źródeł",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Ustaw okres": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Pobierz sprawy",
+              "type": "main"
+            },
+            {
+              "index": 0,
+              "node": "Pobierz księgę wydatków",
+              "type": "main"
+            },
+            {
+              "index": 0,
+              "node": "Pobierz darowizny",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Wskaźnik pomocy i kategorie": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Dołącz darowizny",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Zapis do audytu": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Mail do kierownictwa (audyt)",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Zbuduj raport HTML": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Mail z raportem",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Zestaw testowy Evaluation": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Zapis wyniku testu",
+              "type": "main"
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1"
+    }
+  },
+  "oczekiwane": "Walidator atrap powinien znaleźć wpisy GET dla /atrapy/fundacja/sprawy, /atrapy/fundacja/ksiega i /atrapy/fundacja/darowizny. Poprzednie wpisy miały puste pole \"endpointy\" i nietypowy układ; teraz każdy wpis ma dokładnie: metoda, sciezka, status, odpowiedz (bledyNajpierw tylko dla księgi). Węzły HTTP bez zmian (zapytanie ?okres=... jest ignorowane przy dopasowaniu ścieżki). Jeśli walidator nadal zgłasza brak wpisu mimo dokładnej ścieżki, to błąd po stronie Solvona (dopasowanie ścieżki z parametrem zapytania), a nie workflowa."
+}

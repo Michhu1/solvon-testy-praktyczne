@@ -2,113 +2,43 @@
   "atrapy": [],
   "tabele": [
     {
-      "nazwa": "katalog_pomocy",
-      "kolumny": [
-        {
-          "name": "rodzaj",
-          "type": "string"
-        },
-        {
-          "name": "limitPozycja",
-          "type": "number"
-        },
-        {
-          "name": "limitRoczny",
-          "type": "number"
-        }
-      ],
-      "wiersze": [
-        {
-          "limitPozycja": 50,
-          "limitRoczny": 150,
-          "rodzaj": "bon_zywnosciowy"
-        },
-        {
-          "limitPozycja": 58,
-          "limitRoczny": 348,
-          "rodzaj": "deutschlandticket"
-        },
-        {
-          "limitPozycja": 100,
-          "limitRoczny": 300,
-          "rodzaj": "inne"
-        }
-      ]
-    },
-    {
       "nazwa": "historia_pomocy",
       "kolumny": [
         {
-          "name": "osoba",
+          "name": "podmiot",
           "type": "string"
         },
         {
-          "name": "data",
+          "name": "nip",
           "type": "string"
         },
         {
-          "name": "rodzaj",
+          "name": "kodPomocy",
           "type": "string"
         },
         {
           "name": "kwota",
           "type": "number"
+        },
+        {
+          "name": "dataPrzyznania",
+          "type": "string"
         }
       ],
       "wiersze": [
         {
-          "data": "2026-02-10",
-          "kwota": 50,
-          "osoba": "P-101",
-          "rodzaj": "bon_zywnosciowy"
+          "dataPrzyznania": "2026-03-10",
+          "kodPomocy": "DM",
+          "kwota": 120000,
+          "nip": "5260250995",
+          "podmiot": "Firma Testowa A"
         },
         {
-          "data": "2026-05-12",
-          "kwota": 50,
-          "osoba": "P-101",
-          "rodzaj": "bon_zywnosciowy"
-        },
-        {
-          "data": "2026-09-03",
-          "kwota": 50,
-          "osoba": "P-101",
-          "rodzaj": "bon_zywnosciowy"
-        },
-        {
-          "data": "2025-06-01",
-          "kwota": 50,
-          "osoba": "P-101",
-          "rodzaj": "bon_zywnosciowy"
-        },
-        {
-          "data": "2026-03-15",
-          "kwota": 58,
-          "osoba": "P-102",
-          "rodzaj": "deutschlandticket"
-        },
-        {
-          "data": "2026-04-15",
-          "kwota": 58,
-          "osoba": "P-102",
-          "rodzaj": "deutschlandticket"
-        },
-        {
-          "data": "2026-07-01",
-          "kwota": 50,
-          "osoba": "P-103",
-          "rodzaj": "bon_zywnosciowy"
-        },
-        {
-          "data": "2026-01-20",
-          "kwota": 40,
-          "osoba": "P-104",
-          "rodzaj": "inne"
-        },
-        {
-          "data": "2024-11-11",
-          "kwota": 58,
-          "osoba": "P-105",
-          "rodzaj": "deutschlandticket"
+          "dataPrzyznania": "2025-06-15",
+          "kodPomocy": "DM",
+          "kwota": 80000,
+          "nip": "5252344078",
+          "podmiot": "Firma Testowa B"
         }
       ]
     },
@@ -116,7 +46,7 @@
       "nazwa": "decyzje_pomocy",
       "kolumny": [
         {
-          "name": "sprawa",
+          "name": "ocena",
           "type": "string"
         },
         {
@@ -128,15 +58,55 @@
           "type": "string"
         },
         {
-          "name": "ocena",
+          "name": "sprawa",
           "type": "string"
         },
         {
           "name": "uzasadnienie",
           "type": "string"
         }
+      ]
+    },
+    {
+      "nazwa": "katalog_pomocy",
+      "kolumny": [
+        {
+          "name": "kodPomocy",
+          "type": "string"
+        },
+        {
+          "name": "nazwa",
+          "type": "string"
+        },
+        {
+          "name": "limitRoczny",
+          "type": "number"
+        },
+        {
+          "name": "okresMiesiecy",
+          "type": "number"
+        }
       ],
-      "wiersze": []
+      "wiersze": [
+        {
+          "kodPomocy": "DM",
+          "limitRoczny": 200000,
+          "nazwa": "Pomoc de minimis",
+          "okresMiesiecy": 12
+        },
+        {
+          "kodPomocy": "DMR",
+          "limitRoczny": 50000,
+          "nazwa": "De minimis w rolnictwie",
+          "okresMiesiecy": 12
+        },
+        {
+          "kodPomocy": "RB",
+          "limitRoczny": 500000,
+          "nazwa": "Pomoc regionalna",
+          "okresMiesiecy": 12
+        }
+      ]
     }
   ],
   "workflow": {
@@ -394,6 +364,10 @@
       },
       {
         "id": "n7",
+        "position": [
+          1320,
+          -100
+        ],
         "name": "Oznacz eskalację",
         "parameters": {
           "assignments": {
@@ -405,18 +379,20 @@
               }
             ]
           },
+          "include": "all",
           "includeOtherFields": true,
+          "mode": "manual",
           "options": {}
         },
-        "position": [
-          1320,
-          -100
-        ],
         "type": "n8n-nodes-base.set",
         "typeVersion": 3.4
       },
       {
         "id": "n8",
+        "position": [
+          1320,
+          100
+        ],
         "name": "Oznacz tryb standardowy",
         "parameters": {
           "assignments": {
@@ -428,31 +404,35 @@
               }
             ]
           },
+          "include": "all",
           "includeOtherFields": true,
+          "mode": "manual",
           "options": {}
         },
-        "position": [
-          1320,
-          100
-        ],
         "type": "n8n-nodes-base.set",
         "typeVersion": 3.4
       },
       {
         "id": "n9",
-        "name": "Połącz ścieżki",
-        "parameters": {
-          "mode": "append"
-        },
         "position": [
           1540,
           0
         ],
+        "name": "Połącz ścieżki",
+        "parameters": {
+          "mode": "append",
+          "numberInputs": 2,
+          "options": {}
+        },
         "type": "n8n-nodes-base.merge",
         "typeVersion": 3
       },
       {
         "id": "n10",
+        "position": [
+          1760,
+          0
+        ],
         "name": "Zapisz decyzję",
         "onError": "continueRegularOutput",
         "parameters": {
@@ -463,11 +443,11 @@
             "matchingColumns": [],
             "schema": [],
             "value": {
-              "ocena": "={{ $json.ocena }}",
-              "osoba": "={{ $json.osoba }}",
-              "rekomendacja": "={{ $json.rekomendacja }}",
-              "sprawa": "={{ $json.sprawa }}",
-              "uzasadnienie": "={{ $json.uzasadnienie }}"
+              "ocena": "={{ $('Połącz ścieżki').item.json.ocena }}",
+              "osoba": "={{ $('Połącz ścieżki').item.json.osoba }}",
+              "rekomendacja": "={{ $('Połącz ścieżki').item.json.rekomendacja }}",
+              "sprawa": "={{ $('Połącz ścieżki').item.json.sprawa }}",
+              "uzasadnienie": "={{ $('Połącz ścieżki').item.json.uzasadnienie }}"
             }
           },
           "dataTableId": {
@@ -478,23 +458,19 @@
           "operation": "insert",
           "resource": "row"
         },
-        "position": [
-          1760,
-          0
-        ],
         "type": "n8n-nodes-base.dataTable",
         "typeVersion": 1
       },
       {
         "id": "n11",
-        "name": "Zbuduj kartę decyzji HTML",
-        "parameters": {
-          "jsCode": "const rows=$('Połącz ścieżki').all().map(i=>i.json);\nconst kol={ok:'#e6f4ea',uwaga:'#fff4e5','źle':'#fde7e9'};\nconst tr=rows.map(r=>`<tr><td>${r.sprawa}</td><td>${r.osoba}</td><td>${r.liczba} / ${r.suma} zł</td><td>${r.limitRoczny} zł</td><td style=\"background:${kol[r.ocena]}\">${r.ikona} ${r.proc}%</td><td>${r.rekomendacja}</td><td>${r.decyzjaStatus}</td><td>zatwierdź / odrzuć / dopytaj</td></tr>`).join('');\nconst html='<table border=1 cellpadding=6><tr><th>Sprawa</th><th>Osoba</th><th>Pomoc 12 mies. (szt./kwota)</th><th>Limit roczny</th><th>Wykorzystanie</th><th>Rekomendacja</th><th>Status</th><th>Akcja</th></tr>'+tr+'</table>';\nconst esk=rows.filter(r=>r.eskalacja).length;\nreturn [{json:{html,temat:rows.length+' sprawy: '+esk+' do zgody kierownictwa',text:rows.map(r=>r.sprawa+': '+r.rekomendacja+' ('+r.proc+'%)').join('\\n')}}];"
-        },
         "position": [
           1980,
           0
         ],
+        "name": "Zbuduj kartę decyzji HTML",
+        "parameters": {
+          "jsCode": "const rows=$('Połącz ścieżki').all().map(i=>i.json);\nconst kol={ok:'#e6f4ea',uwaga:'#fff4e5','źle':'#fde7e9'};\nconst tr=rows.map(r=>`<tr><td>${r.sprawa}</td><td>${r.osoba}</td><td>${r.liczba} / ${r.suma} zł</td><td>${r.limitRoczny} zł</td><td style=\"background:${kol[r.ocena]}\">${r.ikona} ${r.proc}%</td><td>${r.rekomendacja}<br><i>${r.uzasadnienie}</i></td><td>${r.decyzjaStatus}</td><td>zatwierdź / odrzuć / dopytaj</td></tr>`).join('');\nconst html='<table border=1 cellpadding=6><tr><th>Sprawa</th><th>Osoba</th><th>Pomoc 12 mies. (szt./kwota)</th><th>Limit roczny</th><th>Wykorzystanie</th><th>Rekomendacja</th><th>Status</th><th>Akcja</th></tr>'+tr+'</table>';\nconst esk=rows.filter(r=>r.eskalacja).length;\nreturn [{json:{html,temat:rows.length+' sprawy: '+esk+' do zgody kierownictwa',text:rows.map(r=>r.sprawa+': '+r.rekomendacja+' ('+r.proc+'%) - '+r.uzasadnienie).join('\\n')}}];"
+        },
         "type": "n8n-nodes-base.code",
         "typeVersion": 2
       },
@@ -518,5 +494,5 @@
       }
     ]
   },
-  "oczekiwane": "Przetwarzane są 4 sprawy. P-101 (4. bon, wcześniej 150 zł w 12 mies.; wpis z 2025-06 poza oknem): wykorzystanie 100%+ po dodaniu wniosku 200/150 = 133%, 🔴 wymaga zgody kierownictwa (eskalacja). P-102 (bilet 80 zł > limit pozycji 58): rekomendacja obniżenia do 58 zł, 116 zł historii + 58 = 174/348 = 50%, 🟢. P-103 (bon 50, brak informacji o pomocy ustawowej): status „braki do uzupełnienia”, bez decyzji, 🟢 (100/150=67% → 🟠 uwaga). P-104 (inne 40): 80/300 = 27%, 🟢, przyznać. Wynik: jeden mail HTML z tabelą kart decyzji (temat np. „4 sprawy: 1 do zgody kierownictwa”) oraz 4 wiersze zapisane w tabeli decyzji_pomocy."
+  "oczekiwane": "Pole \"uzasadnienie\" jest tworzone w węźle \"Oceń limity w oknie 12 miesięcy\" (kodu nie widziałem). Jeśli tam jest ustawiane wartością zastępczą albo czytane z nieistniejącego pola, trzeba poprawić ten węzeł. Tu poprawiono odczyt w węźle zapisu (bezpośrednio z \"Połącz ścieżki\") i dodano uzasadnienie do karty."
 }

@@ -53,8 +53,8 @@
   ],
   "output": [
     {
-      "plik": "zrzuty/wf-03-wezel-09.png",
-      "podpis": "Dane wyjściowe węzła „Zapisz uzgodnienie” w Solvonie"
+      "plik": "zrzuty/wf-03-wezel-06.png",
+      "podpis": "Dane wyjściowe węzła „Alert brak wyciągu” w Solvonie"
     }
   ],
   "prezes": {
@@ -66,8 +66,8 @@
     "n8n": "zrzuty/wf-03-plotno-n8n.png"
   },
   "zloty": {
-    "wejscie": "węzeł „Pobierz wyciąg banku”: data: 2026-12-07; kwota: 50; nadawca: Darczyńca A; tytul: Spende; referencja: R001",
-    "solvon": "węzeł „Zapisz uzgodnienie”: tydzien: 2026-W50; sumaBank: 1025.2; sumaKsiega: 1275.15; roznica: 249.95; zielone: 3",
-    "n8n": "węzeł „Zapisz uzgodnienie”: tydzien: 2026-W50; sumaBank: 1025.2; sumaKsiega: 1275.15; roznica: 249.95; zielone: 3"
+    "wejscie": "węzeł „Alert brak wyciągu”: ID: 7gpJdopV949bXvyCFYeYi7",
+    "solvon": "węzeł „Alert brak wyciągu”: ID: 7gpJdopV949bXvyCFYeYi7",
+    "n8n": "węzeł „Alert brak wyciągu”: ID: 2E2HQJQP09x9VY5Sngf8YI"
   }
 }
