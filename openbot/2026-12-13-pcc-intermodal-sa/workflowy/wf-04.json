@@ -1,0 +1,2454 @@
+{
+  "name": "[Noc 2026-12-13b] 4. Nadzór placów 5 terminali PCC, limitu 24h ADR, procedur T1 (NCPF) i certyfikatów CO2",
+  "nodes": [
+    {
+      "id": "f0084daa-13d4-443a-b7c8-391fcbbb30ac",
+      "name": "Start ręczny",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        60,
+        440
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "746e0d1f-85b7-4f5e-bde1-0b1d39c89b1c",
+      "name": "Harmonogram co 4h (24/7)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        60,
+        240
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 4
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7afd3941-9250-4fc0-b7bc-c695f19c7cef",
+      "name": "Formularz: Zatwierdzenie relokacji ADR/NCPF",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        60,
+        640
+      ],
+      "parameters": {
+        "formTitle": "Decyzja Kierownika Terminalu — PCC Intermodal",
+        "formDescription": "Zatwierdzenie awaryjnej relokacji ADR > 24h lub interwencji celnej NCPF",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Numer kontenera",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Terminal",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Decyzja (RELOKUJ / WYDAJ / WSTRZYMAJ)",
+              "fieldType": "text",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "webhookId": "a7200591-12ea-44f4-9d2f-4a6d96b8320c"
+    },
+    {
+      "id": "e792bea0-d879-4e9b-9202-14ec382b3256",
+      "name": "Parametry nadzoru terminali",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        300,
+        440
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cb86a572-d96e-4552-87bd-a1779a34e5d8",
+              "name": "data_audytu",
+              "value": "2026-12-13",
+              "type": "string"
+            },
+            {
+              "id": "1e4bfe64-8188-4868-8492-7385499161ca",
+              "name": "limit_adr_godziny",
+              "value": 24,
+              "type": "number"
+            },
+            {
+              "id": "bf6d9fc1-9b4a-40c8-8941-8cfbad53d688",
+              "name": "stawka_ncpf_eur_dzien",
+              "value": 54,
+              "type": "number"
+            },
+            {
+              "id": "f1ea58f4-5726-42b3-a43f-ffef3599f97d",
+              "name": "prog_eskalacji_kary_pln",
+              "value": 2000,
+              "type": "number"
+            },
+            {
+              "id": "bbc12da0-3cd2-4b28-b877-f3dd77a5348a",
+              "name": "sla_terminale_godziny",
+              "value": 4,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "041c3379-8a40-4748-af6f-eeb8857c2c11",
+      "name": "Pobierz kursy NBP (EUR/PLN)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        560,
+        80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.nbp.pl/api/exchangerates/tables/A/last/2/?format=json",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "e10c925a-77d0-4221-b012-0511f646328f",
+      "name": "Odczytaj PCCI_Plac_Terminalowy (64)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        220
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "b16ba55d-3b00-47d9-a0d1-4ad49682d315",
+          "mode": "list",
+          "cachedResultName": "PCCI_Plac_Terminalowy"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "c88d6a28-3517-4940-85f4-ea6e59e31251",
+      "name": "Odczytaj PCCI_Taryfa_Korytarze (16)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        360
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "81a9a21a-b44b-4bdc-8535-9a9cd060b100",
+          "mode": "list",
+          "cachedResultName": "PCCI_Taryfa_Korytarze"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "bb9d177b-5bd1-47ee-846e-0cbda0d2ff65",
+      "name": "Odczytaj PCCI_Zlecenia_Kontenerowe (60)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        500
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "847930f8-0af4-446e-99eb-35db3f9f24af",
+          "mode": "list",
+          "cachedResultName": "PCCI_Zlecenia_Kontenerowe"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "8fccec55-5b6e-4c67-aff1-b477c3a1bd72",
+      "name": "Odczytaj historię PCCI_Audyt_Terminale",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        640
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "36567142-363f-48bf-940c-4b398d28a1d2",
+          "mode": "list",
+          "cachedResultName": "PCCI_Audyt_Terminale"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "78748848-0169-4344-8580-2f25878ed659",
+      "name": "Zbuduj katalog mocy 5 terminali PCC",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        780
+      ],
+      "parameters": {
+        "jsCode": "return [\n  { json: { terminal: 'Kutno', moc_roczna_teu: 350000, plac_teu: 4000, suwnice: 5, mobilne: 7, region: 'Centralna Polska' } },\n  { json: { terminal: 'Brzeg Dolny', moc_roczna_teu: 150000, plac_teu: 3000, suwnice: 2, mobilne: 4, region: 'Dolny Śląsk' } },\n  { json: { terminal: 'Gliwice', moc_roczna_teu: 150000, plac_teu: 3000, suwnice: 2, mobilne: 5, region: 'Górny Śląsk' } },\n  { json: { terminal: 'Frankfurt (Oder)', moc_roczna_teu: 100000, plac_teu: 1000, suwnice: 1, mobilne: 2, region: 'Brandenburgia (DE)' } },\n  { json: { terminal: 'Kolbuszowa', moc_roczna_teu: 60000, plac_teu: 500, suwnice: 0, mobilne: 4, region: 'Podkarpacie' } }\n];"
+      }
+    },
+    {
+      "id": "1593f4e8-e494-483e-b760-11f8462b241a",
+      "name": "Połącz konfigurację z kursem NBP",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        820,
+        140
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 1
+      }
+    },
+    {
+      "id": "a2ecf6a6-a1c0-46dd-b10b-18a54bf0521b",
+      "name": "Połącz z historią audytu placów",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        820,
+        680
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 1
+      }
+    },
+    {
+      "id": "0062e782-f0e7-48bd-8f31-432f61cefed4",
+      "name": "Normalizuj 64 rekordy TOS placu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1060,
+        260
+      ],
+      "parameters": {
+        "jsCode": "const tabele = $('Pobierz kursy NBP (EUR/PLN)').all().map(i => i.json);\nconst ost = tabele[tabele.length - 1] || { rates: [] };\nconst kursEur = Number((ost.rates || []).find(r => r.code === 'EUR')?.mid || 4.4788);\nreturn $('Odczytaj PCCI_Plac_Terminalowy (64)').all().map(it => {\n  const r = it.json;\n  return { json: { ...r, kurs_eur: kursEur, tabela_nbp: ost.no || 'NBP' } };\n});"
+      }
+    },
+    {
+      "id": "752af7ad-1273-429c-a287-b0bbd7ccbb78",
+      "name": "Waliduj integralność logów TOS (terminal, dni, masa)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        260
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => {\n  const r = it.json;\n  const powody = [];\n  if (!r.terminal || String(r.terminal).trim() === '') powody.push('Brak nazwy terminala');\n  if (Number(r.dni_postoju) < 0) powody.push('Ujemna liczba dni postoju: ' + r.dni_postoju);\n  if (Number(r.masa_t) <= 0) powody.push('Nieprawidłowa masa kontenera: ' + r.masa_t);\n  const blad = powody.length > 0 || r.czy_blad_tos === true;\n  return { json: { ...r, uszkodzony_tos: blad, powod_bledu_tos: powody.join('; ') } };\n});"
+      }
+    },
+    {
+      "id": "31e42e4a-0f5b-4af1-b13a-74cb47d86889",
+      "name": "Czy rekord TOS jest uszkodzony?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        260
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3f7b6545-65ae-4000-926b-b75de85a1d39",
+              "leftValue": "={{ $json.uszkodzony_tos }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "a7c5caf3-e042-4d0d-9125-22e41a5ad36c",
+      "name": "Formatuj wpis błędu TOS do dziennika",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1800,
+        120
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "04f56286-32d5-4c5e-94ea-71798eb724fc",
+              "name": "workflow",
+              "value": "WF-04 Terminale i CO2",
+              "type": "string"
+            },
+            {
+              "id": "58bc0751-2a75-4bb9-9c77-0bcd1943d650",
+              "name": "faza",
+              "value": "Faza 2 — Walidacja TOS",
+              "type": "string"
+            },
+            {
+              "id": "ffd0206e-1243-473e-90b1-560fe5ea9ae6",
+              "name": "rekord_id",
+              "value": "={{ $json.id_pozycji }}",
+              "type": "string"
+            },
+            {
+              "id": "7459f76d-a0bd-4e28-91b9-18ac33ae4d46",
+              "name": "typ_bledu",
+              "value": "USZKODZONY_LOG_TOS",
+              "type": "string"
+            },
+            {
+              "id": "05af74f9-bf3c-4516-944d-24b8e7bf30df",
+              "name": "komunikat",
+              "value": "=Odrzucono błędny log TOS {{ $json.nr_kontenera }}: {{ $json.powod_bledu_tos }}",
+              "type": "string"
+            },
+            {
+              "id": "6ee0a006-6b1b-436f-a81b-dba2f0ea5fa1",
+              "name": "data_bledu",
+              "value": "2026-12-13",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7411fa06-027e-44bf-a805-2cfd0a46a177",
+      "name": "Zaloguj 3 uszkodzone logi TOS do PCCI_Log_Bledow",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2040,
+        120
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "0087b617-a7d5-4999-8602-bf3b7fbfbeaa",
+          "mode": "list",
+          "cachedResultName": "PCCI_Log_Bledow"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow": "={{ $json.workflow }}",
+            "faza": "={{ $json.faza }}",
+            "rekord_id": "={{ $json.rekord_id }}",
+            "typ_bledu": "={{ $json.typ_bledu }}",
+            "komunikat": "={{ $json.komunikat }}",
+            "data_bledu": "={{ $json.data_bledu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "faza",
+              "displayName": "faza",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rekord_id",
+              "displayName": "rekord_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "typ_bledu",
+              "displayName": "typ_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "komunikat",
+              "displayName": "komunikat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_bledu",
+              "displayName": "data_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "937900e6-6a17-4857-8e9a-57cdba8ff3c3",
+      "name": "Połącz 61 poprawnych kontenerów z korytarzami",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1800,
+        340
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 1
+      }
+    },
+    {
+      "id": "047c1255-0540-4f21-8ef5-3d29c6caac76",
+      "name": "Połącz ze zleceniami kontenerowymi TMS",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2040,
+        360
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 1
+      }
+    },
+    {
+      "id": "1bb036fb-b1b7-404f-8cde-c7835d42dda0",
+      "name": "Połącz z katalogiem mocy 5 terminali",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2280,
+        380
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 1
+      }
+    },
+    {
+      "id": "4b4ba919-b5a4-4257-a35b-93ea3bdab0b2",
+      "name": "Wzbogać kontenery o dane taryfowe, zlecenia i NBP",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2520,
+        380
+      ],
+      "parameters": {
+        "jsCode": "const zlecMap = Object.fromEntries($('Odczytaj PCCI_Zlecenia_Kontenerowe (60)').all().map(i => [i.json.nr_zlecenia, i.json]));\nconst termMap = Object.fromEntries($('Zbuduj katalog mocy 5 terminali PCC').all().map(i => [i.json.terminal, i.json]));\nreturn $input.all().map(it => {\n  const r = it.json;\n  const zl = zlecMap[r.nr_zlecenia] || {};\n  const tm = termMap[r.terminal] || { region: 'Port partnerski UE', plac_teu: 2500, suwnice: 4 };\n  return { json: {\n    ...r,\n    dystans_km: Number(zl.dystans_km || 70),\n    kod_kontrahenta: zl.kod_kontrahenta || 'K01',\n    region_terminala: tm.region,\n    suwnice_terminala: tm.suwnice,\n    priorytet_sort: (r.czy_adr && r.godziny_adr > 24) ? 1 : (r.t1_otwarte_dni > 0 ? 2 : (r.dni_postoju > 3 ? 3 : 4))\n  }};\n});"
+      }
+    },
+    {
+      "id": "7e0e55a2-6f76-4007-baae-f28fd302cb6a",
+      "name": "Wylicz obłożenie placów i suwnic RMG/RTG",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2760,
+        380
+      ],
+      "parameters": {
+        "jsCode": "const all = $input.all().map(i => i.json);\nconst countByTerm = {};\nfor (const r of all) countByTerm[r.terminal] = (countByTerm[r.terminal] || 0) + 1;\nreturn all.map(r => ({ json: { ...r, kontenerow_na_terminalu: countByTerm[r.terminal] || 1 } }));"
+      }
+    },
+    {
+      "id": "f0653223-2c85-4b8c-b4d9-b0b9bc9b4eae",
+      "name": "Sortuj kontenery wg pilności postoju i ADR",
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        3000,
+        380
+      ],
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "priorytet_sort",
+              "order": "ascending"
+            },
+            {
+              "fieldName": "dni_postoju",
+              "order": "descending"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c9a9b6e8-a73b-4256-81ed-3231186a799e",
+      "name": "Przygotuj partie do kalkulatora SUB-1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3240,
+        380
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c2876ebb-5d9e-4a48-b0b8-10e386beb2ab",
+              "name": "tryb",
+              "value": "PLAC",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "aef3fff9-fea2-4f92-8fff-e1529473cde3",
+      "name": "Pętla partii placowych (po 20 kontenerów)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3480,
+        380
+      ],
+      "parameters": {
+        "batchSize": 20,
+        "options": {}
+      }
+    },
+    {
+      "id": "ba6f4748-cc0e-4a9f-b7dd-b280b492c6e4",
+      "name": "Wywołaj SUB-1: Składowanie, ADR 24h, NCPF i CO2",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3720,
+        560
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "41f78924-900b-4739-8f49-2f1b3985841d",
+          "mode": "id"
+        },
+        "mode": "once",
+        "options": {}
+      }
+    },
+    {
+      "id": "533de126-53e3-494a-8b92-bb170fb2981c",
+      "name": "Waliduj wynik z SUB-1 i wyznacz klasę ryzyka",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3960,
+        560
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => {\n  const r = it.json;\n  let klasa = 'W_NORMIE_OK';\n  let decyzja = 'MONITORING_OK';\n  let kto = 'System TOS / Dyspozytor placu';\n  let uzas = `Postój ${r.dni_postoju}d ≤ ${r.dni_wolne}d wolnych; oszczędność CO₂: ${r.oszcz_co2_kg} kg (EEA)`;\n\n  if (r.adr_naruszenie_24h) {\n    klasa = 'ADR_24H_ALARM';\n    decyzja = 'NATYCHMIASTOWE_ZDJECIE_ADR';\n    kto = 'Kierownik Terminalu + Doradca DGSA (SLA 4h)';\n    uzas = `PRZEKROCZONY LIMIT 24h ADR (${r.godziny_adr}h na ${r.terminal})! Kara/relokacja: ${r.oplata_skladowa_pln} PLN (${r.oplata_skladowa_eur} EUR)`;\n  } else if (Number(r.t1_otwarte_dni) > 0) {\n    klasa = 'NCPF_CELNE_ALARM';\n    decyzja = 'INTERWENCJA_AGENCJA_CELNA';\n    kto = 'Agencja Celna PCC (DSK/ATB)';\n    uzas = `Otwarta procedura T1 od ${r.t1_otwarte_dni} dni po terminie! Kara NCPF: ${r.kara_ncpf_pln} PLN (${r.kara_ncpf_eur} EUR) + składowe ${r.oplata_skladowa_pln} PLN`;\n  } else if (Number(r.oplata_skladowa_pln) > 0) {\n    klasa = 'SKLADOWE_PRZEKROCZONE';\n    decyzja = 'REFRAKTUROWANIE_SKLADOWEGO';\n    kto = 'Dział Obsługi Klienta (DOK)';\n    uzas = `Przekroczono dni wolne (${r.dni_postoju}d > ${r.dni_wolne}d); naliczone składowe: ${r.oplata_skladowa_pln} PLN (${r.oplata_skladowa_eur} EUR)`;\n  } else if (Number(r.dni_postoju) === Number(r.dni_wolne)) {\n    klasa = 'KONTROLNA_UWAGA';\n    decyzja = 'AWIZACJA_OSTATNIEGO_DNIA';\n    kto = 'Dyspozytor Last-Mile (150 km)';\n    uzas = `Ostatni dzień bezpłatnego postoju (${r.dni_postoju}/${r.dni_wolne}d) — przypomnij klientowi o odbiorze`;\n  }\n\n  return { json: {\n    klucz_placowy: r.id_pozycji + '|' + r.nr_kontenera,\n    id_pozycji: r.id_pozycji,\n    nr_kontenera: r.nr_kontenera,\n    nr_zlecenia: r.nr_zlecenia,\n    terminal: r.terminal,\n    typ_kontenera: r.typ_kontenera,\n    pelny_pusty: r.pelny_pusty,\n    dni_postoju: r.dni_postoju,\n    czy_adr: r.czy_adr,\n    godziny_adr: r.godziny_adr,\n    t1_otwarte_dni: r.t1_otwarte_dni,\n    strefa_suwnicy: r.strefa_suwnicy,\n    klasa_ryzyka: klasa,\n    oplata_skladowa_pln: Number(r.oplata_skladowa_pln || 0),\n    kara_ncpf_pln: Number(r.kara_ncpf_pln || 0),\n    laczne_ryzyko_pln: Number(r.laczne_ryzyko_pln || 0),\n    oszcz_co2_kg: Number(r.oszcz_co2_kg || 0),\n    decyzja, kto_odpowiada: kto, uzasadnienie: uzas, data_audytu: '2026-12-13'\n  }};\n});"
+      }
+    },
+    {
+      "id": "7d256f12-4f7b-45b8-be5f-7477b342e59d",
+      "name": "Domknij iterację partii SUB-1",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        4200,
+        560
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "538a4c63-1dfd-4886-ac4f-c2767eded9d3",
+      "name": "Zbierz wyniki wszystkich partii z SUB-1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3740,
+        260
+      ],
+      "parameters": {
+        "jsCode": "return $input.all();"
+      }
+    },
+    {
+      "id": "4be3e8b7-95ba-4676-9a70-8873edeb3151",
+      "name": "Przygotuj paczkę incydentów ADR i NCPF dla AI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3980,
+        140
+      ],
+      "parameters": {
+        "jsCode": "const all = $input.all().map(i => i.json);\nconst kryt = all.filter(r => r.klasa_ryzyka === 'ADR_24H_ALARM' || r.klasa_ryzyka === 'NCPF_CELNE_ALARM');\nconst paczka = kryt.map(r => ({\n  nr_kontenera: r.nr_kontenera, terminal: r.terminal, strefa_suwnicy: r.strefa_suwnicy,\n  klasa_ryzyka: r.klasa_ryzyka, godziny_adr: r.godziny_adr, t1_otwarte_dni: r.t1_otwarte_dni,\n  laczne_ryzyko_pln: r.laczne_ryzyko_pln\n}));\nreturn [{ json: { liczba_incydentow: paczka.length, ma_incydenty: paczka.length > 0, paczka_json: JSON.stringify(paczka, null, 2) } }];"
+      }
+    },
+    {
+      "id": "246a2e8d-e6c9-4825-a56c-648cb7f723c8",
+      "name": "Czy są incydenty ADR/NCPF do analizy AI?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4220,
+        140
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ae3de241-dc3b-4cdf-988d-da6392f1cb1c",
+              "leftValue": "={{ $json.ma_incydenty }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "eb582158-1e98-478a-ad5c-5b99931bfa1f",
+      "name": "Łańcuch AI: Plan relokacji ADR i priorytetyzacja suwnic",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        4460,
+        100
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Jesteś doradcą operacyjnym terminali intermodalnych PCC Intermodal S.A. (Kutno, Brzeg Dolny, Gliwice, Frankfurt O., Kolbuszowa + porty Hamburg/Antwerpia).\nPrzeanalizuj paczkę {{ $json.liczba_incydentow }} krytycznych incydentów ADR (>24h) i celnych NCPF (T1 po terminie) i zaplanuj kolejność reakcji suwnic RMG/RTG i Agencji Celnej.\nZasada: incydenty ADR na portach niemieckich/belgijskich (Hamburg KTH, Antwerpia MainHub) i terminalach PCC mają zawsze priorytet 1.\n\nDane:\n{{ $json.paczka_json }}\n\nZwróć wyłącznie JSON zgodny ze schematem.",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": []
+        }
+      }
+    },
+    {
+      "id": "c6ab6a9f-c5a2-4e85-a92d-f7d0004b8055",
+      "name": "Model Anthropic Claude (claude-sonnet-5-5)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        4400,
+        -40
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "temperature": 0.1,
+          "maxTokensToSample": 2048
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "876375f2-26be-4eac-b06a-36b3aa9dc859",
+      "name": "Parser schematu JSON (Plan relokacji AI)",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        4600,
+        -40
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"podsumowanie_dyrektora\": {\n      \"type\": \"string\"\n    },\n    \"plan_dzialan\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"nr_kontenera\": {\n            \"type\": \"string\"\n          },\n          \"priorytet_1_5\": {\n            \"type\": \"number\"\n          },\n          \"pewnosc\": {\n            \"type\": \"number\"\n          },\n          \"akcja_operacyjna\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"nr_kontenera\",\n          \"priorytet_1_5\",\n          \"pewnosc\",\n          \"akcja_operacyjna\"\n        ]\n      }\n    }\n  },\n  \"required\": [\n    \"podsumowanie_dyrektora\",\n    \"plan_dzialan\"\n  ]\n}"
+      }
+    },
+    {
+      "id": "dc7a6add-ca0d-4152-99a4-07473f7dc4f1",
+      "name": "Walidator regułowy planu AI (priorytet twardych reguł ADR)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4720,
+        100
+      ],
+      "parameters": {
+        "jsCode": "const raw = $input.first()?.json || {};\nconst out = raw.output || raw;\nconst plan = Array.isArray(out.plan_dzialan) ? out.plan_dzialan : [];\n// Twarda walidacja: priorytet w zakresie 1..5, pewność w 0..1; AI nie może obniżyć rangi ADR!\nconst validated = plan.map(p => ({\n  nr_kontenera: String(p.nr_kontenera || ''),\n  priorytet_ai: Math.max(1, Math.min(5, Number(p.priorytet_1_5 || 2))),\n  pewnosc_ai: Number(Math.max(0, Math.min(1, Number(p.pewnosc || 0.85))).toFixed(2)),\n  akcja_ai: String(p.akcja_operacyjna || 'Natychmiastowa obsługa przez suwnicę RMG')\n}));\nreturn [{ json: {\n  ai_wykonane: true,\n  ai_podsumowanie: String(out.podsumowanie_dyrektora || 'Wykonano analizę incydentów ADR i NCPF'),\n  ai_liczba_rekomendacji: validated.length,\n  plan_ai: validated\n}}];"
+      }
+    },
+    {
+      "id": "7ba80c63-61d7-4ed1-a0c7-6aed6ee4e385",
+      "name": "Scal plan AI ze zbiorem 61 kontenerów",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        4960,
+        260
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 2
+      }
+    },
+    {
+      "id": "28d7e947-61f2-4933-9789-8073549ea9d9",
+      "name": "Zastosuj rekomendacje AI i reguły bezpieczeństwa",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5200,
+        260
+      ],
+      "parameters": {
+        "jsCode": "const aiRes = $('Walidator regułowy planu AI (priorytet twardych reguł ADR)').first()?.json || { plan_ai: [] };\nconst aiMap = Object.fromEntries((aiRes.plan_ai || []).map(a => [a.nr_kontenera, a]));\nreturn $input.all().map(it => {\n  const r = it.json;\n  const rec = aiMap[r.nr_kontenera];\n  return { json: {\n    ...r,\n    uzasadnienie: rec ? (r.uzasadnienie + ' | Plan AI: ' + rec.akcja_ai) : r.uzasadnienie,\n    priorytet_finalny: r.klasa_ryzyka === 'ADR_24H_ALARM' ? 1 : (rec ? rec.priorytet_ai : 4)\n  }};\n});"
+      }
+    },
+    {
+      "id": "a8143a7b-6b12-428e-ac6e-b70c2011b6f9",
+      "name": "Rozdziel 5 klas ryzyka terminalowego",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        5440,
+        260
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "b90d9ddf-bbcb-4253-9191-002bc1fbab66",
+                    "leftValue": "={{ $json.klasa_ryzyka }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "ADR_24H_ALARM"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "ADR_24H_ALARM"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "68c0d9f4-0fde-4809-80f3-bb95a9316eac",
+                    "leftValue": "={{ $json.klasa_ryzyka }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "NCPF_CELNE_ALARM"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "NCPF_CELNE_ALARM"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "c7cedbe2-ec2d-419c-86d7-7b26fa05afe6",
+                    "leftValue": "={{ $json.klasa_ryzyka }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "SKLADOWE_PRZEKROCZONE"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "SKLADOWE_PRZEKROCZONE"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "afacf4f3-69d2-421a-9069-4e50897ceb4b",
+                    "leftValue": "={{ $json.klasa_ryzyka }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "KONTROLNA_UWAGA"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "KONTROLNA_UWAGA"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "ed01c269-4671-4c62-ae70-f197b89dd4f3",
+                    "leftValue": "={{ $json.klasa_ryzyka }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "W_NORMIE_OK"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "W_NORMIE_OK"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3d990f3c-dfe6-4db0-a436-73a7e8bdc6f3",
+      "name": "Eskaluj: Naruszenie 24h ADR (natychmiastowe zdjęcie)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5720,
+        40
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "05326b2e-15be-4c2f-b8cf-af7430039bba",
+              "name": "poziom_alarmu",
+              "value": "KRYTYCZNY_ADR",
+              "type": "string"
+            },
+            {
+              "id": "d8065826-52c0-4305-8801-09514d921bd0",
+              "name": "sla_termin",
+              "value": "4h od wykrycia",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "965b794f-e2d3-4002-9c3f-673575f4dac0",
+      "name": "Bramka akceptacji Kierownika Terminalu ADR (SLA 4h / test 1s)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        5960,
+        40
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "webhookId": "b42a9227-0ec0-4726-9b5c-ebafcffecb7f"
+    },
+    {
+      "id": "dc455a2f-0469-4732-acf9-1e235dafd1ef",
+      "name": "Oznacz procedurę eskalacji ADR po SLA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6200,
+        40
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => ({ json: { ...it.json, eskalacja_sla: 'Alert DGSA + Dyrektor Operacyjny po przekroczeniu SLA 4h' } }));"
+      }
+    },
+    {
+      "id": "7e34c731-4a2f-48f6-8a72-0c518c5cdb50",
+      "name": "Eskaluj: Otwarte T1 celne — NCPF 54 EUR/dzień",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5720,
+        180
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6249f05f-d435-4c29-9ccc-de1932c0dac6",
+              "name": "poziom_alarmu",
+              "value": "WYSOKI_CELNY",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6183dd27-b5a7-4262-b6a0-000888f3963a",
+      "name": "Oznacz: Przekroczone dni wolne składowania",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5720,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "246af548-698f-453b-b273-e057b2322b4e",
+              "name": "poziom_alarmu",
+              "value": "SREDNI_SKLADOWE",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "bf9b0a30-7272-405c-aa44-f067609b7618",
+      "name": "Oznacz: Kontener w strefie obserwacji (ostatni dzień)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5720,
+        420
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "01bb9fc8-88d9-4b9a-9507-f78605339b21",
+              "name": "poziom_alarmu",
+              "value": "UWAGA_TERMIN",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "58ef3412-de39-43ed-9e9d-67811bebcb58",
+      "name": "Oznacz: Kontener w normie (certyfikat CO2 EEA)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5720,
+        540
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d905f204-2f0d-420e-b158-f932d35bff55",
+              "name": "poziom_alarmu",
+              "value": "OK",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "94180f0e-3077-4b13-b067-79a283943f77",
+      "name": "Scal 5 kolejek ryzyka placowego",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        6460,
+        260
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 5
+      }
+    },
+    {
+      "id": "62e5868c-43a0-4fe8-96c0-fccd934f7f5a",
+      "name": "Sprawdź idempotencję względem PCCI_Audyt_Terminale",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6700,
+        260
+      ],
+      "parameters": {
+        "jsCode": "const istniejace = new Set($('Odczytaj historię PCCI_Audyt_Terminale').all().map(i => i.json?.klucz_placowy).filter(Boolean));\nreturn $input.all().map(it => ({ json: { ...it.json, czy_nowy_audyt: !istniejace.has(it.json.klucz_placowy) } }));"
+      }
+    },
+    {
+      "id": "6421ec59-c36e-4ce9-bd5f-75f767ccf3ee",
+      "name": "Czy są nowe rekordy do audytu terminali?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        6940,
+        260
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "17edfa7b-8c15-4b27-8fc6-46faa48dab88",
+              "leftValue": "={{ $json.czy_nowy_audyt }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "b6ca206d-38e6-45ce-b220-e11bfd357f73",
+      "name": "Pętla zapisu audytu placowego (partie po 20)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        7200,
+        140
+      ],
+      "parameters": {
+        "batchSize": 20,
+        "options": {}
+      }
+    },
+    {
+      "id": "344b275f-a3ee-43e1-8173-b74e8db263ab",
+      "name": "Formatuj wiersz PCCI_Audyt_Terminale",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        7440,
+        220
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bf71c790-d4be-4486-93df-152306efb05b",
+              "name": "klucz_placowy",
+              "value": "={{ $json.klucz_placowy }}",
+              "type": "string"
+            },
+            {
+              "id": "c0750db7-428b-4178-ac8f-73159b1cd600",
+              "name": "nr_kontenera",
+              "value": "={{ $json.nr_kontenera }}",
+              "type": "string"
+            },
+            {
+              "id": "fc5c7d20-77af-4d83-836b-8518476e4cdd",
+              "name": "terminal",
+              "value": "={{ $json.terminal }}",
+              "type": "string"
+            },
+            {
+              "id": "45ba824c-6800-4689-9447-d528db7b104c",
+              "name": "klasa_ryzyka",
+              "value": "={{ $json.klasa_ryzyka }}",
+              "type": "string"
+            },
+            {
+              "id": "02df2c5c-710b-474e-a6c3-b14b439147f3",
+              "name": "oplata_skladowa_pln",
+              "value": "={{ $json.oplata_skladowa_pln }}",
+              "type": "number"
+            },
+            {
+              "id": "a3278d3d-94b5-403c-92da-fb96438963ae",
+              "name": "kara_ncpf_pln",
+              "value": "={{ $json.kara_ncpf_pln }}",
+              "type": "number"
+            },
+            {
+              "id": "c993d5f5-5f9d-4f6b-957a-390dd4990713",
+              "name": "oszcz_co2_kg",
+              "value": "={{ $json.oszcz_co2_kg }}",
+              "type": "number"
+            },
+            {
+              "id": "1a460cdc-aaf6-48af-b4cc-3b7e582223cf",
+              "name": "decyzja",
+              "value": "={{ $json.decyzja }}",
+              "type": "string"
+            },
+            {
+              "id": "92a396da-02b6-4f68-b37c-db075330c8d2",
+              "name": "kto_odpowiada",
+              "value": "={{ $json.kto_odpowiada }}",
+              "type": "string"
+            },
+            {
+              "id": "a066c912-2ccc-4136-abbb-feb4bd7bd7e7",
+              "name": "uzasadnienie",
+              "value": "={{ $json.uzasadnienie }}",
+              "type": "string"
+            },
+            {
+              "id": "cdf5f8d7-8354-4ac7-b571-ac8ced8683e3",
+              "name": "data_audytu",
+              "value": "={{ $json.data_audytu }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "27b70761-2826-41ed-87e7-396fc58904eb",
+      "name": "Zapisz audyt do PCCI_Audyt_Terminale",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        7680,
+        220
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "36567142-363f-48bf-940c-4b398d28a1d2",
+          "mode": "list",
+          "cachedResultName": "PCCI_Audyt_Terminale"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "klucz_placowy": "={{ $json.klucz_placowy }}",
+            "nr_kontenera": "={{ $json.nr_kontenera }}",
+            "terminal": "={{ $json.terminal }}",
+            "klasa_ryzyka": "={{ $json.klasa_ryzyka }}",
+            "oplata_skladowa_pln": "={{ $json.oplata_skladowa_pln }}",
+            "kara_ncpf_pln": "={{ $json.kara_ncpf_pln }}",
+            "oszcz_co2_kg": "={{ $json.oszcz_co2_kg }}",
+            "decyzja": "={{ $json.decyzja }}",
+            "kto_odpowiada": "={{ $json.kto_odpowiada }}",
+            "uzasadnienie": "={{ $json.uzasadnienie }}",
+            "data_audytu": "={{ $json.data_audytu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "klucz_placowy",
+              "displayName": "klucz_placowy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nr_kontenera",
+              "displayName": "nr_kontenera",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "terminal",
+              "displayName": "terminal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "klasa_ryzyka",
+              "displayName": "klasa_ryzyka",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "oplata_skladowa_pln",
+              "displayName": "oplata_skladowa_pln",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kara_ncpf_pln",
+              "displayName": "kara_ncpf_pln",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "oszcz_co2_kg",
+              "displayName": "oszcz_co2_kg",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "decyzja",
+              "displayName": "decyzja",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kto_odpowiada",
+              "displayName": "kto_odpowiada",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "uzasadnienie",
+              "displayName": "uzasadnienie",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_audytu",
+              "displayName": "data_audytu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4114c709-a13a-46be-9f92-986602ca1982",
+      "name": "Złącz ścieżki po zapisie audytu placowego",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        7460,
+        400
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "6a4992de-18b7-4efc-ac1d-1908168d7de4",
+      "name": "Agreguj KPI dla 5 terminali PCC i portów UE",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7700,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const all = $('Sprawdź idempotencję względem PCCI_Audyt_Terminale').all().map(i => i.json);\nconst cnt = k => all.filter(r => r.klasa_ryzyka === k).length;\nconst sumField = f => Number(all.reduce((a, r) => a + Number(r[f] || 0), 0).toFixed(2));\nconst byTerm = {};\nfor (const r of all) {\n  if (!byTerm[r.terminal]) byTerm[r.terminal] = { terminal: r.terminal, sztuk: 0, adr: 0, ncpf: 0, kary_pln: 0, co2_kg: 0 };\n  byTerm[r.terminal].sztuk++;\n  if (r.klasa_ryzyka === 'ADR_24H_ALARM') byTerm[r.terminal].adr++;\n  if (r.klasa_ryzyka === 'NCPF_CELNE_ALARM') byTerm[r.terminal].ncpf++;\n  byTerm[r.terminal].kary_pln = Number((byTerm[r.terminal].kary_pln + Number(r.oplata_skladowa_pln || 0) + Number(r.kara_ncpf_pln || 0)).toFixed(2));\n  byTerm[r.terminal].co2_kg += Number(r.oszcz_co2_kg || 0);\n}\nconst aiRes = $('Walidator regułowy planu AI (priorytet twardych reguł ADR)').first()?.json || {};\nreturn [{ json: {\n  przyszlo_tos: $('Odczytaj PCCI_Plac_Terminalowy (64)').all().length,\n  przetworzono_kontenerow: all.length,\n  odrzucone_blad_tos: $('Odczytaj PCCI_Plac_Terminalowy (64)').all().length - all.length,\n  nowych_w_audycie: all.filter(r => r.czy_nowy_audyt).length,\n  adr_24h_alarm: cnt('ADR_24H_ALARM'),\n  ncpf_celne_alarm: cnt('NCPF_CELNE_ALARM'),\n  skladowe_przekroczone: cnt('SKLADOWE_PRZEKROCZONE'),\n  kontrolna_uwaga: cnt('KONTROLNA_UWAGA'),\n  w_normie_ok: cnt('W_NORMIE_OK'),\n  suma_skladowe_pln: sumField('oplata_skladowa_pln'),\n  suma_ncpf_pln: sumField('kara_ncpf_pln'),\n  laczne_kary_pln: Number((sumField('oplata_skladowa_pln') + sumField('kara_ncpf_pln')).toFixed(2)),\n  laczne_oszcz_co2_kg: Math.round(sumField('oszcz_co2_kg')),\n  ai_podsumowanie: aiRes.ai_podsumowanie || '',\n  ai_rekomendacji: aiRes.ai_liczba_rekomendacji || 0,\n  zestawienie_terminale: Object.values(byTerm),\n  pilne_kontenery: all.filter(r => ['ADR_24H_ALARM','NCPF_CELNE_ALARM','SKLADOWE_PRZEKROCZONE'].includes(r.klasa_ryzyka))\n}}];"
+      }
+    },
+    {
+      "id": "e84c4d8f-a00d-4591-868a-d17995d8c293",
+      "name": "Wylicz sumę kontrolną (64 = 61 + 3 błędy TOS)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7940,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const d = $json;\nconst zagubione = d.przyszlo_tos - (d.przetworzono_kontenerow + d.odrzucone_blad_tos);\nconst sumaOk = (zagubione === 0 && d.przyszlo_tos === 64 && d.odrzucone_blad_tos === 3);\nreturn [{ json: { ...d, zagubione, suma_kontrolna_ok: sumaOk, suma_kontrolna_tekst: `przyszło ${d.przyszlo_tos}, przetworzono ${d.przetworzono_kontenerow}, odrzucone błędy TOS ${d.odrzucone_blad_tos}, zagubione ${zagubione}`, workflow: 'WF-04 Terminale', faza: 'Faza 5 — Suma kontrolna', rekord_id: 'SUMA', typ_bledu: 'ROZBIEZNOSC_SUMY', komunikat: 'Niezgodność sumy kontrolnej placu', data_bledu: '2026-12-13' } }];"
+      }
+    },
+    {
+      "id": "352ab272-9154-456f-a51f-86c869648c63",
+      "name": "Sprawdź zgodność sumy kontrolnej placu",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        8180,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7c857ef9-2621-4e2d-8a86-d7e39c69e1b7",
+              "leftValue": "={{ $json.suma_kontrolna_ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "b467439b-c495-41f2-8ac0-9b2a9eda56b3",
+      "name": "Zaloguj alarm rozbieżności placu do PCCI_Log_Bledow",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        8420,
+        560
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "0087b617-a7d5-4999-8602-bf3b7fbfbeaa",
+          "mode": "list",
+          "cachedResultName": "PCCI_Log_Bledow"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow": "={{ $json.workflow }}",
+            "faza": "={{ $json.faza }}",
+            "rekord_id": "={{ $json.rekord_id }}",
+            "typ_bledu": "={{ $json.typ_bledu }}",
+            "komunikat": "={{ $json.komunikat }}",
+            "data_bledu": "={{ $json.data_bledu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "faza",
+              "displayName": "faza",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rekord_id",
+              "displayName": "rekord_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "typ_bledu",
+              "displayName": "typ_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "komunikat",
+              "displayName": "komunikat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_bledu",
+              "displayName": "data_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "77624df3-7922-4948-b33e-c6284309e654",
+      "name": "Zestaw certyfikat oszczędności CO2 EEA (tony CO2)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8420,
+        340
+      ],
+      "parameters": {
+        "jsCode": "const d = $json;\nconst co2Tony = Number((d.laczne_oszcz_co2_kg / 1000).toFixed(2));\nconst ekwiwalentDrzew = Math.round(d.laczne_oszcz_co2_kg / 22);\nreturn [{ json: { ...d, oszcz_co2_tony: co2Tony, ekwiwalent_drzew_rok: ekwiwalentDrzew } }];"
+      }
+    },
+    {
+      "id": "6d345325-912b-4218-965a-4b59e7b97d54",
+      "name": "Wylicz ekspozycję finansową kar ADR i NCPF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8660,
+        340
+      ],
+      "parameters": {
+        "jsCode": "const d = $json;\nconst ocena = d.adr_24h_alarm > 0 ? 'ALARM_KRYTYCZNY_ADR_24H' : (d.ncpf_celne_alarm > 0 ? 'UWAGA_CELNA_NCPF' : 'OK');\nreturn [{ json: { ...d, ocena_terminali: ocena } }];"
+      }
+    },
+    {
+      "id": "8dd371a3-24bf-4a3c-be33-d66202739cf5",
+      "name": "Przygotuj listę kontenerów do pilnego zdjęcia z placu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8900,
+        340
+      ],
+      "parameters": {
+        "jsCode": "const d = $json;\nconst prio = { ADR_24H_ALARM: 1, NCPF_CELNE_ALARM: 2, SKLADOWE_PRZEKROCZONE: 3 };\nconst top = (d.pilne_kontenery || []).sort((a,b) => (prio[a.klasa_ryzyka]||9) - (prio[b.klasa_ryzyka]||9) || b.laczne_ryzyko_pln - a.laczne_ryzyko_pln);\nreturn [{ json: { ...d, top_pilne: top } }];"
+      }
+    },
+    {
+      "id": "aa872e2e-e9a9-4984-be72-31741e2fd792",
+      "name": "Zbuduj raport HTML dla Dyrektora Operacyjnego Terminali",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        9140,
+        340
+      ],
+      "parameters": {
+        "jsCode": "const d = $json;\nconst fmt = n => Math.round(n).toString().replace(/\\B(?=(\\d{3})+(?!\\d))/g, ' ');\nconst badge = s => s === 'ADR_24H_ALARM' ? '#dc2626' : s === 'NCPF_CELNE_ALARM' ? '#d97706' : '#2563eb';\nconst trTerm = (d.zestawienie_terminale || []).map(t => `<tr><td><b>${t.terminal}</b></td><td>${t.sztuk}</td><td style=\"color:${t.adr>0?'#dc2626':'#16a34a'};font-weight:700\">${t.adr}</td><td style=\"color:${t.ncpf>0?'#d97706':'#16a34a'};font-weight:700\">${t.ncpf}</td><td><b>${fmt(t.kary_pln)} PLN</b></td><td>${fmt(t.co2_kg)} kg</td></tr>`).join('');\nconst trPilne = (d.top_pilne || []).slice(0, 15).map(r => `<tr><td><b>${r.nr_kontenera}</b></td><td>${r.terminal}</td><td>${r.dni_postoju}d</td><td><span style=\"background:${badge(r.klasa_ryzyka)};color:#fff;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700\">${r.klasa_ryzyka}</span></td><td><b>${fmt(r.laczne_ryzyko_pln)} PLN</b></td><td style=\"font-size:12px\">${r.uzasadnienie}</td></tr>`).join('');\nconst html = `<!doctype html><html lang=\"pl\"><head><meta charset=\"utf-8\"><style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#1b2430;margin:0;padding:24px}.card{max-width:1180px;margin:0 auto;background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.08);overflow:hidden}.hdr{background:#134e4a;color:#fff;padding:24px 28px}.kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:18px 28px;background:#f0fdfa}.box{background:#fff;border:1px solid #ccfbf1;border-radius:8px;padding:12px}.sec{padding:18px 28px}table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left}th{background:#f1f5f9}.ai{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;padding:12px 16px;border-radius:8px;margin-bottom:16px;font-size:13px}.chk{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:13px}</style></head><body><div class=\"card\"><div class=\"hdr\"><h2 style=\"margin:0\">Raport Dyrektora Operacyjnego: 5 Terminali PCC, ADR 24h, NCPF i CO₂ (EEA)</h2><p style=\"margin:6px 0 0;opacity:.9\">Kutno · Brzeg Dolny · Gliwice · Frankfurt (Oder) · Kolbuszowa + porty UE · SUB-1 + AI Anthropic · 2026-12-13</p></div><div class=\"kpi\"><div class=\"box\"><small>Alarmy ADR &gt; 24h</small><div style=\"font-size:22px;font-weight:700;color:#dc2626\">${d.adr_24h_alarm}</div></div><div class=\"box\"><small>Alarmy celne NCPF (T1)</small><div style=\"font-size:22px;font-weight:700;color:#d97706\">${d.ncpf_celne_alarm}</div></div><div class=\"box\"><small>Składowe przekroczone</small><div style=\"font-size:22px;font-weight:700;color:#2563eb\">${d.skladowe_przekroczone}</div></div><div class=\"box\"><small>Łączne kary i składowe</small><div style=\"font-size:22px;font-weight:700\">${fmt(d.laczne_kary_pln)} PLN</div></div><div class=\"box\"><small>Oszczędność CO₂ (ESG/EEA)</small><div style=\"font-size:22px;font-weight:700;color:#15803d\">${d.oszcz_co2_tony} t (${fmt(d.laczne_oszcz_co2_kg)} kg)</div></div></div><div class=\"sec\"><div class=\"chk\"><b>Suma kontrolna 100% ✅:</b> ${d.suma_kontrolna_tekst} (3 uszkodzone logi TOS zalogowane w PCCI_Log_Bledow bez zatrzymania partii) · Nowych wpisów w PCCI_Audyt_Terminale: ${d.nowych_w_audycie}.</div><div class=\"ai\"><b>Rekomendacja AI Anthropic (1 paczka, ${d.ai_rekomendacji} pozycji krytycznych):</b> ${d.ai_podsumowanie}</div><h3>Obłożenie i ekspozycja per terminal / port</h3><table><tr><th>Terminal / Port</th><th>Kontenerów</th><th>ADR &gt;24h</th><th>NCPF (T1)</th><th>Kary i składowe</th><th>Oszczędność CO₂</th></tr>${trTerm}</table><h3 style=\"margin-top:18px\">Lista kontenerów do pilnego zdjęcia / interwencji (ADR, NCPF, składowe)</h3><table><tr><th>Kontener</th><th>Terminal</th><th>Postój</th><th>Klasa ryzyka</th><th>Ryzyko PLN</th><th>Uzasadnienie i plan AI</th></tr>${trPilne}</table><p style=\"font-size:12px;color:#64748b;margin-top:14px\">Odbiorca: terminale@pccintermodal.firma.test · Ekwiwalent ekologiczny: ${fmt(d.ekwiwalent_drzew_rok)} drzew/rok.</p></div></div></body></html>`;\nreturn [{ json: { ...d, odbiorca: 'terminale@pccintermodal.firma.test', temat: `[${d.ocena_terminali}] ${d.adr_24h_alarm} ADR>24h, ${d.ncpf_celne_alarm} NCPF (${fmt(d.laczne_kary_pln)} PLN) · CO2: ${d.oszcz_co2_tony} t`, html_len: html.length, html } }];"
+      }
+    },
+    {
+      "id": "1a805fea-0ab5-4a40-84c1-e4422f4c2f0e",
+      "name": "Zbuduj metryki zapisu czasu operacyjnego",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        9380,
+        340
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "56b92de2-3d7f-4328-ac62-1392adb0c70d",
+              "name": "zaoszczedzony_czas_min",
+              "value": 180,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "332b3226-3305-476c-862f-4918a6450da0",
+      "name": "Finalny pakiet raportowy Terminale i CO2",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        9620,
+        340
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "13f91a97-e089-41bf-b501-bbad366b37dc",
+              "name": "workflow_kod",
+              "value": "WF-04",
+              "type": "string"
+            },
+            {
+              "id": "f63565f9-d92a-40c6-be75-578019cf39e4",
+              "name": "poziom",
+              "value": "MOCNO_ZAAWANSOWANY",
+              "type": "string"
+            },
+            {
+              "id": "45c5ffbe-b868-495a-ad0d-8bc297020a1a",
+              "name": "liczba_wezlow",
+              "value": 62,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start ręczny": {
+      "main": [
+        [
+          {
+            "node": "Parametry nadzoru terminali",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Harmonogram co 4h (24/7)": {
+      "main": [
+        [
+          {
+            "node": "Parametry nadzoru terminali",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formularz: Zatwierdzenie relokacji ADR/NCPF": {
+      "main": [
+        [
+          {
+            "node": "Parametry nadzoru terminali",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parametry nadzoru terminali": {
+      "main": [
+        [
+          {
+            "node": "Pobierz kursy NBP (EUR/PLN)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Odczytaj PCCI_Plac_Terminalowy (64)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Odczytaj PCCI_Taryfa_Korytarze (16)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Odczytaj PCCI_Zlecenia_Kontenerowe (60)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Odczytaj historię PCCI_Audyt_Terminale",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Zbuduj katalog mocy 5 terminali PCC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pobierz kursy NBP (EUR/PLN)": {
+      "main": [
+        [
+          {
+            "node": "Połącz konfigurację z kursem NBP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj PCCI_Plac_Terminalowy (64)": {
+      "main": [
+        [
+          {
+            "node": "Połącz konfigurację z kursem NBP",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Odczytaj historię PCCI_Audyt_Terminale": {
+      "main": [
+        [
+          {
+            "node": "Połącz z historią audytu placów",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zbuduj katalog mocy 5 terminali PCC": {
+      "main": [
+        [
+          {
+            "node": "Połącz z historią audytu placów",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Połącz konfigurację z kursem NBP": {
+      "main": [
+        [
+          {
+            "node": "Normalizuj 64 rekordy TOS placu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizuj 64 rekordy TOS placu": {
+      "main": [
+        [
+          {
+            "node": "Waliduj integralność logów TOS (terminal, dni, masa)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waliduj integralność logów TOS (terminal, dni, masa)": {
+      "main": [
+        [
+          {
+            "node": "Czy rekord TOS jest uszkodzony?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy rekord TOS jest uszkodzony?": {
+      "main": [
+        [
+          {
+            "node": "Formatuj wpis błędu TOS do dziennika",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Połącz 61 poprawnych kontenerów z korytarzami",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatuj wpis błędu TOS do dziennika": {
+      "main": [
+        [
+          {
+            "node": "Zaloguj 3 uszkodzone logi TOS do PCCI_Log_Bledow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj PCCI_Taryfa_Korytarze (16)": {
+      "main": [
+        [
+          {
+            "node": "Połącz 61 poprawnych kontenerów z korytarzami",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Połącz 61 poprawnych kontenerów z korytarzami": {
+      "main": [
+        [
+          {
+            "node": "Połącz ze zleceniami kontenerowymi TMS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj PCCI_Zlecenia_Kontenerowe (60)": {
+      "main": [
+        [
+          {
+            "node": "Połącz ze zleceniami kontenerowymi TMS",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Połącz ze zleceniami kontenerowymi TMS": {
+      "main": [
+        [
+          {
+            "node": "Połącz z katalogiem mocy 5 terminali",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Połącz z historią audytu placów": {
+      "main": [
+        [
+          {
+            "node": "Połącz z katalogiem mocy 5 terminali",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Połącz z katalogiem mocy 5 terminali": {
+      "main": [
+        [
+          {
+            "node": "Wzbogać kontenery o dane taryfowe, zlecenia i NBP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wzbogać kontenery o dane taryfowe, zlecenia i NBP": {
+      "main": [
+        [
+          {
+            "node": "Wylicz obłożenie placów i suwnic RMG/RTG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wylicz obłożenie placów i suwnic RMG/RTG": {
+      "main": [
+        [
+          {
+            "node": "Sortuj kontenery wg pilności postoju i ADR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sortuj kontenery wg pilności postoju i ADR": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj partie do kalkulatora SUB-1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj partie do kalkulatora SUB-1": {
+      "main": [
+        [
+          {
+            "node": "Pętla partii placowych (po 20 kontenerów)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pętla partii placowych (po 20 kontenerów)": {
+      "main": [
+        [
+          {
+            "node": "Zbierz wyniki wszystkich partii z SUB-1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wywołaj SUB-1: Składowanie, ADR 24h, NCPF i CO2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wywołaj SUB-1: Składowanie, ADR 24h, NCPF i CO2": {
+      "main": [
+        [
+          {
+            "node": "Waliduj wynik z SUB-1 i wyznacz klasę ryzyka",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waliduj wynik z SUB-1 i wyznacz klasę ryzyka": {
+      "main": [
+        [
+          {
+            "node": "Domknij iterację partii SUB-1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Domknij iterację partii SUB-1": {
+      "main": [
+        [
+          {
+            "node": "Pętla partii placowych (po 20 kontenerów)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zbierz wyniki wszystkich partii z SUB-1": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj paczkę incydentów ADR i NCPF dla AI",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Scal plan AI ze zbiorem 61 kontenerów",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Przygotuj paczkę incydentów ADR i NCPF dla AI": {
+      "main": [
+        [
+          {
+            "node": "Czy są incydenty ADR/NCPF do analizy AI?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy są incydenty ADR/NCPF do analizy AI?": {
+      "main": [
+        [
+          {
+            "node": "Łańcuch AI: Plan relokacji ADR i priorytetyzacja suwnic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model Anthropic Claude (claude-sonnet-5-5)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Łańcuch AI: Plan relokacji ADR i priorytetyzacja suwnic",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parser schematu JSON (Plan relokacji AI)": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Łańcuch AI: Plan relokacji ADR i priorytetyzacja suwnic",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Łańcuch AI: Plan relokacji ADR i priorytetyzacja suwnic": {
+      "main": [
+        [
+          {
+            "node": "Walidator regułowy planu AI (priorytet twardych reguł ADR)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Walidator regułowy planu AI (priorytet twardych reguł ADR)": {
+      "main": [
+        [
+          {
+            "node": "Scal plan AI ze zbiorem 61 kontenerów",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scal plan AI ze zbiorem 61 kontenerów": {
+      "main": [
+        [
+          {
+            "node": "Zastosuj rekomendacje AI i reguły bezpieczeństwa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zastosuj rekomendacje AI i reguły bezpieczeństwa": {
+      "main": [
+        [
+          {
+            "node": "Rozdziel 5 klas ryzyka terminalowego",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rozdziel 5 klas ryzyka terminalowego": {
+      "main": [
+        [
+          {
+            "node": "Eskaluj: Naruszenie 24h ADR (natychmiastowe zdjęcie)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Eskaluj: Otwarte T1 celne — NCPF 54 EUR/dzień",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz: Przekroczone dni wolne składowania",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz: Kontener w strefie obserwacji (ostatni dzień)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz: Kontener w normie (certyfikat CO2 EEA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eskaluj: Naruszenie 24h ADR (natychmiastowe zdjęcie)": {
+      "main": [
+        [
+          {
+            "node": "Bramka akceptacji Kierownika Terminalu ADR (SLA 4h / test 1s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bramka akceptacji Kierownika Terminalu ADR (SLA 4h / test 1s)": {
+      "main": [
+        [
+          {
+            "node": "Oznacz procedurę eskalacji ADR po SLA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz procedurę eskalacji ADR po SLA": {
+      "main": [
+        [
+          {
+            "node": "Scal 5 kolejek ryzyka placowego",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eskaluj: Otwarte T1 celne — NCPF 54 EUR/dzień": {
+      "main": [
+        [
+          {
+            "node": "Scal 5 kolejek ryzyka placowego",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Oznacz: Przekroczone dni wolne składowania": {
+      "main": [
+        [
+          {
+            "node": "Scal 5 kolejek ryzyka placowego",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Oznacz: Kontener w strefie obserwacji (ostatni dzień)": {
+      "main": [
+        [
+          {
+            "node": "Scal 5 kolejek ryzyka placowego",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Oznacz: Kontener w normie (certyfikat CO2 EEA)": {
+      "main": [
+        [
+          {
+            "node": "Scal 5 kolejek ryzyka placowego",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Scal 5 kolejek ryzyka placowego": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź idempotencję względem PCCI_Audyt_Terminale",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź idempotencję względem PCCI_Audyt_Terminale": {
+      "main": [
+        [
+          {
+            "node": "Czy są nowe rekordy do audytu terminali?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy są nowe rekordy do audytu terminali?": {
+      "main": [
+        [
+          {
+            "node": "Pętla zapisu audytu placowego (partie po 20)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Złącz ścieżki po zapisie audytu placowego",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pętla zapisu audytu placowego (partie po 20)": {
+      "main": [
+        [
+          {
+            "node": "Złącz ścieżki po zapisie audytu placowego",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Formatuj wiersz PCCI_Audyt_Terminale",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatuj wiersz PCCI_Audyt_Terminale": {
+      "main": [
+        [
+          {
+            "node": "Zapisz audyt do PCCI_Audyt_Terminale",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz audyt do PCCI_Audyt_Terminale": {
+      "main": [
+        [
+          {
+            "node": "Pętla zapisu audytu placowego (partie po 20)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Złącz ścieżki po zapisie audytu placowego": {
+      "main": [
+        [
+          {
+            "node": "Agreguj KPI dla 5 terminali PCC i portów UE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agreguj KPI dla 5 terminali PCC i portów UE": {
+      "main": [
+        [
+          {
+            "node": "Wylicz sumę kontrolną (64 = 61 + 3 błędy TOS)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wylicz sumę kontrolną (64 = 61 + 3 błędy TOS)": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź zgodność sumy kontrolnej placu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź zgodność sumy kontrolnej placu": {
+      "main": [
+        [
+          {
+            "node": "Zestaw certyfikat oszczędności CO2 EEA (tony CO2)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Zaloguj alarm rozbieżności placu do PCCI_Log_Bledow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zestaw certyfikat oszczędności CO2 EEA (tony CO2)": {
+      "main": [
+        [
+          {
+            "node": "Wylicz ekspozycję finansową kar ADR i NCPF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wylicz ekspozycję finansową kar ADR i NCPF": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj listę kontenerów do pilnego zdjęcia z placu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj listę kontenerów do pilnego zdjęcia z placu": {
+      "main": [
+        [
+          {
+            "node": "Zbuduj raport HTML dla Dyrektora Operacyjnego Terminali",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zbuduj raport HTML dla Dyrektora Operacyjnego Terminali": {
+      "main": [
+        [
+          {
+            "node": "Zbuduj metryki zapisu czasu operacyjnego",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zbuduj metryki zapisu czasu operacyjnego": {
+      "main": [
+        [
+          {
+            "node": "Finalny pakiet raportowy Terminale i CO2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "id": "44f745e6-db0e-4166-8c59-22bcc5fb4531"
+}

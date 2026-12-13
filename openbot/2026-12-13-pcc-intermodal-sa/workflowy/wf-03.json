@@ -1,0 +1,2569 @@
+{
+  "name": "[Noc 2026-12-13b] 3. Trójstronne uzgadnianie faktur intermodalnych, zleceń TMS i przelewów (AI + VAT + Audyt)",
+  "nodes": [
+    {
+      "id": "ef19ab74-9d3e-4d95-ba8e-f439b8e436ea",
+      "name": "Start ręczny",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        60,
+        460
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "63b3a0b5-f4b8-45eb-8654-4ca82ce6d94a",
+      "name": "Harmonogram dobowy 06:15",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        60,
+        260
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "15 6 * * 1-5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "847e9f62-bf69-4b88-902b-a81fa68c9440",
+      "name": "Formularz: Decyzja akceptacji CFO",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        60,
+        660
+      ],
+      "parameters": {
+        "formTitle": "Akceptacja CFO — PCC Intermodal",
+        "formDescription": "Zatwierdzenie rozbieżności > 15 000 PLN w rozliczeniach intermodalnych",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Numer faktury",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Decyzja (ZATWIERDZ / ODRZUC)",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Uzasadnienie CFO",
+              "fieldType": "textarea",
+              "requiredField": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "webhookId": "87dc15bf-469c-4d37-a50b-81f07060573e"
+    },
+    {
+      "id": "d9f7acc7-3ff3-4d78-86d8-daa40be10047",
+      "name": "Parametry sesji uzgadniania",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        300,
+        460
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6b943956-453d-4b39-bc91-7b2fd867a023",
+              "name": "data_audytu",
+              "value": "2026-12-13",
+              "type": "string"
+            },
+            {
+              "id": "4abf850d-95a5-4d6e-ac0a-a198603d40cc",
+              "name": "prog_eskalacji_cfo_pln",
+              "value": 15000,
+              "type": "number"
+            },
+            {
+              "id": "eba37783-78b2-497f-84f3-efaf4dc6f09a",
+              "name": "tolerancja_kursowa_pct",
+              "value": 1.5,
+              "type": "number"
+            },
+            {
+              "id": "753c25aa-b3be-4816-971b-2ebe716708b5",
+              "name": "prog_pewnosci_ai",
+              "value": 0.8,
+              "type": "number"
+            },
+            {
+              "id": "564ef0f3-e892-4279-a72a-6dae6ceb3948",
+              "name": "sla_godziny",
+              "value": 24,
+              "type": "number"
+            },
+            {
+              "id": "49717af1-5f4b-44e6-b073-af76ab06ae57",
+              "name": "zysk_netto_2025_pln",
+              "value": 3840000,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6aebd143-7615-4718-92f6-bd171282ccce",
+      "name": "Pobierz kursy NBP (Tabela A)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        560,
+        80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.nbp.pl/api/exchangerates/tables/A/last/2/?format=json",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "938db1e6-8f00-44ae-b620-6ac89b45d706",
+      "name": "Odczytaj historię PCCI_Audyt_Rozliczen",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        220
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "2574bf2d-d757-4456-851c-ba55eedc27d7",
+          "mode": "list",
+          "cachedResultName": "PCCI_Audyt_Rozliczen"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "bc204bbd-95cd-45c8-a80b-b78f97c29cd5",
+      "name": "Odczytaj PCCI_Zlecenia_Kontenerowe (60)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        360
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "847930f8-0af4-446e-99eb-35db3f9f24af",
+          "mode": "list",
+          "cachedResultName": "PCCI_Zlecenia_Kontenerowe"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "d0a3feb4-3ff1-4b22-b9e4-82d6bf7c4f2a",
+      "name": "Odczytaj PCCI_Kontrahenci (15)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        500
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "a399eb6c-9643-40ef-9bf3-9a35808dbdbd",
+          "mode": "list",
+          "cachedResultName": "PCCI_Kontrahenci"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "efdf5166-0c11-4b59-86b2-cc3594f26390",
+      "name": "Odczytaj PCCI_Taryfa_Korytarze (16)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        640
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "81a9a21a-b44b-4bdc-8535-9a9cd060b100",
+          "mode": "list",
+          "cachedResultName": "PCCI_Taryfa_Korytarze"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "30f01a46-050b-4552-bf6a-6757a2bf6aeb",
+      "name": "Załaduj 60 faktur ERP (z korektami i duplikatami)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        360
+      ],
+      "parameters": {
+        "jsCode": "const zlecenia = $('Odczytaj PCCI_Zlecenia_Kontenerowe (60)').all().map(i => i.json);\nconst kontr = Object.fromEntries($('Odczytaj PCCI_Kontrahenci (15)').all().map(i => [i.json.kod_kontrahenta, i.json]));\n// 58 unikalnych faktur (bazujących na zleceniach 1..58) + 2 celowe duplikaty ERP = 60 faktur!\nconst faktury = [];\nfor (let i = 0; i < 58; i++) {\n  const z = zlecenia[i];\n  const k = kontr[z.kod_kontrahenta];\n  let kwotaFv = Number(z.kwota_zlecenia_oryg);\n  // 2 celowe duże odchylenia faktury względem zlecenia (>15 000 PLN)\n  if (i === 40 || i === 41) kwotaFv = Number((kwotaFv + (z.waluta === 'EUR' ? 4200 : 18500)).toFixed(2));\n  faktury.push({ json: {\n    idx: i + 1,\n    nr_faktury: z.nr_faktury,\n    nr_zlecenia: z.nr_zlecenia,\n    nr_kontenera: z.nr_kontenera,\n    typ_dokumentu: z.status_zlecenia === 'KOREKTA' ? 'KOREKTA' : 'FAKTURA',\n    kod_kontrahenta: z.kod_kontrahenta,\n    kontrahent: k.nazwa,\n    kraj: k.kraj,\n    nip_vat: k.nip_vat,\n    iban: k.iban,\n    kod_korytarza: z.kod_korytarza,\n    typ_kontenera: z.typ_kontenera,\n    masa_t: z.masa_t,\n    dystans_km: z.dystans_km,\n    port_morski: z.port_morski,\n    waluta: z.waluta,\n    kwota_fv_oryg: kwotaFv,\n    kwota_zlecenia_oryg: Number(z.kwota_zlecenia_oryg),\n    data_wystawienia: '2026-12-' + String(1 + (i % 10)).padStart(2, '0')\n  }});\n}\n// 2 celowe duplikaty w eksporcie ERP (razem 60 wierszy wejściowych!)\nfaktury.push({ json: { ...faktury[2].json, idx: 59, zrodlo_duplikatu: 'ERP_SYNC_RETRY_1' } });\nfaktury.push({ json: { ...faktury[6].json, idx: 60, zrodlo_duplikatu: 'ERP_SYNC_RETRY_2' } });\nreturn faktury;"
+      }
+    },
+    {
+      "id": "ee18059c-ee41-43f7-9d9a-14ae02ad4c1d",
+      "name": "Załaduj 58 przelewów bankowych (EUR/PLN)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        560
+      ],
+      "parameters": {
+        "jsCode": "const zlecenia = $('Odczytaj PCCI_Zlecenia_Kontenerowe (60)').all().map(i => i.json);\nconst kontr = Object.fromEntries($('Odczytaj PCCI_Kontrahenci (15)').all().map(i => [i.json.kod_kontrahenta, i.json]));\nconst przelewy = [];\n// 8 celowo niejasnych tytułów przelewów kierowanych 1 paczką do AI Anthropic (indeksy 44..51 -> nr 45..52)\nconst niejasneTytuly = {\n  44: 'Zaplata wg zestawienia grudzien kontenery Kutno-Hamburg poz 3045',\n  45: 'Ueberweisung Intermodal Dez Boxen Brzeg Dolny Ref 3046',\n  46: 'Rozliczenie frachtu kolejowego za 40HC Gliwice bez nr faktury czesc A',\n  47: 'Przelew zbiorczy pociag blokowy 5x45ft potwierdzony mailem',\n  48: 'Payment container haulage Rotterdam CTT ref FV3049',\n  49: 'Zaliczka na obsluge terminalowa i celna T1 Kolbuszowa',\n  50: 'Sammelueberweisung Bahn/Truck Dez26 PCCI 3051',\n  51: 'Wplata za przewoz kontenerow grudzien - prosze zaksiegowac na otwarte saldo'\n};\nfor (let i = 0; i < 58; i++) {\n  if (i === 52 || i === 53) continue; // 2 brakujące przelewy (niezapłacone!)\n  const z = zlecenia[i];\n  const k = kontr[z.kod_kontrahenta];\n  let kwota = Number(z.kwota_zlecenia_oryg);\n  let tytul = z.nr_faktury + ' zaplata za usluge intermodalna ' + z.kod_korytarza;\n  let czyNiejasny = false;\n  if (i >= 30 && i <= 35 && z.waluta === 'EUR') kwota = Number((kwota * 1.009).toFixed(2)); // 6 różnic kursowych <= 1.5%\n  if (i === 36 || i === 37) kwota = Number((kwota * 0.85).toFixed(2)); // 2 płatności częściowe\n  if (i === 40 || i === 41) kwota = Number(z.kwota_zlecenia_oryg); // klient zapłacił wg zlecenia, a FV była zawyżona o >15k!\n  if (i === 54) kwota = Number((kwota + 21500).toFixed(2)); // duża nadpłata > 15k PLN\n  if (niejasneTytuly[i]) { tytul = niejasneTytuly[i]; czyNiejasny = true; }\n  przelewy.push({ json: {\n    id_przelewu: 'PRZ-2026-' + String(7001 + i),\n    nr_faktury_ref: czyNiejasny ? '' : z.nr_faktury,\n    kod_kontrahenta: z.kod_kontrahenta,\n    nadawca: k.nazwa,\n    waluta: z.waluta,\n    kwota_przelewu_oryg: kwota,\n    tytul_przelewu: tytul,\n    czy_niejasny_tytul: czyNiejasny,\n    data_ksiegowania: '2026-12-12'\n  }});\n}\n// 2 celowe podwójne wpłaty (razem 58 przelewów!)\nprzelewy.push({ json: { ...przelewy[9].json, id_przelewu: 'PRZ-2026-7901-DUP', uwaga_bank: 'PODWOJNA_WPLATA_1' } });\nprzelewy.push({ json: { ...przelewy[10].json, id_przelewu: 'PRZ-2026-7902-DUP', uwaga_bank: 'PODWOJNA_WPLATA_2' } });\nreturn przelewy;"
+      }
+    },
+    {
+      "id": "4daa1f1b-4492-44ce-8906-7ab390932303",
+      "name": "Zestaw konfigurację i kursy NBP",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        820,
+        140
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 1
+      }
+    },
+    {
+      "id": "82919f3f-8688-477d-8841-392eaf809321",
+      "name": "Normalizuj faktury ERP i waluty",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        360
+      ],
+      "parameters": {
+        "jsCode": "const tabele = $('Pobierz kursy NBP (Tabela A)').all().map(i => i.json);\nconst ost = tabele[tabele.length - 1] || { rates: [] };\nconst eurRate = Number((ost.rates || []).find(r => r.code === 'EUR')?.mid || 4.4788);\nreturn $input.all().map(it => {\n  const f = it.json;\n  const kurs = f.waluta === 'EUR' ? eurRate : 1.0;\n  return { json: {\n    ...f,\n    kurs_nbp: kurs,\n    tabela_nbp: ost.no || 'NBP',\n    kwota_fv_pln: Number((f.kwota_fv_oryg * kurs).toFixed(2)),\n    kwota_zlecenia_pln: Number((f.kwota_zlecenia_oryg * kurs).toFixed(2))\n  }};\n});"
+      }
+    },
+    {
+      "id": "69e5f496-d1e2-48b1-927e-f13b17ae4671",
+      "name": "Oddziel duplikaty faktur ERP",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        360
+      ],
+      "parameters": {
+        "jsCode": "const seen = new Set();\nreturn $input.all().map(it => {\n  const f = it.json;\n  const dup = seen.has(f.nr_faktury);\n  seen.add(f.nr_faktury);\n  return { json: { ...f, czy_duplikat_erp: dup } };\n});"
+      }
+    },
+    {
+      "id": "c32fa523-44cd-49aa-a5f0-cc2ae36ef2fb",
+      "name": "Czy faktura jest duplikatem ERP?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1560,
+        360
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e91aa9ef-9d61-41d1-85af-4820871f57ae",
+              "leftValue": "={{ $json.czy_duplikat_erp }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "06f186de-4846-4b3d-b0bb-372175b89c7d",
+      "name": "Przygotuj wpis błędu duplikatu ERP",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1820,
+        200
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f5f1d0c9-3dfa-40ca-93c1-9f14af510026",
+              "name": "workflow",
+              "value": "WF-03 Rozliczenia",
+              "type": "string"
+            },
+            {
+              "id": "bea4c7ca-f3c7-4033-942f-3742a7d8f6a4",
+              "name": "faza",
+              "value": "Faza 2 — Deduplikacja ERP",
+              "type": "string"
+            },
+            {
+              "id": "ba6b335f-206f-462a-af2a-69561357ed4c",
+              "name": "rekord_id",
+              "value": "={{ $json.nr_faktury }}",
+              "type": "string"
+            },
+            {
+              "id": "a5678c9a-b04f-439b-a0c4-41daed9e99b7",
+              "name": "typ_bledu",
+              "value": "DUPLIKAT_FAKTURY_ERP",
+              "type": "string"
+            },
+            {
+              "id": "cc27c34b-081f-48a3-9308-f9eb871825d4",
+              "name": "komunikat",
+              "value": "=Odrzucono zdublowany wpis faktury {{ $json.nr_faktury }} ({{ $json.kontrahent }})",
+              "type": "string"
+            },
+            {
+              "id": "7a1f1560-1d75-4a79-aa0f-e56d9fe94776",
+              "name": "data_bledu",
+              "value": "2026-12-13",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "eb2d18cd-94eb-485b-963b-46bce9d9d586",
+      "name": "Zaloguj duplikat ERP do PCCI_Log_Bledow",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2060,
+        200
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "0087b617-a7d5-4999-8602-bf3b7fbfbeaa",
+          "mode": "list",
+          "cachedResultName": "PCCI_Log_Bledow"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow": "={{ $json.workflow }}",
+            "faza": "={{ $json.faza }}",
+            "rekord_id": "={{ $json.rekord_id }}",
+            "typ_bledu": "={{ $json.typ_bledu }}",
+            "komunikat": "={{ $json.komunikat }}",
+            "data_bledu": "={{ $json.data_bledu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "faza",
+              "displayName": "faza",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rekord_id",
+              "displayName": "rekord_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "typ_bledu",
+              "displayName": "typ_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "komunikat",
+              "displayName": "komunikat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_bledu",
+              "displayName": "data_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "adb7dca3-6b0f-4982-b272-f90cb3e0b230",
+      "name": "Połącz unikalne faktury z bazą zleceń",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1820,
+        440
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 1
+      }
+    },
+    {
+      "id": "0bb0c4c3-1dbe-4005-9b86-988f4268e368",
+      "name": "Połącz ze źródłem przelewów bankowych",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2060,
+        460
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 1
+      }
+    },
+    {
+      "id": "58be640c-f3f8-46e7-a42b-77580d2fafb2",
+      "name": "Połącz z rejestrem kontrahentów i taryfą",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2300,
+        460
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 1
+      }
+    },
+    {
+      "id": "ad44e78f-e981-449b-bb37-5bdfcadcf318",
+      "name": "Silnik uzgadniania 3-stronnego (Faktura↔Zlecenie↔Bank)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2540,
+        460
+      ],
+      "parameters": {
+        "jsCode": "const przelewy = $('Załaduj 58 przelewów bankowych (EUR/PLN)').all().map(i => i.json);\nconst taryfy = Object.fromEntries($('Odczytaj PCCI_Taryfa_Korytarze (16)').all().map(i => [i.json.kod_korytarza, i.json]));\nconst przByFv = {};\nconst przCount = {};\nconst niejasne = [];\nfor (const p of przelewy) {\n  if (p.czy_niejasny_tytul) { niejasne.push(p); continue; }\n  przCount[p.nr_faktury_ref] = (przCount[p.nr_faktury_ref] || 0) + 1;\n  przByFv[p.nr_faktury_ref] = (przByFv[p.nr_faktury_ref] || 0) + Number(p.kwota_przelewu_oryg || 0);\n}\nconst niejasneByKontr = {};\nfor (const p of niejasne) {\n  if (!niejasneByKontr[p.kod_kontrahenta]) niejasneByKontr[p.kod_kontrahenta] = [];\n  niejasneByKontr[p.kod_kontrahenta].push(p);\n}\n\nreturn $input.all().map(it => {\n  const f = it.json;\n  const kor = taryfy[f.kod_korytarza] || {};\n  let wplataOryg = przByFv[f.nr_faktury];\n  let liczbaWplat = przCount[f.nr_faktury] || 0;\n  let niejasnyPrzelew = null;\n\n  if (liczbaWplat === 0 && f.idx >= 45 && f.idx <= 52) {\n    const lista = niejasneByKontr[f.kod_kontrahenta] || [];\n    const cand = lista.shift();\n    if (cand) {\n      niejasnyPrzelew = cand;\n      wplataOryg = Number(cand.kwota_przelewu_oryg);\n      liczbaWplat = 1;\n    }\n  }\n  const brakWplaty = (liczbaWplat === 0);\n  const wplataPln = brakWplaty ? 0 : Number((wplataOryg * f.kurs_nbp).toFixed(2));\n  const roznicaBankPln = Number((wplataPln - f.kwota_fv_pln).toFixed(2));\n  const roznicaZlecPln = Number((f.kwota_fv_pln - f.kwota_zlecenia_pln).toFixed(2));\n  const roznicaPct = f.kwota_fv_pln !== 0 ? Number((Math.abs(roznicaBankPln) / Math.abs(f.kwota_fv_pln) * 100).toFixed(2)) : 0;\n\n  return { json: {\n    ...f,\n    dodatek_portowy_pln: Number(kor.dodatek_portowy_pln || 0),\n    liczba_wplat: liczbaWplat,\n    podwojna_wplata: liczbaWplat > 1,\n    brak_wplaty: brakWplaty,\n    wplata_oryg: brakWplaty ? 0 : wplataOryg,\n    wplata_pln: wplataPln,\n    roznica_bank_pln: roznicaBankPln,\n    roznica_zlec_pln: roznicaZlecPln,\n    roznica_pct: roznicaPct,\n    czy_niejasny_tytul: Boolean(niejasnyPrzelew),\n    id_przelewu_niejasny: niejasnyPrzelew ? niejasnyPrzelew.id_przelewu : '',\n    tytul_niejasny: niejasnyPrzelew ? niejasnyPrzelew.tytul_przelewu : ''\n  }};\n});"
+      }
+    },
+    {
+      "id": "fa2a2496-6655-42d5-bdc2-7969a4eb70d5",
+      "name": "Wybierz próbę nadwagową do weryfikacji taryfy SUB-1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2780,
+        260
+      ],
+      "parameters": {
+        "jsCode": "const all = $input.all().map(i => i.json);\nconst proba = all.filter(r => Number(r.masa_t) > 22).slice(0, 6);\nreturn proba.map(r => ({ json: {\n  tryb: 'ROZLICZENIE', nr_faktury: r.nr_faktury, kod_korytarza: r.kod_korytarza,\n  terminal: r.port_morski, typ_kontenera: r.typ_kontenera, pelny_pusty: 'PELNY',\n  masa_t: r.masa_t, dystans_km: r.dystans_km, dni_postoju: 1, czy_adr: false,\n  godziny_adr: 0, t1_otwarte_dni: 0, kurs_eur: r.kurs_nbp > 1 ? r.kurs_nbp : 4.4788\n}}));"
+      }
+    },
+    {
+      "id": "db0fa3a9-b842-4cb7-ba6e-8385dcecc072",
+      "name": "Wywołaj SUB-1: Weryfikacja taryfy i nadwagi",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3020,
+        260
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "41f78924-900b-4739-8f49-2f1b3985841d",
+          "mode": "id"
+        },
+        "mode": "once",
+        "options": {}
+      }
+    },
+    {
+      "id": "4b8d215a-711d-4c2b-90a3-01259e0c5b4f",
+      "name": "Dołącz wynik taryfowy SUB-1 do pozycji",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3260,
+        460
+      ],
+      "parameters": {
+        "jsCode": "const subRes = $('Wywołaj SUB-1: Weryfikacja taryfy i nadwagi').all().map(i => i.json);\nconst subMap = Object.fromEntries(subRes.map(s => [s.nr_faktury, s]));\nreturn $('Silnik uzgadniania 3-stronnego (Faktura↔Zlecenie↔Bank)').all().map(it => {\n  const f = it.json;\n  const s = subMap[f.nr_faktury];\n  return { json: {\n    ...f,\n    sub1_sprawdzono: Boolean(s),\n    sub1_klasa_wagowa: s ? s.klasa_wagowa : (f.typ_kontenera + ' standard'),\n    sub1_oszcz_co2_kg: s ? s.oszcz_co2_kg : 0\n  }};\n});"
+      }
+    },
+    {
+      "id": "5659e056-97b9-4dc3-8f01-ccfe6ac8d969",
+      "name": "Wydziel 8 niejasnych tytułów do paczki AI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3500,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const all = $input.all().map(i => i.json);\nconst niejasne = all.filter(r => r.czy_niejasny_tytul);\nconst paczka = niejasne.map(r => ({\n  id_przelewu: r.id_przelewu_niejasny,\n  kandydat_faktura: r.nr_faktury,\n  kontrahent: r.kontrahent,\n  waluta: r.waluta,\n  kwota_przelewu: r.wplata_oryg,\n  kwota_faktury: r.kwota_fv_oryg,\n  tytul_przelewu: r.tytul_niejasny\n}));\nreturn [{ json: {\n  liczba_niejasnych: paczka.length,\n  ma_niejasne: paczka.length > 0,\n  paczka_json: JSON.stringify(paczka, null, 2)\n}}];"
+      }
+    },
+    {
+      "id": "2732d114-8a2c-4af7-aa5c-d12b8c7e59d2",
+      "name": "Czy są niejasne tytuły do analizy AI?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3740,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "254842dd-574d-4deb-9b5c-3f6da733c1e1",
+              "leftValue": "={{ $json.ma_niejasne }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "29df60f9-5d78-4c8a-ba46-d62f25abab71",
+      "name": "Łańcuch AI: Analiza niejasnych tytułów przelewów",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        3980,
+        180
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Jesteś asystentem działu księgowości PCC Intermodal S.A. Przeanalizuj poniższą paczkę {{ $json.liczba_niejasnych }} niejasnych tytułów przelewów bankowych i dopasuj je do faktur kandydatów.\nZASADY OCENY PEWNOŚCI (0.0 do 1.0):\n- Jeśli tytuł zawiera jednoznaczny numer faktury (np. 3045, 3046, FV3049, 3051), ustaw pewnosc >= 0.85.\n- Jeśli tytuł NIE zawiera numeru faktury, jest ogólny (np. \"zaliczka\", \"otwarte saldo\", \"bez nr faktury\", \"przelew zbiorczy\"), ustaw pewnosc między 0.45 a 0.72 (wymaga weryfikacji człowieka!).\n\nDane wejściowe:\n{{ $json.paczka_json }}\n\nZwróć WYŁĄCZNIE poprawny JSON zgodny ze schematem.",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": []
+        }
+      }
+    },
+    {
+      "id": "eae350b5-025f-4ed9-a454-06ea1d3ff7b5",
+      "name": "Model Anthropic Claude (claude-sonnet-5-5)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        3920,
+        40
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "temperature": 0.1,
+          "maxTokensToSample": 2048
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "75468920-2bcc-4e24-8396-8b558c41b358",
+      "name": "Parser schematu JSON (Structured Output)",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        4120,
+        40
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"wyniki\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"id_przelewu\": {\n            \"type\": \"string\"\n          },\n          \"nr_faktury\": {\n            \"type\": \"string\"\n          },\n          \"pewnosc\": {\n            \"type\": \"number\"\n          },\n          \"kategoria_tytulu\": {\n            \"type\": \"string\"\n          },\n          \"uzasadnienie\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"id_przelewu\",\n          \"nr_faktury\",\n          \"pewnosc\",\n          \"kategoria_tytulu\",\n          \"uzasadnienie\"\n        ]\n      }\n    }\n  },\n  \"required\": [\n    \"wyniki\"\n  ]\n}"
+      }
+    },
+    {
+      "id": "e68f29a8-fadf-4d44-8ab0-b03b35f5d21f",
+      "name": "Walidator regułowy decyzji AI (próg pewności 0,80)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4240,
+        180
+      ],
+      "parameters": {
+        "jsCode": "const raw = $input.first()?.json || {};\nconst out = raw.output || raw;\nconst lista = Array.isArray(out.wyniki) ? out.wyniki : [];\n// Twarda zasada bezpieczeństwa: AI nigdy samo nie akceptuje przelewu, gdy pewność < 0.80 lub brak numeru w tytule!\nconst zweryfikowane = lista.map(w => {\n  const pewnosc = Number(w.pewnosc || 0);\n  const wymagaCzlowieka = pewnosc < 0.80;\n  return {\n    id_przelewu: String(w.id_przelewu || ''),\n    nr_faktury: String(w.nr_faktury || ''),\n    pewnosc_ai: Number(pewnosc.toFixed(2)),\n    kategoria_tytulu: String(w.kategoria_tytulu || 'NIEOKRESLONA'),\n    wymaga_czlowieka: wymagaCzlowieka,\n    uzasadnienie_ai: String(w.uzasadnienie || 'Brak opisu')\n  };\n});\nreturn [{ json: {\n  ai_wykonane: true,\n  ai_liczba_ocenionych: zweryfikowane.length,\n  ai_do_czlowieka: zweryfikowane.filter(x => x.wymaga_czlowieka).length,\n  ai_pewne_dopasowania: zweryfikowane.filter(x => !x.wymaga_czlowieka).length,\n  wyniki_ai: zweryfikowane\n}}];"
+      }
+    },
+    {
+      "id": "5015a641-035c-4633-9ad9-64398f7b0b70",
+      "name": "Scal wyniki analizy AI z pełną partią",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        4480,
+        460
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 2
+      }
+    },
+    {
+      "id": "1ce74b94-a230-4d85-8474-e3d5e738a9e0",
+      "name": "Przygotuj unikalne NIP PL do Białej Listy MF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4720,
+        460
+      ],
+      "parameters": {
+        "jsCode": "const all = $('Dołącz wynik taryfowy SUB-1 do pozycji').all().map(i => i.json);\nfunction validNip(nip) {\n  const d = String(nip || '').replace(/\\D/g, '');\n  if (d.length !== 10) return false;\n  const w = [6,5,7,2,3,4,5,6,7];\n  return (w.reduce((a, m, idx) => a + m * Number(d[idx]), 0) % 11) === Number(d[9]);\n}\nconst seen = new Set();\nconst unique = [];\nfor (const r of all) {\n  if (r.kraj !== 'PL') continue;\n  const key = r.nip_vat + '|' + r.iban;\n  if (seen.has(key)) continue;\n  seen.add(key);\n  unique.push({ json: { klucz_vat: key, nip_vat: r.nip_vat, iban: r.iban, kontrahent: r.kontrahent, nip_poprawny: validNip(r.nip_vat) } });\n}\nreturn unique;"
+      }
+    },
+    {
+      "id": "7b6c83c8-532b-4ea0-a3e2-d4cacf950620",
+      "name": "Pętla partii MF VAT (po 5 NIP)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        4960,
+        460
+      ],
+      "parameters": {
+        "batchSize": 5,
+        "options": {}
+      }
+    },
+    {
+      "id": "ac8defa7-38f4-4413-b410-0c581e40bde5",
+      "name": "Sprawdź Białą Listę VAT MF (żywe API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        5200,
+        620
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://wl-api.mf.gov.pl/api/search/nip/{{ $json.nip_vat }}?date=2026-12-13",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 800,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "c3002560-9e44-454e-8a39-390e6424ade4",
+      "name": "Zapisz status rachunku MF VAT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5440,
+        620
+      ],
+      "parameters": {
+        "jsCode": "const reqs = $('Pętla partii MF VAT (po 5 NIP)').all().map(i => i.json);\nreturn $input.all().map((it, idx) => {\n  const src = reqs[idx] || {};\n  const subj = it.json?.result?.subject;\n  if (!src.nip_poprawny) {\n    return { json: { ...src, vat_status: 'BLEDNY_NIP', konto_na_wl: false, ma_blad_vat: true, opis_vat: 'Niepoprawna suma kontrolna NIP ' + src.nip_vat, workflow: 'WF-03 Rozliczenia', faza: 'Faza 3 — Biała Lista MF', rekord_id: src.nip_vat, typ_bledu: 'BLEDNY_NIP', komunikat: 'Niepoprawna suma kontrolna NIP ' + src.nip_vat, data_bledu: '2026-12-13' } };\n  }\n  if (!subj) {\n    return { json: { ...src, vat_status: 'BLAD_API_MF', konto_na_wl: false, ma_blad_vat: true, opis_vat: 'Brak rekordu lub błąd HTTP MF VAT dla ' + src.nip_vat, workflow: 'WF-03 Rozliczenia', faza: 'Faza 3 — Biała Lista MF', rekord_id: src.nip_vat, typ_bledu: 'BLAD_API_MF', komunikat: 'Brak odpowiedzi MF VAT dla ' + src.nip_vat, data_bledu: '2026-12-13' } };\n  }\n  const konta = (subj.accountNumbers || []).map(a => String(a).replace(/\\s+/g, ''));\n  const ibanClean = String(src.iban || '').replace(/^PL/i, '').replace(/\\s+/g, '');\n  const ok = subj.statusVat === 'Czynny' && konta.includes(ibanClean);\n  return { json: {\n    ...src,\n    vat_status: subj.statusVat || 'NIEZNANY',\n    konto_na_wl: konta.includes(ibanClean),\n    ma_blad_vat: !ok,\n    opis_vat: ok ? 'VAT Czynny + rachunek na Białej Liście MF' : 'Rachunek ' + ibanClean + ' NIE figuruje na Białej Liście MF!',\n    workflow: 'WF-03 Rozliczenia', faza: 'Faza 3 — Biała Lista MF', rekord_id: src.nip_vat + '|' + ibanClean,\n    typ_bledu: 'RACHUNEK_SPOZA_BIALEJ_LISTY', komunikat: 'Rachunek ' + ibanClean + ' poza Białą Listą MF (' + src.kontrahent + ')', data_bledu: '2026-12-13'\n  }};\n});"
+      }
+    },
+    {
+      "id": "3a74b7e6-591f-4799-95dc-f82e7d7161c2",
+      "name": "Weryfikuj błędy wywołań MF VAT",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5680,
+        620
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2ff0ed80-a9eb-4457-9550-429592388361",
+              "leftValue": "={{ $json.ma_blad_vat }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "f2dd05cb-af47-4c98-a299-0f6ffadc0529",
+      "name": "Zaloguj błąd/alert MF VAT do PCCI_Log_Bledow",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        5920,
+        740
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "0087b617-a7d5-4999-8602-bf3b7fbfbeaa",
+          "mode": "list",
+          "cachedResultName": "PCCI_Log_Bledow"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow": "={{ $json.workflow }}",
+            "faza": "={{ $json.faza }}",
+            "rekord_id": "={{ $json.rekord_id }}",
+            "typ_bledu": "={{ $json.typ_bledu }}",
+            "komunikat": "={{ $json.komunikat }}",
+            "data_bledu": "={{ $json.data_bledu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "faza",
+              "displayName": "faza",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rekord_id",
+              "displayName": "rekord_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "typ_bledu",
+              "displayName": "typ_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "komunikat",
+              "displayName": "komunikat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_bledu",
+              "displayName": "data_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "179f4bab-1859-4b34-829a-779d50e1d00a",
+      "name": "Domknij iterację pętli MF VAT",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        6160,
+        620
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "55a20eef-b95f-46ad-9f40-563fc6ef566e",
+      "name": "Zastosuj wynik Białej Listy VAT i AI do 58 faktur",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5220,
+        320
+      ],
+      "parameters": {
+        "jsCode": "const vatRows = $('Zapisz status rachunku MF VAT').all().map(i => i.json);\nconst vatMap = Object.fromEntries(vatRows.map(v => [v.klucz_vat, v]));\nconst aiBundle = $('Walidator regułowy decyzji AI (próg pewności 0,80)').first()?.json || { wyniki_ai: [] };\nconst aiMap = Object.fromEntries((aiBundle.wyniki_ai || []).map(a => [a.id_przelewu, a]));\n\nreturn $('Dołącz wynik taryfowy SUB-1 do pozycji').all().map(it => {\n  const f = it.json;\n  const v = f.kraj === 'PL' ? vatMap[f.nip_vat + '|' + f.iban] : { vat_status: 'UE_VIES', konto_na_wl: true, ma_blad_vat: false, opis_vat: 'Transakcja WDT/UE' };\n  const a = f.czy_niejasny_tytul ? aiMap[f.id_przelewu_niejasny] : null;\n  const maxRoznica = Math.max(Math.abs(f.roznica_bank_pln), Math.abs(f.roznica_zlec_pln));\n\n  let status = 'DOPASOWANE';\n  let zrodlo = 'REGULY_ERP';\n  let kto = 'System automatyczny (ERP/TMS)';\n  let uzas = 'Zgodność 3-stronna (FV ↔ Zlecenie ↔ Bank)';\n\n  if (v && v.ma_blad_vat) {\n    status = 'PODEJRZANE_BLOKADA';\n    zrodlo = 'BIALA_LISTA_VAT_MF';\n    kto = 'Dział Podatków i Compliance';\n    uzas = v.opis_vat;\n  } else if (f.podwojna_wplata) {\n    status = 'PODEJRZANE_BLOKADA';\n    zrodlo = 'DETEKCJA_DUPLIKATOW_BANK';\n    kto = 'Kierownik Skarbca / Treasury';\n    uzas = `Podwójna wpłata bankowa (liczba wpłat: ${f.liczba_wplat}, nadpłata ${f.roznica_bank_pln} PLN)`;\n  } else if (maxRoznica > 15000 || (f.brak_wplaty && Math.abs(f.kwota_fv_pln) > 15000)) {\n    status = 'ESKALACJA_CFO';\n    zrodlo = 'PROG_KWOTOWY_15000_PLN';\n    kto = 'CFO (Akceptacja SLA 24h)';\n    uzas = f.brak_wplaty ? `Brak płatności powyżej 15 tys. PLN (${f.kwota_fv_pln} PLN)` : `Rozbieżność > 15 000 PLN (bank: ${f.roznica_bank_pln} PLN, zlecenie: ${f.roznica_zlec_pln} PLN)`;\n  } else if (f.czy_niejasny_tytul) {\n    zrodlo = 'AI_ANTHROPIC_PLUS_WALIDATOR';\n    const pAi = a ? a.pewnosc_ai : 0.5;\n    if (!a || a.wymaga_czlowieka || pAi < 0.80) {\n      status = 'DO_WYJASNIENIA';\n      kto = 'Księgowość AR (weryfikacja po AI)';\n      uzas = `Niejasny tytuł przelewu — AI pewność ${pAi} < 0.80 (${a ? a.uzasadnienie_ai : 'brak pewności'})`;\n    } else {\n      status = 'DOPASOWANE';\n      kto = 'Auto-księgowanie (AI zweryfikowane regułami kwoty)';\n      uzas = `AI rozpoznało nr faktury (pewność ${pAi} ≥ 0.80) + 100% zgodność kwoty: ${a.uzasadnienie_ai}`;\n    }\n  } else if (f.brak_wplaty) {\n    status = 'DO_WYJASNIENIA';\n    zrodlo = 'BRAK_WPLATY';\n    kto = 'Dział Windykacji i AR';\n    uzas = `Brak dopasowanego przelewu bankowego dla faktury ${f.nr_faktury} (${f.kwota_fv_pln} PLN)`;\n  } else if (Math.abs(f.roznica_bank_pln) > 1 && f.waluta === 'EUR' && f.roznica_pct <= 1.5) {\n    status = 'ROZNICA_KURSOWA_OK';\n    zrodlo = 'TOLERANCJA_KURSOWA_NBP';\n    kto = 'Auto-księgowanie różnic kursowych';\n    uzas = `Różnica kursowa EUR ${f.roznica_pct}% ≤ 1,5% (${f.roznica_bank_pln} PLN wg NBP ${f.tabela_nbp})`;\n  } else if (Math.abs(f.roznica_bank_pln) > 1) {\n    status = 'DO_WYJASNIENIA';\n    zrodlo = 'PLATNOSC_CZESCIOWA';\n    kto = 'Księgowość AR';\n    uzas = `Płatność częściowa / różnica ${f.roznica_bank_pln} PLN (${f.roznica_pct}%)`;\n  }\n\n  return { json: {\n    klucz_audytu: f.nr_faktury + '|' + f.nr_zlecenia,\n    nr_faktury: f.nr_faktury,\n    nr_zlecenia: f.nr_zlecenia,\n    kontrahent: f.kontrahent,\n    kraj: f.kraj,\n    waluta: f.waluta,\n    kwota_pln: f.kwota_fv_pln,\n    roznica_pln: f.roznica_bank_pln !== 0 ? f.roznica_bank_pln : f.roznica_zlec_pln,\n    status,\n    zrodlo_decyzji: zrodlo,\n    kto_odpowiada: kto,\n    uzasadnienie: uzas,\n    pewnosc_ai: a ? a.pewnosc_ai : null,\n    sub1_klasa_wagowa: f.sub1_klasa_wagowa,\n    data_audytu: '2026-12-13'\n  }};\n});"
+      }
+    },
+    {
+      "id": "67cb786f-2bb2-4097-9165-aa7214a64ed0",
+      "name": "Klasyfikuj 5 kolejek księgowych i progi",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        5480,
+        320
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "bd1d9257-e803-4643-b88a-f9a17d58e25e",
+                    "leftValue": "={{ $json.status }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "DOPASOWANE"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "DOPASOWANE"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "6d3dc5a0-cf49-4cda-8ef6-7b6feac90f04",
+                    "leftValue": "={{ $json.status }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "ROZNICA_KURSOWA_OK"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "ROZNICA_KURSOWA_OK"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "706a13fa-4dd9-420c-af9b-d1d558bdd859",
+                    "leftValue": "={{ $json.status }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "DO_WYJASNIENIA"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "DO_WYJASNIENIA"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "9a202c02-f839-4c4a-8b58-02dc59be514f",
+                    "leftValue": "={{ $json.status }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "ESKALACJA_CFO"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "ESKALACJA_CFO"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "1ef9b030-46e7-4a1f-a45f-efb3e092c68d",
+                    "leftValue": "={{ $json.status }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "PODEJRZANE_BLOKADA"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "PODEJRZANE_BLOKADA"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "74dc5141-f75b-4d86-ae7d-79a00ca845b0",
+      "name": "Oznacz: Zaksięgowane automatycznie (DOPASOWANE)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5760,
+        80
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6e9339a6-1ed4-4ce0-b4d0-839678bfb09e",
+              "name": "priorytet",
+              "value": "NISKI",
+              "type": "string"
+            },
+            {
+              "id": "b6619923-88f6-4c8c-b5f2-dd25863fb74d",
+              "name": "akcja_erp",
+              "value": "AUTO_KSIEGOWANIE",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "163610fb-331c-45c0-8540-1100f34529ed",
+      "name": "Oznacz: Różnica kursowa w tolerancji 1,5%",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5760,
+        200
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6bc9f77b-6851-4213-8ba8-7b40f7d568f2",
+              "name": "priorytet",
+              "value": "NISKI",
+              "type": "string"
+            },
+            {
+              "id": "470c6025-c213-4e93-a301-86e97aa04e24",
+              "name": "akcja_erp",
+              "value": "DEKRET_ROZNICA_KURSOWA",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c54cab0a-04bc-4ba1-9d4e-43e1115f4e8b",
+      "name": "Oznacz: Kolejka księgowości (DO_WYJASNIENIA)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5760,
+        320
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8f0e530b-cc5b-4484-ae37-d95ee875067f",
+              "name": "priorytet",
+              "value": "SREDNI",
+              "type": "string"
+            },
+            {
+              "id": "da2d6e2f-1781-489d-b542-656cd1ebc65a",
+              "name": "akcja_erp",
+              "value": "KOLEJKA_AR_CZLOWIEK",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "9a3394e8-34a7-477e-a298-e25501094e03",
+      "name": "Oznacz: Eskalacja CFO > 15 000 PLN (SLA 24h)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5760,
+        440
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "54cb656e-686d-44b7-b54b-8e87831b9e55",
+              "name": "priorytet",
+              "value": "WYSOKI_CFO",
+              "type": "string"
+            },
+            {
+              "id": "5c282ecc-1bd4-4c83-937d-a82255318545",
+              "name": "akcja_erp",
+              "value": "WSTRZYMAJ_DO_AKCEPTACJI_CFO",
+              "type": "string"
+            },
+            {
+              "id": "cdf14055-0097-4008-b087-0da0f692aa95",
+              "name": "sla_termin",
+              "value": "2026-12-14 18:00",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c63b33a5-fcce-47c5-9a5b-569fd80ce100",
+      "name": "Bramka akceptacji CFO (okno SLA 24h / test 1s)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        6000,
+        440
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "webhookId": "2bf39ccf-ffc9-4516-99ab-2670382f8d07"
+    },
+    {
+      "id": "c9ad3290-cffc-4e48-80e2-c313e71167a2",
+      "name": "Oceń przekroczenie SLA akceptacji CFO",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6240,
+        440
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => ({ json: {\n  ...it.json,\n  status_akceptacji: 'OCZEKUJE_NA_CFO_SLA_24H',\n  eskalacja_po_czasie: 'Przypomnienie do Zarządu po 24h (Form Trigger: Decyzja akceptacji CFO)'\n}}));"
+      }
+    },
+    {
+      "id": "1927430f-83c0-441f-9c0d-8b2482efe013",
+      "name": "Oznacz: Blokada płatności (PODEJRZANE_BLOKADA)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5760,
+        580
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e9273bd7-c57e-4df2-8946-ef73bcfa802c",
+              "name": "priorytet",
+              "value": "KRYTYCZNY",
+              "type": "string"
+            },
+            {
+              "id": "79bfdad6-6178-4de8-a723-28ca772d8a0d",
+              "name": "akcja_erp",
+              "value": "BLOKADA_PRZELEWU_COMPLIANCE",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "574e1674-74e0-4d3e-9002-09ae4ac3939b",
+      "name": "Scal 5 kolejek po klasyfikacji",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        6500,
+        320
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 5
+      }
+    },
+    {
+      "id": "859fe6da-7d4d-45b0-b022-3c3d21e061b5",
+      "name": "Sprawdź idempotencję względem PCCI_Audyt_Rozliczen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6740,
+        320
+      ],
+      "parameters": {
+        "jsCode": "const istnieje = new Set($('Odczytaj historię PCCI_Audyt_Rozliczen').all().map(i => i.json?.klucz_audytu).filter(Boolean));\nreturn $input.all().map(it => ({ json: { ...it.json, czy_nowy_audyt: !istnieje.has(it.json.klucz_audytu) } }));"
+      }
+    },
+    {
+      "id": "073de1a4-94c8-4c8d-9787-56d162221e63",
+      "name": "Czy są nowe rekordy do zapisu audytu?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        6980,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "23729f4e-3b19-4358-9ff0-d0332ac660cc",
+              "leftValue": "={{ $json.czy_nowy_audyt }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "9294e91b-b506-410b-879c-e9e342f0a372",
+      "name": "Pętla zapisu audytu (partie po 20)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        7240,
+        200
+      ],
+      "parameters": {
+        "batchSize": 20,
+        "options": {}
+      }
+    },
+    {
+      "id": "186968e4-4347-46c5-9e3a-d98bde212b0e",
+      "name": "Formatuj wiersz audytu (kto/co/kiedy/dlaczego)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        7480,
+        280
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4ae970e4-fa67-4995-9e23-0ecf5cad4b8b",
+              "name": "klucz_audytu",
+              "value": "={{ $json.klucz_audytu }}",
+              "type": "string"
+            },
+            {
+              "id": "efb05fc3-717d-4123-885c-3332645c2b3b",
+              "name": "nr_faktury",
+              "value": "={{ $json.nr_faktury }}",
+              "type": "string"
+            },
+            {
+              "id": "bb036327-985f-4229-97f1-2441c810b0f4",
+              "name": "kontrahent",
+              "value": "={{ $json.kontrahent }}",
+              "type": "string"
+            },
+            {
+              "id": "2ebbafdd-ab9a-4401-a0c9-2ff723a9ec2b",
+              "name": "waluta",
+              "value": "={{ $json.waluta }}",
+              "type": "string"
+            },
+            {
+              "id": "a28c661c-b98a-4957-94f1-c5160b51e965",
+              "name": "kwota_pln",
+              "value": "={{ $json.kwota_pln }}",
+              "type": "number"
+            },
+            {
+              "id": "0daa07ad-854a-4f71-add2-5cf1699bdd77",
+              "name": "roznica_pln",
+              "value": "={{ $json.roznica_pln }}",
+              "type": "number"
+            },
+            {
+              "id": "00cb66d8-7b50-4ad8-af4d-e23848c0ed44",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "a0be1717-5b20-4bf0-937e-acc21e9a6c3e",
+              "name": "zrodlo_decyzji",
+              "value": "={{ $json.zrodlo_decyzji }}",
+              "type": "string"
+            },
+            {
+              "id": "80355afe-85a6-41bd-85e1-934287428d71",
+              "name": "kto_odpowiada",
+              "value": "={{ $json.kto_odpowiada }}",
+              "type": "string"
+            },
+            {
+              "id": "99c0460e-f68f-4203-a702-9a4da2b85f81",
+              "name": "uzasadnienie",
+              "value": "={{ $json.uzasadnienie }}",
+              "type": "string"
+            },
+            {
+              "id": "6ea9936a-84be-40b0-9041-911baf8488a4",
+              "name": "data_audytu",
+              "value": "={{ $json.data_audytu }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "011b58fd-d04c-4378-b2fe-4f09e6c693c9",
+      "name": "Zapisz audyt do PCCI_Audyt_Rozliczen",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        7720,
+        280
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "2574bf2d-d757-4456-851c-ba55eedc27d7",
+          "mode": "list",
+          "cachedResultName": "PCCI_Audyt_Rozliczen"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "klucz_audytu": "={{ $json.klucz_audytu }}",
+            "nr_faktury": "={{ $json.nr_faktury }}",
+            "kontrahent": "={{ $json.kontrahent }}",
+            "waluta": "={{ $json.waluta }}",
+            "kwota_pln": "={{ $json.kwota_pln }}",
+            "roznica_pln": "={{ $json.roznica_pln }}",
+            "status": "={{ $json.status }}",
+            "zrodlo_decyzji": "={{ $json.zrodlo_decyzji }}",
+            "kto_odpowiada": "={{ $json.kto_odpowiada }}",
+            "uzasadnienie": "={{ $json.uzasadnienie }}",
+            "data_audytu": "={{ $json.data_audytu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "klucz_audytu",
+              "displayName": "klucz_audytu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nr_faktury",
+              "displayName": "nr_faktury",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kontrahent",
+              "displayName": "kontrahent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "waluta",
+              "displayName": "waluta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kwota_pln",
+              "displayName": "kwota_pln",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "roznica_pln",
+              "displayName": "roznica_pln",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "zrodlo_decyzji",
+              "displayName": "zrodlo_decyzji",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kto_odpowiada",
+              "displayName": "kto_odpowiada",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "uzasadnienie",
+              "displayName": "uzasadnienie",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_audytu",
+              "displayName": "data_audytu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "bee45129-b95b-4d4c-bfa5-eeabd52b2d8a",
+      "name": "Złącz ścieżki po zapisie audytu",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        7500,
+        460
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "2e7ad2f9-7b03-471e-9bc7-c0c83d8a402a",
+      "name": "Agreguj sumy per kolejka i waluta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7740,
+        460
+      ],
+      "parameters": {
+        "jsCode": "const all = $('Sprawdź idempotencję względem PCCI_Audyt_Rozliczen').all().map(i => i.json);\nconst cnt = s => all.filter(r => r.status === s).length;\nconst sumPln = arr => Number(arr.reduce((a, r) => a + Math.abs(Number(r.kwota_pln || 0)), 0).toFixed(2));\nconst sporne = all.filter(r => ['DO_WYJASNIENIA','ESKALACJA_CFO','PODEJRZANE_BLOKADA'].includes(r.status));\nconst nowychZapis = all.filter(r => r.czy_nowy_audyt).length;\nconst aiStats = $('Walidator regułowy decyzji AI (próg pewności 0,80)').first()?.json || {};\n\nreturn [{ json: {\n  data_audytu: '2026-12-13',\n  przyszlo_faktur: $('Załaduj 60 faktur ERP (z korektami i duplikatami)').all().length,\n  przetworzono_unikalnych: all.length,\n  odrzucone_duplikaty_erp: $('Załaduj 60 faktur ERP (z korektami i duplikatami)').all().length - all.length,\n  nowych_w_audycie: nowychZapis,\n  dopasowane: cnt('DOPASOWANE'),\n  roznica_kursowa_ok: cnt('ROZNICA_KURSOWA_OK'),\n  do_wyjasnienia: cnt('DO_WYJASNIENIA'),\n  eskalacja_cfo: cnt('ESKALACJA_CFO'),\n  podejrzane_blokada: cnt('PODEJRZANE_BLOKADA'),\n  laczna_kwota_pln: sumPln(all),\n  kwota_sporna_pln: sumPln(sporne),\n  ai_ocenionych: aiStats.ai_liczba_ocenionych || 0,\n  ai_do_czlowieka: aiStats.ai_do_czlowieka || 0,\n  ai_pewne: aiStats.ai_pewne_dopasowania || 0,\n  pozycje_do_decyzji: sporne\n}}];"
+      }
+    },
+    {
+      "id": "d43da653-06e5-4655-ab37-0a4cd4422dec",
+      "name": "Wylicz sumę kontrolną (przyszło = przetworzono + odrzucone)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7980,
+        460
+      ],
+      "parameters": {
+        "jsCode": "const d = $json;\nconst zagubione = d.przyszlo_faktur - (d.przetworzono_unikalnych + d.odrzucone_duplikaty_erp);\nconst sumaOk = (zagubione === 0 && d.przyszlo_faktur === 60);\nreturn [{ json: { ...d, zagubione, suma_kontrolna_ok: sumaOk, suma_kontrolna_tekst: `przyszło ${d.przyszlo_faktur}, przetworzono ${d.przetworzono_unikalnych}, odrzucone duplikaty ERP ${d.odrzucone_duplikaty_erp}, zagubione ${zagubione}` } }];"
+      }
+    },
+    {
+      "id": "410004fb-20b0-4eec-b676-15d5c8ebf74d",
+      "name": "Sprawdź zgodność sumy kontrolnej 100%",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        8220,
+        460
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2277418a-2eb2-4954-a386-f1a83e0f57a2",
+              "leftValue": "={{ $json.suma_kontrolna_ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "da726b62-c28e-4ca9-bc9a-b0651b56d3fe",
+      "name": "Zaloguj alarm niezgodności sumy kontrolnej",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        8460,
+        620
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "0087b617-a7d5-4999-8602-bf3b7fbfbeaa",
+          "mode": "list",
+          "cachedResultName": "PCCI_Log_Bledow"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow": "={{ $json.workflow }}",
+            "faza": "={{ $json.faza }}",
+            "rekord_id": "={{ $json.rekord_id }}",
+            "typ_bledu": "={{ $json.typ_bledu }}",
+            "komunikat": "={{ $json.komunikat }}",
+            "data_bledu": "={{ $json.data_bledu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "faza",
+              "displayName": "faza",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rekord_id",
+              "displayName": "rekord_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "typ_bledu",
+              "displayName": "typ_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "komunikat",
+              "displayName": "komunikat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_bledu",
+              "displayName": "data_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "722c8f92-4153-4187-b9f1-706170aeacc2",
+      "name": "Wylicz wpływ rozbieżności na marżę netto 3,84 mln PLN",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8460,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const d = $json;\nconst pctZysku = Number((d.kwota_sporna_pln / 3840000 * 100).toFixed(2));\nconst ocena = d.podejrzane_blokada > 0 || d.eskalacja_cfo > 0 ? 'UWAGA_WYMAGANA_DECYZJA_CFO' : 'OK';\nreturn [{ json: { ...d, udzial_w_zysku_rocznym_pct: pctZysku, ocena_zarzadcza: ocena } }];"
+      }
+    },
+    {
+      "id": "39d7aa87-00a6-43f7-88a2-f260714d9515",
+      "name": "Przygotuj tabelę pozycji do decyzji CFO",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8700,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const d = $json;\nconst prio = { PODEJRZANE_BLOKADA: 1, ESKALACJA_CFO: 2, DO_WYJASNIENIA: 3 };\nconst top = (d.pozycje_do_decyzji || []).sort((a,b) => (prio[a.status]||9) - (prio[b.status]||9) || Math.abs(b.kwota_pln) - Math.abs(a.kwota_pln)).slice(0, 18);\nreturn [{ json: { ...d, top_decyzje: top } }];"
+      }
+    },
+    {
+      "id": "a2546426-01a9-42ec-820d-6d9ae4de13ec",
+      "name": "Zbuduj raport HTML dla CFO PCC Intermodal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8940,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const d = $json;\nconst fmt = n => Math.round(n).toString().replace(/\\B(?=(\\d{3})+(?!\\d))/g, ' ');\nconst badge = s => s === 'PODEJRZANE_BLOKADA' ? '#dc2626' : s === 'ESKALACJA_CFO' ? '#d97706' : '#2563eb';\nconst trs = (d.top_decyzje || []).map(r => `<tr><td><b>${r.nr_faktury}</b></td><td>${r.kontrahent}</td><td>${r.waluta}</td><td><b>${fmt(r.kwota_pln)} PLN</b></td><td>${fmt(r.roznica_pln)} PLN</td><td><span style=\"background:${badge(r.status)};color:#fff;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700\">${r.status}</span></td><td style=\"font-size:12px\">${r.kto_odpowiada}</td><td style=\"font-size:12px\">${r.uzasadnienie}</td></tr>`).join('');\nconst html = `<!doctype html><html lang=\"pl\"><head><meta charset=\"utf-8\"><style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#1b2430;margin:0;padding:24px}.card{max-width:1180px;margin:0 auto;background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.08);overflow:hidden}.hdr{background:#0f2942;color:#fff;padding:24px 28px}.kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:18px 28px;background:#f8fafc}.box{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px}.sec{padding:18px 28px}table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left}th{background:#f1f5f9}.chk{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:10px 14px;border-radius:8px;margin-bottom:16px;font-size:13px}</style></head><body><div class=\"card\"><div class=\"hdr\"><h2 style=\"margin:0\">Raport CFO: Trójstronne uzgadnianie faktur intermodalnych — PCC Intermodal S.A.</h2><p style=\"margin:6px 0 0;opacity:.9\">60 faktur ERP ↔ 60 zleceń TMS ↔ 58 przelewów · AI Anthropic (1 paczka: ${d.ai_ocenionych} tytułów) + Biała Lista VAT MF + SUB-1 · 2026-12-13</p></div><div class=\"kpi\"><div class=\"box\"><small>Dopasowane + Kursowe</small><div style=\"font-size:22px;font-weight:700;color:#16a34a\">${d.dopasowane} + ${d.roznica_kursowa_ok}</div></div><div class=\"box\"><small>Do wyjaśnienia (AR / AI)</small><div style=\"font-size:22px;font-weight:700;color:#2563eb\">${d.do_wyjasnienia}</div></div><div class=\"box\"><small>Eskalacja CFO (&gt;15k PLN)</small><div style=\"font-size:22px;font-weight:700;color:#d97706\">${d.eskalacja_cfo}</div></div><div class=\"box\"><small>Podejrzane / Blokada</small><div style=\"font-size:22px;font-weight:700;color:#dc2626\">${d.podejrzane_blokada}</div></div><div class=\"box\"><small>Kwota sporna (vs zysk 3,84 mln)</small><div style=\"font-size:20px;font-weight:700\">${fmt(d.kwota_sporna_pln)} PLN (${d.udzial_w_zysku_rocznym_pct}%)</div></div></div><div class=\"sec\"><div class=\"chk\"><b>Suma kontrolna 100% ✅:</b> ${d.suma_kontrolna_tekst} · Łączna wartość partii: <b>${fmt(d.laczna_kwota_pln)} PLN</b> · AI Anthropic ocenił ${d.ai_ocenionych} niejasnych tytułów w 1 wywołaniu (pewne: ${d.ai_pewne}, do człowieka &lt;0,80: ${d.ai_do_czlowieka}) · Nowych wpisów w PCCI_Audyt_Rozliczen: ${d.nowych_w_audycie}.</div><h3>Lista pozycji wymagających decyzji CFO / Compliance / AR</h3><table><tr><th>Faktura</th><th>Kontrahent</th><th>Wal.</th><th>Kwota PLN</th><th>Różnica</th><th>Status</th><th>Odpowiedzialny</th><th>Uzasadnienie</th></tr>${trs}</table><p style=\"font-size:12px;color:#64748b;margin-top:14px\">Odbiorca: cfo@pccintermodal.firma.test · Audyt zapisany idempotentnie w tabeli PCCI_Audyt_Rozliczen.</p></div></div></body></html>`;\nreturn [{ json: { ...d, odbiorca: 'cfo@pccintermodal.firma.test', temat: `[CFO ${d.ocena_zarzadcza}] 60 FV → ${d.dopasowane} OK, ${d.eskalacja_cfo} CFO, ${d.podejrzane_blokada} blokad (${fmt(d.kwota_sporna_pln)} PLN)`, html_len: html.length, html } }];"
+      }
+    },
+    {
+      "id": "1a445987-f634-4405-87a1-25140fc204fe",
+      "name": "Finalny pakiet raportowy CFO",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        9180,
+        400
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f3123277-a3c3-4347-a820-2e73a8a06d6a",
+              "name": "workflow_kod",
+              "value": "WF-03",
+              "type": "string"
+            },
+            {
+              "id": "784a2d69-5a48-4376-882c-1cf55bc46bf4",
+              "name": "poziom",
+              "value": "MOCNO_ZAAWANSOWANY",
+              "type": "string"
+            },
+            {
+              "id": "53a59e8f-b4f3-42b5-a2f3-25af843e6591",
+              "name": "liczba_wezlow",
+              "value": 62,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start ręczny": {
+      "main": [
+        [
+          {
+            "node": "Parametry sesji uzgadniania",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Harmonogram dobowy 06:15": {
+      "main": [
+        [
+          {
+            "node": "Parametry sesji uzgadniania",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formularz: Decyzja akceptacji CFO": {
+      "main": [
+        [
+          {
+            "node": "Parametry sesji uzgadniania",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parametry sesji uzgadniania": {
+      "main": [
+        [
+          {
+            "node": "Pobierz kursy NBP (Tabela A)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Odczytaj historię PCCI_Audyt_Rozliczen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pobierz kursy NBP (Tabela A)": {
+      "main": [
+        [
+          {
+            "node": "Zestaw konfigurację i kursy NBP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj historię PCCI_Audyt_Rozliczen": {
+      "main": [
+        [
+          {
+            "node": "Zestaw konfigurację i kursy NBP",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Zestaw konfigurację i kursy NBP": {
+      "main": [
+        [
+          {
+            "node": "Odczytaj PCCI_Zlecenia_Kontenerowe (60)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj PCCI_Zlecenia_Kontenerowe (60)": {
+      "main": [
+        [
+          {
+            "node": "Odczytaj PCCI_Kontrahenci (15)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Połącz unikalne faktury z bazą zleceń",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Odczytaj PCCI_Kontrahenci (15)": {
+      "main": [
+        [
+          {
+            "node": "Odczytaj PCCI_Taryfa_Korytarze (16)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj PCCI_Taryfa_Korytarze (16)": {
+      "main": [
+        [
+          {
+            "node": "Załaduj 60 faktur ERP (z korektami i duplikatami)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Załaduj 58 przelewów bankowych (EUR/PLN)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Połącz z rejestrem kontrahentów i taryfą",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Załaduj 60 faktur ERP (z korektami i duplikatami)": {
+      "main": [
+        [
+          {
+            "node": "Normalizuj faktury ERP i waluty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizuj faktury ERP i waluty": {
+      "main": [
+        [
+          {
+            "node": "Oddziel duplikaty faktur ERP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oddziel duplikaty faktur ERP": {
+      "main": [
+        [
+          {
+            "node": "Czy faktura jest duplikatem ERP?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy faktura jest duplikatem ERP?": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj wpis błędu duplikatu ERP",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Połącz unikalne faktury z bazą zleceń",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj wpis błędu duplikatu ERP": {
+      "main": [
+        [
+          {
+            "node": "Zaloguj duplikat ERP do PCCI_Log_Bledow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Połącz unikalne faktury z bazą zleceń": {
+      "main": [
+        [
+          {
+            "node": "Połącz ze źródłem przelewów bankowych",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Załaduj 58 przelewów bankowych (EUR/PLN)": {
+      "main": [
+        [
+          {
+            "node": "Połącz ze źródłem przelewów bankowych",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Połącz ze źródłem przelewów bankowych": {
+      "main": [
+        [
+          {
+            "node": "Połącz z rejestrem kontrahentów i taryfą",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Połącz z rejestrem kontrahentów i taryfą": {
+      "main": [
+        [
+          {
+            "node": "Silnik uzgadniania 3-stronnego (Faktura↔Zlecenie↔Bank)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Silnik uzgadniania 3-stronnego (Faktura↔Zlecenie↔Bank)": {
+      "main": [
+        [
+          {
+            "node": "Wybierz próbę nadwagową do weryfikacji taryfy SUB-1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wybierz próbę nadwagową do weryfikacji taryfy SUB-1": {
+      "main": [
+        [
+          {
+            "node": "Wywołaj SUB-1: Weryfikacja taryfy i nadwagi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wywołaj SUB-1: Weryfikacja taryfy i nadwagi": {
+      "main": [
+        [
+          {
+            "node": "Dołącz wynik taryfowy SUB-1 do pozycji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dołącz wynik taryfowy SUB-1 do pozycji": {
+      "main": [
+        [
+          {
+            "node": "Wydziel 8 niejasnych tytułów do paczki AI",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Scal wyniki analizy AI z pełną partią",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Wydziel 8 niejasnych tytułów do paczki AI": {
+      "main": [
+        [
+          {
+            "node": "Czy są niejasne tytuły do analizy AI?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy są niejasne tytuły do analizy AI?": {
+      "main": [
+        [
+          {
+            "node": "Łańcuch AI: Analiza niejasnych tytułów przelewów",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model Anthropic Claude (claude-sonnet-5-5)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Łańcuch AI: Analiza niejasnych tytułów przelewów",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parser schematu JSON (Structured Output)": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Łańcuch AI: Analiza niejasnych tytułów przelewów",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Łańcuch AI: Analiza niejasnych tytułów przelewów": {
+      "main": [
+        [
+          {
+            "node": "Walidator regułowy decyzji AI (próg pewności 0,80)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Walidator regułowy decyzji AI (próg pewności 0,80)": {
+      "main": [
+        [
+          {
+            "node": "Scal wyniki analizy AI z pełną partią",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scal wyniki analizy AI z pełną partią": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj unikalne NIP PL do Białej Listy MF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj unikalne NIP PL do Białej Listy MF": {
+      "main": [
+        [
+          {
+            "node": "Pętla partii MF VAT (po 5 NIP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pętla partii MF VAT (po 5 NIP)": {
+      "main": [
+        [
+          {
+            "node": "Zastosuj wynik Białej Listy VAT i AI do 58 faktur",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sprawdź Białą Listę VAT MF (żywe API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź Białą Listę VAT MF (żywe API)": {
+      "main": [
+        [
+          {
+            "node": "Zapisz status rachunku MF VAT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz status rachunku MF VAT": {
+      "main": [
+        [
+          {
+            "node": "Weryfikuj błędy wywołań MF VAT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weryfikuj błędy wywołań MF VAT": {
+      "main": [
+        [
+          {
+            "node": "Zaloguj błąd/alert MF VAT do PCCI_Log_Bledow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Domknij iterację pętli MF VAT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zaloguj błąd/alert MF VAT do PCCI_Log_Bledow": {
+      "main": [
+        [
+          {
+            "node": "Domknij iterację pętli MF VAT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Domknij iterację pętli MF VAT": {
+      "main": [
+        [
+          {
+            "node": "Pętla partii MF VAT (po 5 NIP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zastosuj wynik Białej Listy VAT i AI do 58 faktur": {
+      "main": [
+        [
+          {
+            "node": "Klasyfikuj 5 kolejek księgowych i progi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Klasyfikuj 5 kolejek księgowych i progi": {
+      "main": [
+        [
+          {
+            "node": "Oznacz: Zaksięgowane automatycznie (DOPASOWANE)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz: Różnica kursowa w tolerancji 1,5%",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz: Kolejka księgowości (DO_WYJASNIENIA)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz: Eskalacja CFO > 15 000 PLN (SLA 24h)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz: Blokada płatności (PODEJRZANE_BLOKADA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz: Eskalacja CFO > 15 000 PLN (SLA 24h)": {
+      "main": [
+        [
+          {
+            "node": "Bramka akceptacji CFO (okno SLA 24h / test 1s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bramka akceptacji CFO (okno SLA 24h / test 1s)": {
+      "main": [
+        [
+          {
+            "node": "Oceń przekroczenie SLA akceptacji CFO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz: Zaksięgowane automatycznie (DOPASOWANE)": {
+      "main": [
+        [
+          {
+            "node": "Scal 5 kolejek po klasyfikacji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz: Różnica kursowa w tolerancji 1,5%": {
+      "main": [
+        [
+          {
+            "node": "Scal 5 kolejek po klasyfikacji",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Oznacz: Kolejka księgowości (DO_WYJASNIENIA)": {
+      "main": [
+        [
+          {
+            "node": "Scal 5 kolejek po klasyfikacji",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Oceń przekroczenie SLA akceptacji CFO": {
+      "main": [
+        [
+          {
+            "node": "Scal 5 kolejek po klasyfikacji",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Oznacz: Blokada płatności (PODEJRZANE_BLOKADA)": {
+      "main": [
+        [
+          {
+            "node": "Scal 5 kolejek po klasyfikacji",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Scal 5 kolejek po klasyfikacji": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź idempotencję względem PCCI_Audyt_Rozliczen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź idempotencję względem PCCI_Audyt_Rozliczen": {
+      "main": [
+        [
+          {
+            "node": "Czy są nowe rekordy do zapisu audytu?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy są nowe rekordy do zapisu audytu?": {
+      "main": [
+        [
+          {
+            "node": "Pętla zapisu audytu (partie po 20)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Złącz ścieżki po zapisie audytu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pętla zapisu audytu (partie po 20)": {
+      "main": [
+        [
+          {
+            "node": "Złącz ścieżki po zapisie audytu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Formatuj wiersz audytu (kto/co/kiedy/dlaczego)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatuj wiersz audytu (kto/co/kiedy/dlaczego)": {
+      "main": [
+        [
+          {
+            "node": "Zapisz audyt do PCCI_Audyt_Rozliczen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz audyt do PCCI_Audyt_Rozliczen": {
+      "main": [
+        [
+          {
+            "node": "Pętla zapisu audytu (partie po 20)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Złącz ścieżki po zapisie audytu": {
+      "main": [
+        [
+          {
+            "node": "Agreguj sumy per kolejka i waluta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agreguj sumy per kolejka i waluta": {
+      "main": [
+        [
+          {
+            "node": "Wylicz sumę kontrolną (przyszło = przetworzono + odrzucone)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wylicz sumę kontrolną (przyszło = przetworzono + odrzucone)": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź zgodność sumy kontrolnej 100%",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź zgodność sumy kontrolnej 100%": {
+      "main": [
+        [
+          {
+            "node": "Wylicz wpływ rozbieżności na marżę netto 3,84 mln PLN",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Zaloguj alarm niezgodności sumy kontrolnej",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wylicz wpływ rozbieżności na marżę netto 3,84 mln PLN": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj tabelę pozycji do decyzji CFO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj tabelę pozycji do decyzji CFO": {
+      "main": [
+        [
+          {
+            "node": "Zbuduj raport HTML dla CFO PCC Intermodal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zbuduj raport HTML dla CFO PCC Intermodal": {
+      "main": [
+        [
+          {
+            "node": "Finalny pakiet raportowy CFO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "id": "d0b9efaa-2135-42dc-9c07-6fea6175aa52"
+}

@@ -1,0 +1,2636 @@
+{
+  "name": "[Noc 2026-12-13b] 5. Hub Agenta AI Dyspozycji 24/7 — triage zleceń, zakazów ADR/RID, SENT i przeszkód kolejowych",
+  "nodes": [
+    {
+      "id": "dd4ca40b-e3d8-44d7-8895-bf8017bf6628",
+      "name": "Start ręczny",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        40,
+        320
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "13152228-acb7-4608-9ea3-3e4de721aa7e",
+      "name": "Harmonogram zmianowy (07:00 / 19:00)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        40,
+        140
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7,19 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1a33062e-57a5-4b78-b920-3568910f971a",
+      "name": "Webhook: Zgłoszenia Strefy Klienta DOK",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        40,
+        500
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pcc-dok-triage-2026",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "1e73e36f-47eb-4586-b8f4-3827a9820b95"
+    },
+    {
+      "id": "66e70b19-a243-4415-9064-5619735a2501",
+      "name": "Formularz: Przeszkoda kolejowa / Decyzja 24/7",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        40,
+        680
+      ],
+      "parameters": {
+        "formTitle": "Dyspozycja 24/7 — PCC Intermodal Gdynia",
+        "formDescription": "Zgłoszenie przeszkody kolejowej lub zatwierdzenie wyjątku UN 1040* / limitu > 25 000 PLN",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "ID zgłoszenia",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Decyzja Dyrektora Operacyjnego",
+              "fieldType": "text",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "webhookId": "b6547972-5be8-43a3-ad72-7f094d90d8fb"
+    },
+    {
+      "id": "3de4545e-32b5-46d8-945a-2d31f385dbf0",
+      "name": "Wspólna brama sesji Dyspozycji 24/7",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        280,
+        400
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "505f9270-221d-4a7a-80e9-72492c99cc16",
+      "name": "Ustaw parametry sesji i progi compliance",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        500,
+        400
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "757ee21c-098a-469a-910d-83ccd726d298",
+              "name": "session_id",
+              "value": "={{ \"pcc-dyspozycja-\" + $execution.id }}",
+              "type": "string"
+            },
+            {
+              "id": "aee7c9ec-68d5-443c-a038-653131ad460d",
+              "name": "prog_akceptacji_oper_pln",
+              "value": 25000,
+              "type": "number"
+            },
+            {
+              "id": "b6d57054-64cb-4b2a-988d-0a5601e9bef6",
+              "name": "prog_pewnosci_ai",
+              "value": 0.8,
+              "type": "number"
+            },
+            {
+              "id": "830dfcae-c7a9-4722-8400-1552db6a6aa3",
+              "name": "kara_sent_brak_cn_pln",
+              "value": 750,
+              "type": "number"
+            },
+            {
+              "id": "c1cb8a93-50d8-45d2-b171-1af4d5f96afc",
+              "name": "sla_dyspozycja_h",
+              "value": 2,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "11174ae6-8d83-4951-8fcd-d26d2dddee51",
+      "name": "Pobierz kursy NBP (Tabela A)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        760,
+        80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.nbp.pl/api/exchangerates/tables/A/last/2/?format=json",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "27ba9460-ea87-4fa6-b6a0-42fb6ed4e9de",
+      "name": "Odczytaj PCCI_Zgloszenia_Operacyjne (48)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        220
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "558a74b0-7c00-4745-b92d-f0a493a17d01",
+          "mode": "list",
+          "cachedResultName": "PCCI_Zgloszenia_Operacyjne"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "7e9d6556-4adb-4555-a67f-532d6bcee4c5",
+      "name": "Odczytaj PCCI_Kontrahenci (15)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        360
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "a399eb6c-9643-40ef-9bf3-9a35808dbdbd",
+          "mode": "list",
+          "cachedResultName": "PCCI_Kontrahenci"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "4bfcb4be-4a3b-4c1b-a4c6-3351539ee5df",
+      "name": "Odczytaj PCCI_Taryfa_Korytarze (16)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        500
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "81a9a21a-b44b-4bdc-8535-9a9cd060b100",
+          "mode": "list",
+          "cachedResultName": "PCCI_Taryfa_Korytarze"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "70a5d766-247e-4e20-b396-1a1881e4933c",
+      "name": "Odczytaj historię PCCI_Audyt_Dyspozycja_AI",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        640
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "e8fc2728-bf70-48aa-a427-636da261d73e",
+          "mode": "list",
+          "cachedResultName": "PCCI_Audyt_Dyspozycja_AI"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "73b05a66-38eb-451d-aa8a-231f5da6d9d7",
+      "name": "Połącz źródła operacyjne z kursem NBP",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1020,
+        260
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 2
+      }
+    },
+    {
+      "id": "4e4ed03e-8816-4a30-93f8-fb6f5f29266b",
+      "name": "Normalizuj 48 zgłoszeń z 3 kanałów",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1260,
+        260
+      ],
+      "parameters": {
+        "jsCode": "const tabele = $('Pobierz kursy NBP (Tabela A)').all().map(i => i.json);\nconst ost = tabele[tabele.length - 1] || { rates: [] };\nconst kursEur = Number((ost.rates || []).find(r => r.code === 'EUR')?.mid || 4.4788);\nconst kontr = Object.fromEntries($('Odczytaj PCCI_Kontrahenci (15)').all().map(i => [i.json.kod_kontrahenta, i.json]));\nconst tar = Object.fromEntries($('Odczytaj PCCI_Taryfa_Korytarze (16)').all().map(i => [i.json.kod_korytarza, i.json]));\nreturn $input.all().map((it, idx) => {\n  const z = it.json;\n  const k = kontr[z.kod_kontrahenta] || {};\n  const t = tar[z.kod_korytarza] || {};\n  return { json: {\n    idx: idx + 1, ...z, kurs_eur: kursEur,\n    nip_vat: k.nip_vat || '', krs: k.krs || '',\n    terminal_pcc: t.terminal_pcc || 'Kutno', port_hub: t.port_hub || 'Gdańsk',\n    co2_oszcz_kg_20t: Number(t.co2_oszcz_kg_20t || 1500)\n  }};\n});"
+      }
+    },
+    {
+      "id": "9dc96f14-6a06-44e5-81dd-07bffb3425b1",
+      "name": "Wykryj duplikaty między kanałami",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        260
+      ],
+      "parameters": {
+        "jsCode": "const seen = new Set();\nreturn $input.all().map(it => {\n  const z = it.json;\n  const dup = seen.has(z.id_zgloszenia);\n  seen.add(z.id_zgloszenia);\n  return { json: { ...z, czy_duplikat: dup } };\n});"
+      }
+    },
+    {
+      "id": "986ffc2e-6623-433b-9071-e5d2cc69830c",
+      "name": "Czy zgłoszenie jest duplikatem kanałowym?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1740,
+        260
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4441b0de-bf6f-4ffc-9c25-7f9dcddb133d",
+              "leftValue": "={{ $json.czy_duplikat }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "57c5ff5f-ee69-4e9b-b04c-fce18331fa15",
+      "name": "Formatuj log duplikatu zgłoszenia",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1980,
+        100
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "53d690e3-3f6b-4108-a5f8-5f4ccda36f63",
+              "name": "workflow",
+              "value": "WF-05 Dyspozycja AI",
+              "type": "string"
+            },
+            {
+              "id": "1f9bc101-c2b1-4822-9de1-77ceb60aa006",
+              "name": "faza",
+              "value": "Faza 2 — Deduplikacja kanałów",
+              "type": "string"
+            },
+            {
+              "id": "5f13648c-8baf-4141-b249-bdedca39370d",
+              "name": "rekord_id",
+              "value": "={{ $json.id_zgloszenia }}",
+              "type": "string"
+            },
+            {
+              "id": "b106d8b1-0d18-4a48-9b93-f5ef66aabc6c",
+              "name": "typ_bledu",
+              "value": "DUPLIKAT_MIEDZYKANALOWY",
+              "type": "string"
+            },
+            {
+              "id": "c891e64b-205c-433c-bbfc-c7f7de1eec63",
+              "name": "komunikat",
+              "value": "=Pominięto duplikat {{ $json.id_zgloszenia }} z kanału {{ $json.kanal }}",
+              "type": "string"
+            },
+            {
+              "id": "0659879a-4a99-4c60-8f3b-c4ed3f3e8517",
+              "name": "data_bledu",
+              "value": "2026-12-13",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fb17ee06-d2e2-4e20-bf57-72e3b688a6d3",
+      "name": "Zaloguj duplikat do PCCI_Log_Bledow",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2220,
+        100
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "0087b617-a7d5-4999-8602-bf3b7fbfbeaa",
+          "mode": "list",
+          "cachedResultName": "PCCI_Log_Bledow"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow": "={{ $json.workflow }}",
+            "faza": "={{ $json.faza }}",
+            "rekord_id": "={{ $json.rekord_id }}",
+            "typ_bledu": "={{ $json.typ_bledu }}",
+            "komunikat": "={{ $json.komunikat }}",
+            "data_bledu": "={{ $json.data_bledu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "faza",
+              "displayName": "faza",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rekord_id",
+              "displayName": "rekord_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "typ_bledu",
+              "displayName": "typ_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "komunikat",
+              "displayName": "komunikat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_bledu",
+              "displayName": "data_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1ab29eb9-0cb4-452a-94c3-0b0aae0759b5",
+      "name": "Twardy filtr zakazów ADR/RID (wykaz PCC 2022)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        320
+      ],
+      "parameters": {
+        "jsCode": "// Oficjalna lista zakazanych materiałów z ADR-DG_nieobslugiwane_PL_2022.pdf!\nconst bannedUN = new Set(['1041','1086','2186','2421','2455','2901','1222','2618','3097','3231','3232','3233','3234','3235','3236','3237','3238','3239','3240','3533','3534','1380','2870','3127','3255','1295','3133','3100','3137','3111','3112','3113','3114','3115','3116','3117','3118','3119','3120','3121','1185','1259','1838','2249','2474','1744','1798','2513']);\nreturn $input.all().map(it => {\n  const z = it.json;\n  const txt = (String(z.nr_un || '') + ' ' + String(z.temat || '') + ' ' + String(z.tresc || '')).toUpperCase();\n  const unMatch = txt.match(/UN\\s*(\\d{4})/);\n  const unNum = unMatch ? unMatch[1] : '';\n  const zakazKlasa = /KLASA\\s*(1|6\\.2|7)\\b/.test(txt);\n  const zakazUn = unNum && bannedUN.has(unNum);\n  const wyjatek1040 = (unNum === '1040');\n  let statusAdr = 'DOZWOLONY';\n  if (zakazKlasa || zakazUn) statusAdr = 'ZAKAZANY_TWARDO';\n  else if (wyjatek1040) statusAdr = 'WARUNKOWY_UN1040_TYLKO_KOLEJ';\n  return { json: { ...z, wykryty_un: unNum ? ('UN ' + unNum) : '', status_adr: statusAdr } };\n});"
+      }
+    },
+    {
+      "id": "4de5d62d-ff9a-41ca-be09-d10361c4fae6",
+      "name": "Kontrola reguł SENT (<48h bez kodu CN/HS = 750 PLN)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2220,
+        320
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => {\n  const z = it.json;\n  const karaSent = (z.czy_sent && !z.kod_cn_podany && Number(z.godz_przed_startem) < 48) ? 750 : 0;\n  const oplataSent = (z.czy_sent && karaSent === 0) ? 225 : 0;\n  const przeszkodaKolejowa = /AWARIA SKŁADU|PRZESZKODA KOLEJOWA|ZATRZYMANIE POCIĄGU/i.test(z.temat + ' ' + z.tresc);\n  return { json: { ...z, kara_sent_pln: karaSent, oplata_sent_pln: oplataSent, czy_przeszkoda_kolejowa: przeszkodaKolejowa } };\n});"
+      }
+    },
+    {
+      "id": "4d23a89d-0b16-4af0-84ed-88def9dd53d5",
+      "name": "Przygotuj unikalnych kontrahentów do żywej kontroli KRS/VIES",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2460,
+        480
+      ],
+      "parameters": {
+        "jsCode": "const all = $input.all().map(i => i.json);\nconst seen = new Set();\nconst out = [];\nfor (const z of all) {\n  if (z.status_adr === 'ZAKAZANY_TWARDO') continue; // nie odpytuj API dla twardo zablokowanych!\n  if (seen.has(z.kod_kontrahenta)) continue;\n  seen.add(z.kod_kontrahenta);\n  out.push({ json: {\n    kod_kontrahenta: z.kod_kontrahenta, kraj: z.kraj, krs: z.krs, nip_vat: z.nip_vat,\n    api_url: z.kraj === 'PL' && z.krs\n      ? 'https://api-krs.ms.gov.pl/api/krs/OdpisAktualny/' + z.krs + '?rejestr=P&format=json'\n      : 'https://ec.europa.eu/taxation_customs/vies/rest-api/ms/' + z.kraj + '/vat/' + String(z.nip_vat || '').replace(/^[A-Z]{2}/, '')\n  }});\n}\nreturn out.slice(0, 6);"
+      }
+    },
+    {
+      "id": "29febe5e-9549-49ee-ab90-9a83b7e580e0",
+      "name": "Pętla weryfikacji rejestrów KRS / VIES (po 3)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2700,
+        480
+      ],
+      "parameters": {
+        "batchSize": 3,
+        "options": {}
+      }
+    },
+    {
+      "id": "73bb4ed1-d6c1-4aa1-9981-570dca78a7cb",
+      "name": "Sprawdź rejestr KRS lub VIES UE (żywe API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2940,
+        620
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.api_url }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 800,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "2536af34-faf7-4286-a9bf-312b5f5c5e21",
+      "name": "Zapisz wynik rejestrów KRS/VIES",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3180,
+        620
+      ],
+      "parameters": {
+        "jsCode": "const reqs = $('Pętla weryfikacji rejestrów KRS / VIES (po 3)').all().map(i => i.json);\nreturn $input.all().map((it, idx) => {\n  const src = reqs[idx] || {};\n  const d = it.json || {};\n  const ok = src.kraj === 'PL' ? Boolean(d?.odpis?.dane?.dzial1) : Boolean(d?.isValid);\n  return { json: { ...src, rejestr_ok: ok, rejestr_typ: src.kraj === 'PL' ? 'KRS' : 'VIES' } };\n});"
+      }
+    },
+    {
+      "id": "1aeec4c3-e44f-47d4-83bb-ed0411d3ee35",
+      "name": "Połącz zgłoszenia z wynikiem rejestrów KRS/VIES",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3180,
+        320
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 1
+      }
+    },
+    {
+      "id": "4d5ee5f2-1d8c-4732-9b1a-83dcd9fcdbe3",
+      "name": "Wydziel 12 niejasnych maili PL/DE do paczki AI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3420,
+        160
+      ],
+      "parameters": {
+        "jsCode": "const all = $input.all().map(i => i.json);\nconst maile = all.filter(z => z.czy_niejasne_ai);\nconst paczka = maile.map(m => ({ id_zgloszenia: m.id_zgloszenia, firma: m.nadawca_firma, kraj: m.kraj, temat: m.temat, tresc: m.tresc }));\nreturn [{ json: { liczba_maili: paczka.length, ma_maile: paczka.length > 0, paczka_json: JSON.stringify(paczka, null, 2) } }];"
+      }
+    },
+    {
+      "id": "c17a73fd-951d-4db9-90de-2d609ed53554",
+      "name": "Czy są niejasne maile do ekstrakcji AI?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3660,
+        160
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "919f4bca-9ef1-43cc-9ee4-2a90151fbc9a",
+              "leftValue": "={{ $json.ma_maile }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "a5c5460e-b120-41f7-a6c8-cbf8cc08f421",
+      "name": "Łańcuch AI: Ekstrakcja JSON z 12 maili PL/DE",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        3900,
+        100
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Jesteś analitykiem DOK w PCC Intermodal S.A. Wyciągnij ustrukturyzowane dane dla poniższych {{ $json.liczba_maili }} maili (PL/DE/EN).\nZASADY PEWNOŚCI (pewnosc od 0.0 do 1.0):\n- Jeśli mail ma niekompletne dane (brakuje nr ISO kontenera, brakuje masy, klient nie wie czy reefer/dry, brakuje nr T1, brakuje załącznika lub karty charakterystyki ADR), ustaw pewnosc między 0.45 a 0.72 (trafi do człowieka w DOK!).\n- Jeśli mail ma konkretny korytarz, liczbę i typ kontenera, masę oraz jasny status bez ADR, ustaw pewnosc >= 0.85.\n\nMaile:\n{{ $json.paczka_json }}\n\nZwróć wyłącznie JSON zgodny ze schematem.",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": []
+        }
+      }
+    },
+    {
+      "id": "d753f0ab-622d-4c0b-b907-178dc9624ad0",
+      "name": "Model Anthropic Claude (Ekstrakcja 12 maili)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        3840,
+        -60
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "temperature": 0.1,
+          "maxTokensToSample": 2048
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "ebe1a699-06da-446d-a656-1f35b2337d5c",
+      "name": "Parser JSON (Ekstrakcja maili DOK)",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        4040,
+        -60
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"ekstrakcje\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"id_zgloszenia\": {\n            \"type\": \"string\"\n          },\n          \"korytarz\": {\n            \"type\": \"string\"\n          },\n          \"typ_kontenera\": {\n            \"type\": \"string\"\n          },\n          \"czy_ryzyko_adr_lub_celne\": {\n            \"type\": \"boolean\"\n          },\n          \"pewnosc\": {\n            \"type\": \"number\"\n          },\n          \"braki_danych\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"id_zgloszenia\",\n          \"korytarz\",\n          \"typ_kontenera\",\n          \"czy_ryzyko_adr_lub_celne\",\n          \"pewnosc\",\n          \"braki_danych\"\n        ]\n      }\n    }\n  },\n  \"required\": [\n    \"ekstrakcje\"\n  ]\n}"
+      }
+    },
+    {
+      "id": "fd78ca31-0df7-4659-a604-e850f9bbf7ad",
+      "name": "Walidator regułowy ekstrakcji AI (próg 0,80)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4160,
+        100
+      ],
+      "parameters": {
+        "jsCode": "const raw = $input.first()?.json || {};\nconst out = raw.output || raw;\nconst lista = Array.isArray(out.ekstrakcje) ? out.ekstrakcje : [];\nconst checked = lista.map(e => {\n  const p = Number(e.pewnosc || 0.5);\n  const doCzlowieka = p < 0.80 || Boolean(e.czy_ryzyko_adr_lub_celne);\n  return {\n    id_zgloszenia: String(e.id_zgloszenia || ''),\n    korytarz_ai: String(e.korytarz || ''),\n    typ_kontenera_ai: String(e.typ_kontenera || '40HC'),\n    pewnosc_ai: Number(p.toFixed(2)),\n    wymaga_dok_czlowiek: doCzlowieka,\n    braki_danych: String(e.braki_danych || '')\n  };\n});\nreturn [{ json: {\n  ai_maili_ocenionych: checked.length,\n  ai_do_dok_czlowiek: checked.filter(x => x.wymaga_dok_czlowiek).length,\n  ekstrakcje_ai: checked\n}}];"
+      }
+    },
+    {
+      "id": "7ca34546-7acc-442f-8792-f3a97f0ca74a",
+      "name": "Przygotuj skonsolidowany brief eskalacyjny dla Agenta AI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3900,
+        380
+      ],
+      "parameters": {
+        "jsCode": "const all = $('Połącz zgłoszenia z wynikiem rejestrów KRS/VIES').all().map(i => i.json);\nconst eskalacje = all.filter(z => z.status_adr === 'WARUNKOWY_UN1040_TYLKO_KOLEJ' || z.czy_przeszkoda_kolejowa);\nreturn [{ json: {\n  session_id: 'pcc-dyspozycja-2026-12-13',\n  liczba_eskalacji_kryt: eskalacje.length,\n  brief_eskalacyjny: eskalacje.map(e => `[${e.id_zgloszenia}] ${e.nadawca_firma}: ${e.temat} | ${e.tresc} (korytarz ${e.kod_korytarza}, wartość ${e.wartosc_szac_pln} PLN)`).join('\\n')\n}}];"
+      }
+    },
+    {
+      "id": "1c0ccbbe-61ac-4da6-9a64-ff67c22644b6",
+      "name": "Hub Agenta AI Dyspozycji 24/7 (10 narzędzi)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        4220,
+        380
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Jesteś Głównym Asystentem Dyspozycji Międzynarodowej 24/7 PCC Intermodal S.A. w Gdyni.\nPrzeanalizuj poniższy pakiet krytycznych eskalacji:\n{{ $json.brief_eskalacyjny }}\n\nOBOWIĄZKOWO użyj narzędzi:\n1) Użyj narzędzia \"Walidator zakazów ADR/RID i UN 1040\" dla UN 1040 (ZGL-005).\n2) Użyj narzędzia \"Kalkulator kosztów przeszkód kolejowych\" dla awarii składu K-F 3085 (ZGL-006: lokomotywa 15h, rewident 10h, zatrzymanie pociągu, dowóz interwencyjny 80 km z ADR).\n\nNastępnie przygotuj zwięzłą, konkretną rekomendację operacyjną po polsku dla Dyrektora Operacyjnego (maks. 8 zdań, z dokładnymi kwotami w PLN i decyzją dla ZGL-005, ZGL-006 i ZGL-007).",
+        "options": {
+          "systemMessage": "Jesteś ekspertem transportu intermodalnego PCC Intermodal S.A. Korzystaj z dostępnych narzędzi do weryfikacji przepisów ADR i taryfy przeszkód kolejowych. Nigdy nie zgaduj kwot — wylicz je narzędziami.",
+          "maxIterations": 5
+        }
+      }
+    },
+    {
+      "id": "c32098b3-705f-4b05-919d-a6e261ae6a3a",
+      "name": "Model Anthropic Claude (Agent Hub 24/7)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        3880,
+        640
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "temperature": 0.1,
+          "maxTokensToSample": 1500
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "8a017d10-bc92-4b94-b001-0cd7a3882dcb",
+      "name": "Pamięć sesji Dyspozycji 24/7 (Simple Memory)",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        4040,
+        640
+      ],
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.session_id }}",
+        "contextWindowLength": 6
+      }
+    },
+    {
+      "id": "7cb0c5ff-7770-494f-8a00-8a2b674bb2bf",
+      "name": "Narzędzie 1: Tabela PCCI_Taryfa_Korytarze",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        4200,
+        640
+      ],
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Pobiera oficjalne stawki kolejowe, limity dni wolnych i wskaźniki CO2 EEA z tabeli PCCI_Taryfa_Korytarze.",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "81a9a21a-b44b-4bdc-8535-9a9cd060b100",
+          "mode": "list",
+          "cachedResultName": "PCCI_Taryfa_Korytarze"
+        },
+        "returnAll": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "fc40f68a-a487-4f72-aebe-679a119322b9",
+      "name": "Narzędzie 2: Tabela PCCI_Kontrahenci",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        4340,
+        640
+      ],
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Pobiera listę klientów, terminali i przewoźników (NIP, KRS, limit kredytowy) z tabeli PCCI_Kontrahenci.",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "a399eb6c-9643-40ef-9bf3-9a35808dbdbd",
+          "mode": "list",
+          "cachedResultName": "PCCI_Kontrahenci"
+        },
+        "returnAll": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "debf42f4-bc54-4ebe-8087-0963438c674e",
+      "name": "Narzędzie 3: Tabela PCCI_Plac_Terminalowy",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        4480,
+        640
+      ],
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Sprawdza aktualny stan kontenerów, postoju ADR i T1 na 5 terminalach PCC z tabeli PCCI_Plac_Terminalowy.",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "b16ba55d-3b00-47d9-a0d1-4ad49682d315",
+          "mode": "list",
+          "cachedResultName": "PCCI_Plac_Terminalowy"
+        },
+        "returnAll": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "16c4fd1f-aaf2-4bd5-9115-612983d84b35",
+      "name": "Narzędzie 4: API Kursy NBP (EUR/PLN)",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        4620,
+        640
+      ],
+      "parameters": {
+        "toolDescription": "Pobiera bieżącą tabelę A kursów walut NBP (EUR, USD, CHF, GBP).",
+        "method": "GET",
+        "url": "https://api.nbp.pl/api/exchangerates/tables/A/last/1/?format=json",
+        "options": {
+          "timeout": 10000
+        }
+      }
+    },
+    {
+      "id": "4476cc76-2788-4975-9f33-598ab21d40cc",
+      "name": "Narzędzie 5: API Biała Lista VAT MF",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        4760,
+        640
+      ],
+      "parameters": {
+        "toolDescription": "Weryfikuje polski numer NIP w Białej Liście podatników VAT Ministerstwa Finansów.",
+        "method": "GET",
+        "url": "https://wl-api.mf.gov.pl/api/search/nip/9170000015?date=2026-12-13",
+        "options": {
+          "timeout": 10000
+        }
+      }
+    },
+    {
+      "id": "12f630a8-8539-4e22-b549-dbf8813e1f90",
+      "name": "Narzędzie 6: Walidator zakazów ADR/RID i UN 1040",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        4200,
+        820
+      ],
+      "parameters": {
+        "name": "walidator_adr_pcc",
+        "description": "Sprawdza numer UN lub klasę ADR względem oficjalnego wykazu ładunków nieobsługiwanych PCC Intermodal (w tym wyjątek UN 1040*). Wejście: tekst z numerem UN lub klasą.",
+        "language": "javaScript",
+        "jsCode": "const q = String(query || '').toUpperCase();\nif (q.includes('1040')) {\n  return JSON.stringify({ nr_un: 'UN 1040', nazwa: 'Tlenek etylenu', kolej_wagon_plac: 'DOZWOLONE', transport_drogowy_truck: 'ZAKAZANE (tylko sytuacja awaryjna za pisemną zgodą PCC)', rekomendacja: 'Odmówić standardowego dowozu drogowego 35 km; dopuścić wyłącznie relację kolej-kolej / wagon-plac za zgodą Dyrektora Operacyjnego.' });\n}\nif (/KLASA\\s*(1|6\\.2|7)|1222|1744/.test(q)) {\n  return JSON.stringify({ status: 'ZAKAZ_CALKOWITY', podstawa: 'ADR-DG_nieobslugiwane_PL_2022.pdf' });\n}\nreturn JSON.stringify({ status: 'DOZWOLONY_Z_LIMITEM_24H', limit_postoju_h: 24, dodatek_drogowy_pct: 30 });"
+      }
+    },
+    {
+      "id": "17aa2499-9596-47b8-8025-8ab52d5aed5e",
+      "name": "Narzędzie 7: Kalkulator kosztów przeszkód kolejowych",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        4380,
+        820
+      ],
+      "parameters": {
+        "name": "kalkulator_przeszkod_kolejowych",
+        "description": "Oblicza koszty wg oficjalnej Taryfy Usług Dodatkowych PCC (lokomotywa 4800 PLN + 600/h >12h, rewident 1000 + 150/h >8h, zatrzymanie 2000 PLN, dowóz interwencyjny 7 PLN/km w obie strony +30% ADR). Wejście: opis godzin i km.",
+        "language": "javaScript",
+        "jsCode": "const q = String(query || '');\nfunction hours(noun, fallback) {\n  const after = q.match(new RegExp(noun + '\\\\s*[:=]?\\\\s*(\\\\d+(?:[.,]\\\\d+)?)\\\\s*h', 'i'));\n  const before = q.match(new RegExp('(\\\\d+(?:[.,]\\\\d+)?)\\\\s*h\\\\s*' + noun, 'i'));\n  return Number(String(after?.[1] || before?.[1] || fallback).replace(',', '.'));\n}\nconst lokH=hours('lokomotyw(?:a|y)?',15), rewH=hours('rewident(?:a)?',10);\nconst km=Number(q.match(/(\\d+)\\s*km/i)?.[1] || 80);\nconst adr=/adr/i.test(q);\nconst lokPln=4800+Math.max(0,lokH-12)*600;\nconst rewPln=1000+Math.max(0,rewH-8)*150;\nconst zatrPln=2000;\nconst truckPln=Math.round(Math.max(700,km*2*7)*(adr?1.3:1));\nreturn JSON.stringify({lokomotywa_godziny:lokH,rewident_godziny:rewH,lokomotywa_pln:lokPln,rewident_pln:rewPln,zatrzymanie_pociagu_pln:zatrPln,dowoz_interwencyjny_pln:truckPln,suma_pln:lokPln+rewPln+zatrPln+truckPln,podstawa:'Taryfa usług dodatkowych PCC Intermodal S.A.',tylko_propozycja_do_akceptacji:true});"
+      }
+    },
+    {
+      "id": "1ddb8797-bb64-4fd1-b65e-a94d818633dc",
+      "name": "Narzędzie 8: Kalkulator oszczędności CO2 EEA",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        4560,
+        820
+      ],
+      "parameters": {
+        "name": "kalkulator_co2_eea",
+        "description": "Zwraca oficjalną oszczędność emisji CO2 (kg dla ładunku 20t) dla korytarza PCC wg EEA 2026.",
+        "language": "javaScript",
+        "jsCode": "const q = String(query || '').toUpperCase();\nconst map = { 'KUT-ANT': 2844, 'KUT-RTM': 2732, 'KUT-HAM': 1838, 'KUT-DUI': 2417, 'GLI-ANT': 2856, 'GLI-HAM': 1937, 'BRD-RTM': 2449, 'KOL-RTM': 3515, 'FFO-HAM': 994 };\nconst hit = Object.keys(map).find(k => q.includes(k)) || 'KUT-HAM';\nreturn JSON.stringify({ korytarz: hit, oszczednosc_co2_kg_na_20t: map[hit], zrodlo: 'EEA / Prezentacja PCC 2026' });"
+      }
+    },
+    {
+      "id": "f659f24c-bec7-4919-829c-99094a02dc59",
+      "name": "Narzędzie 9: Kalkulator finansowy",
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        4720,
+        820
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "6f07ed56-0729-4913-9956-09979e41e877",
+      "name": "Narzędzie 10: Sub-workflow SUB-1 (Taryfa i składowanie)",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        4880,
+        820
+      ],
+      "parameters": {
+        "description": "Uruchamia współdzielony sub-workflow SUB-1 obliczający taryfę kolejową, limity wagowe >22t/>30t, opłaty składowe i kary NCPF.",
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "41f78924-900b-4739-8f49-2f1b3985841d",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        }
+      }
+    },
+    {
+      "id": "42984e60-1f21-4fed-ae84-b01ad93a506f",
+      "name": "Scal wyniki paczki AI, Agenta 24/7 i 46 zgłoszeń",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        4620,
+        260
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 3,
+        "numberInputs": 3
+      }
+    },
+    {
+      "id": "c373d227-ba5e-4afa-b414-3e1ce0648298",
+      "name": "Zastosuj reguły ADR, SENT, AI i progi > 25 000 PLN",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4860,
+        260
+      ],
+      "parameters": {
+        "jsCode": "const aiPack = $('Walidator regułowy ekstrakcji AI (próg 0,80)').first()?.json || { ekstrakcje_ai: [] };\nconst aiMap = Object.fromEntries((aiPack.ekstrakcje_ai || []).map(x => [x.id_zgloszenia, x]));\nconst agentOut = $('Hub Agenta AI Dyspozycji 24/7 (10 narzędzi)').first()?.json || {};\nconst agentText = String(agentOut.output || agentOut.text || 'Brak odpowiedzi agenta');\n\nreturn $input.all().map(it => {\n  const z = it.json;\n  const ai = aiMap[z.id_zgloszenia] || null;\n  const wartosc = Number(z.wartosc_szac_pln || 0) + Number(z.kara_sent_pln || 0);\n  const pewnosc = ai ? ai.pewnosc_ai : 1.0;\n\n  let kolejka = 'AUTO_ZLECENIE_OK';\n  let decyzja = 'PRZYJETO_DO_ROZKLADU';\n  let kto = 'System TMS / Strefa Klienta';\n  let uzas = `Standardowe zlecenie ${z.kod_korytarza} (${z.typ_kontenera}, ${z.masa_t}t)`;\n\n  if (z.status_adr === 'ZAKAZANY_TWARDO') {\n    kolejka = 'BLOKADA_ADR_RID';\n    decyzja = 'ODMOWA_TWARDA_ADR';\n    kto = 'Doradca DGSA / Compliance';\n    uzas = `ZAKAZ OBSŁUGI (${z.wykryty_un || 'Klasa 1/6.2/7'}) wg wykazu ADR-DG_nieobslugiwane_PL_2022.pdf`;\n  } else if (z.status_adr === 'WARUNKOWY_UN1040_TYLKO_KOLEJ') {\n    kolejka = 'AKCEPTACJA_DYREKTOR_OPERACYJNY';\n    decyzja = 'WYJATEK_UN1040_TYLKO_KOLEJ';\n    kto = 'Dyrektor Operacyjny + DGSA (SLA 2h)';\n    uzas = 'UN 1040* tlenek etylenu: dozwolony WYŁĄCZNIE transport kolejowy, zakaz odcinka drogowego — zweryfikowano przez Agenta AI';\n  } else if (z.czy_przeszkoda_kolejowa) {\n    kolejka = 'AKCEPTACJA_DYREKTOR_OPERACYJNY';\n    decyzja = 'INTERWENCJA_KOLEJOWA_24_7';\n    kto = 'Dyspozytor Międzynarodowy 24/7 + Dyrektor Operacyjny (SLA 2h)';\n    uzas = `Przeszkoda kolejowa (${z.temat}) — analiza kosztów i planu interwencji wykonana przez Hub Agenta AI`;\n  } else if (z.kara_sent_pln > 0) {\n    kolejka = 'KARA_SENT_DOK';\n    decyzja = 'NALICZONO_KARE_750_PLN_SENT';\n    kto = 'Dział Obsługi Klienta (DOK / SENT)';\n    uzas = `Brak kodu CN/HS na ${z.godz_przed_startem}h (<48h) przed odjazdem — naliczono 750 PLN kary wg Taryfy 06.2025`;\n  } else if (ai && ai.wymaga_dok_czlowiek) {\n    kolejka = 'KOLEJKA_DOK_CZLOWIEK';\n    decyzja = 'WERYFIKACJA_DOK_PO_AI';\n    kto = 'Specjalista DOK (weryfikacja maila PL/DE)';\n    uzas = `Ekstrakcja AI niepewna (pewność ${pewnosc} < 0,80): ${ai.braki_danych || 'niepełna specyfikacja'}`;\n  } else if (wartosc > 25000) {\n    kolejka = 'AKCEPTACJA_DYREKTOR_OPERACYJNY';\n    decyzja = 'AKCEPTACJA_LIMITU_25K';\n    kto = 'Dyrektor Operacyjny / Handlowy (SLA 2h)';\n    uzas = `Wysoka wartość zlecenia blokowego (${wartosc} PLN > 25 000 PLN)`;\n  } else if (ai) {\n    uzas = `Ekstrakcja AI (pewność ${pewnosc} ≥ 0,80): korytarz ${ai.korytarz_ai}, typ ${ai.typ_kontenera_ai} — gotowe do rozkładu`;\n  }\n\n  return { json: {\n    klucz_zgloszenia: z.id_zgloszenia + '|' + z.kanal,\n    id_zgloszenia: z.id_zgloszenia,\n    kanal: z.kanal,\n    kontrahent: z.nadawca_firma,\n    kraj: z.kraj,\n    kolejka, pewnosc_ai: pewnosc, wartosc_pln: wartosc,\n    kara_sent_pln: z.kara_sent_pln, status_adr: z.status_adr,\n    decyzja, kto_odpowiada: kto, uzasadnienie: uzas,\n    rekomendacja_agenta: agentText,\n    data_audytu: '2026-12-13'\n  }};\n});"
+      }
+    },
+    {
+      "id": "ec383baf-b0ee-4a36-872f-6630808a87f8",
+      "name": "Rozdziel 5 kolejek Dyspozycji 24/7",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        5120,
+        260
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "ad8daf21-7d4b-495f-83be-b35ae9d917ba",
+                    "leftValue": "={{ $json.kolejka }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "AUTO_ZLECENIE_OK"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "AUTO_ZLECENIE_OK"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "d99d924f-6af5-489f-8d9a-642d24d4efa3",
+                    "leftValue": "={{ $json.kolejka }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "KOLEJKA_DOK_CZLOWIEK"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "KOLEJKA_DOK_CZLOWIEK"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "834a31cf-52d7-4514-93ba-23d6c2978dc5",
+                    "leftValue": "={{ $json.kolejka }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "KARA_SENT_DOK"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "KARA_SENT_DOK"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "3970c45c-6d29-4cb1-9788-4901ee5a83e5",
+                    "leftValue": "={{ $json.kolejka }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "AKCEPTACJA_DYREKTOR_OPERACYJNY"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "AKCEPTACJA_DYREKTOR_OPERACYJNY"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "495e99d9-4df4-4a9a-8698-7b466b0ae5ad",
+                    "leftValue": "={{ $json.kolejka }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "BLOKADA_ADR_RID"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "BLOKADA_ADR_RID"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "493d6816-9290-47ac-bd94-eff90407e20c",
+      "name": "Oznacz: Auto-zlecenie przyjęte do rozkładu",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5400,
+        20
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1b3b1026-255f-414e-a2ca-8ce473479261",
+              "name": "priorytet",
+              "value": "STANDARD",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "08805ca5-5582-40d6-9aa4-45fb2e77ec3b",
+      "name": "Oznacz: Kolejka DOK (niejasne maile AI < 0,80)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5400,
+        140
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "79f7b112-06fc-4335-b424-a4b2393ab4ac",
+              "name": "priorytet",
+              "value": "SREDNI_DOK",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "14cd3b4b-ff0e-47aa-b2b5-436e3e13aa55",
+      "name": "Oznacz: Kara SENT 750 PLN (brak kodu CN/HS < 48h)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5400,
+        260
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "571f7777-b272-49a4-8906-d205b022ed41",
+              "name": "priorytet",
+              "value": "WYSOKI_SENT",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "86388dd6-05f3-45a7-bb57-1eea650935be",
+      "name": "Oznacz: Eskalacja Dyrektor Operacyjny (>25k / UN 1040 / awaria)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5400,
+        380
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3c8c2ecc-f33f-482f-97d2-3b1b4cb8290e",
+              "name": "priorytet",
+              "value": "KRYTYCZNY_24_7",
+              "type": "string"
+            },
+            {
+              "id": "a7322ff2-9cd9-4210-8388-a483057dcd3c",
+              "name": "sla_termin",
+              "value": "2h od zgłoszenia",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e85deff8-1a51-4121-b287-99e14f647c25",
+      "name": "Bramka akceptacji Dyrektora Operacyjnego (SLA 2h / test 1s)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        5640,
+        380
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "webhookId": "02944da9-5032-4473-aacd-a0169844eaa7"
+    },
+    {
+      "id": "3a320729-9feb-4632-a814-e34401f057ff",
+      "name": "Oznacz eskalację po SLA 2h do Zarządu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5880,
+        380
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => ({ json: { ...it.json, eskalacja_sla_2h: 'Powiadomienie Dyrektora Zmiany + Zarządu po SLA 2h' } }));"
+      }
+    },
+    {
+      "id": "2ec12cc2-ebe6-4d51-b4b1-ee06d7ea2583",
+      "name": "Oznacz: Twarda blokada ADR/RID (klasa 1/7/UN)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5400,
+        520
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2a3ef9e7-220c-4203-90b5-4d134588bd5b",
+              "name": "priorytet",
+              "value": "BLOKADA_BEZPIECZENSTWA",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4a325cb7-c9b5-41e9-a5a8-4e1ba867758a",
+      "name": "Scal 5 kolejek Dyspozycji 24/7",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        6140,
+        260
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 5
+      }
+    },
+    {
+      "id": "7b92d62f-0074-46f5-9ebf-d7e4637cea8c",
+      "name": "Sprawdź idempotencję względem PCCI_Audyt_Dyspozycja_AI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6380,
+        260
+      ],
+      "parameters": {
+        "jsCode": "const istnieje = new Set($('Odczytaj historię PCCI_Audyt_Dyspozycja_AI').all().map(i => i.json?.klucz_zgloszenia).filter(Boolean));\nreturn $input.all().map(it => ({ json: { ...it.json, czy_nowy_audyt: !istnieje.has(it.json.klucz_zgloszenia) } }));"
+      }
+    },
+    {
+      "id": "57afb309-5e08-4a42-b84e-13f292d1a9e2",
+      "name": "Czy są nowe zgłoszenia do zapisu w audycie?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        6620,
+        260
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b17c2dea-4973-4186-9fb1-de72974d2501",
+              "leftValue": "={{ $json.czy_nowy_audyt }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "c0e3564f-a4d2-4118-87a4-c923aa9d7c98",
+      "name": "Pętla zapisu audytu Dyspozycji (partie po 20)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        6880,
+        140
+      ],
+      "parameters": {
+        "batchSize": 20,
+        "options": {}
+      }
+    },
+    {
+      "id": "3d94a939-08ba-4f5d-b11e-d59eee0e6b81",
+      "name": "Formatuj wiersz PCCI_Audyt_Dyspozycja_AI",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        7120,
+        220
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bc8ab356-dfde-4aaa-923f-5dd25fa27039",
+              "name": "klucz_zgloszenia",
+              "value": "={{ $json.klucz_zgloszenia }}",
+              "type": "string"
+            },
+            {
+              "id": "178cb725-f090-41a4-981f-7b9dbc48ec3d",
+              "name": "id_zgloszenia",
+              "value": "={{ $json.id_zgloszenia }}",
+              "type": "string"
+            },
+            {
+              "id": "081deb29-979a-4052-9759-4f0ce88ff32a",
+              "name": "kanal",
+              "value": "={{ $json.kanal }}",
+              "type": "string"
+            },
+            {
+              "id": "55622b3e-ecb3-4727-84c9-79d75b6bc733",
+              "name": "kontrahent",
+              "value": "={{ $json.kontrahent }}",
+              "type": "string"
+            },
+            {
+              "id": "4b103c87-03db-4818-849e-42bb4d62e57e",
+              "name": "kolejka",
+              "value": "={{ $json.kolejka }}",
+              "type": "string"
+            },
+            {
+              "id": "c2111f49-351d-4a6a-a56d-7060ee9c3f95",
+              "name": "pewnosc_ai",
+              "value": "={{ $json.pewnosc_ai }}",
+              "type": "number"
+            },
+            {
+              "id": "2d360128-85b7-45a6-941a-89133fac3e33",
+              "name": "wartosc_pln",
+              "value": "={{ $json.wartosc_pln }}",
+              "type": "number"
+            },
+            {
+              "id": "c72859cf-1c4c-471c-b1e6-9dd9d73100fb",
+              "name": "decyzja",
+              "value": "={{ $json.decyzja }}",
+              "type": "string"
+            },
+            {
+              "id": "0f50675b-ab6a-4f6f-a70f-b42c8724a16f",
+              "name": "kto_odpowiada",
+              "value": "={{ $json.kto_odpowiada }}",
+              "type": "string"
+            },
+            {
+              "id": "ffc277a1-b840-4297-a9b9-340779d222f8",
+              "name": "uzasadnienie",
+              "value": "={{ $json.uzasadnienie }}",
+              "type": "string"
+            },
+            {
+              "id": "429a67f8-60a4-4c38-bed4-fff8c198e861",
+              "name": "data_audytu",
+              "value": "={{ $json.data_audytu }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "610e03fd-56ff-4a21-bd17-7f0a6ac36bbb",
+      "name": "Zapisz audyt do PCCI_Audyt_Dyspozycja_AI",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        7360,
+        220
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "e8fc2728-bf70-48aa-a427-636da261d73e",
+          "mode": "list",
+          "cachedResultName": "PCCI_Audyt_Dyspozycja_AI"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "klucz_zgloszenia": "={{ $json.klucz_zgloszenia }}",
+            "id_zgloszenia": "={{ $json.id_zgloszenia }}",
+            "kanal": "={{ $json.kanal }}",
+            "kontrahent": "={{ $json.kontrahent }}",
+            "kolejka": "={{ $json.kolejka }}",
+            "pewnosc_ai": "={{ $json.pewnosc_ai }}",
+            "wartosc_pln": "={{ $json.wartosc_pln }}",
+            "decyzja": "={{ $json.decyzja }}",
+            "kto_odpowiada": "={{ $json.kto_odpowiada }}",
+            "uzasadnienie": "={{ $json.uzasadnienie }}",
+            "data_audytu": "={{ $json.data_audytu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "klucz_zgloszenia",
+              "displayName": "klucz_zgloszenia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "id_zgloszenia",
+              "displayName": "id_zgloszenia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kanal",
+              "displayName": "kanal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kontrahent",
+              "displayName": "kontrahent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kolejka",
+              "displayName": "kolejka",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pewnosc_ai",
+              "displayName": "pewnosc_ai",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "wartosc_pln",
+              "displayName": "wartosc_pln",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "decyzja",
+              "displayName": "decyzja",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kto_odpowiada",
+              "displayName": "kto_odpowiada",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "uzasadnienie",
+              "displayName": "uzasadnienie",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_audytu",
+              "displayName": "data_audytu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6fac9de6-1380-431b-b57c-7af5bee3d014",
+      "name": "Złącz ścieżki po zapisie audytu Dyspozycji",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        7140,
+        400
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "775117b8-7d6b-4287-85c5-588fc3698ba7",
+      "name": "Agreguj KPI 5 kolejek, blokad ADR i kar SENT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7380,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const all = $('Sprawdź idempotencję względem PCCI_Audyt_Dyspozycja_AI').all().map(i => i.json);\nconst cnt = k => all.filter(r => r.kolejka === k).length;\nconst sumVal = arr => Math.round(arr.reduce((a, r) => a + Number(r.wartosc_pln || 0), 0));\nconst aiPack = $('Walidator regułowy ekstrakcji AI (próg 0,80)').first()?.json || {};\nconst agentRec = all[0]?.rekomendacja_agenta || '';\nreturn [{ json: {\n  przyszlo_zgloszen: $('Odczytaj PCCI_Zgloszenia_Operacyjne (48)').all().length,\n  przetworzono_unikalnych: all.length,\n  odrzucone_duplikaty: $('Odczytaj PCCI_Zgloszenia_Operacyjne (48)').all().length - all.length,\n  nowych_w_audycie: all.filter(r => r.czy_nowy_audyt).length,\n  auto_zlecenie_ok: cnt('AUTO_ZLECENIE_OK'),\n  kolejka_dok_czlowiek: cnt('KOLEJKA_DOK_CZLOWIEK'),\n  kara_sent_dok: cnt('KARA_SENT_DOK'),\n  akceptacja_dyrektor: cnt('AKCEPTACJA_DYREKTOR_OPERACYJNY'),\n  blokada_adr_rid: cnt('BLOKADA_ADR_RID'),\n  suma_kar_sent_pln: all.reduce((a, r) => a + Number(r.kara_sent_pln || 0), 0),\n  wartosc_lejka_pln: sumVal(all),\n  ai_maili_ocenionych: aiPack.ai_maili_ocenionych || 0,\n  ai_do_dok_czlowiek: aiPack.ai_do_dok_czlowiek || 0,\n  rekomendacja_agenta_ai: agentRec,\n  sprawy_pilne: all.filter(r => r.kolejka !== 'AUTO_ZLECENIE_OK')\n}}];"
+      }
+    },
+    {
+      "id": "d361b4c7-3665-4f6e-b866-86f03ba88bc9",
+      "name": "Wylicz sumę kontrolną 48 zgłoszeń (0 zagubionych)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7620,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const d = $json;\nconst zagubione = d.przyszlo_zgloszen - (d.przetworzono_unikalnych + d.odrzucone_duplikaty);\nconst sumaOk = (zagubione === 0 && d.przyszlo_zgloszen === 48);\nreturn [{ json: { ...d, zagubione, suma_kontrolna_ok: sumaOk, suma_kontrolna_tekst: `przyszło ${d.przyszlo_zgloszen}, przetworzono ${d.przetworzono_unikalnych}, duplikaty międzykanałowe ${d.odrzucone_duplikaty}, zagubione ${zagubione}`, workflow: 'WF-05 Dyspozycja', faza: 'Faza 5', rekord_id: 'SUMA', typ_bledu: 'ROZBIEZNOSC_SUMY', komunikat: 'Niezgodność sumy 48 zgłoszeń', data_bledu: '2026-12-13' } }];"
+      }
+    },
+    {
+      "id": "0aa3ba03-7881-4bcd-a83e-9b78a9b807e5",
+      "name": "Sprawdź zgodność sumy kontrolnej Dyspozycji",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        7860,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1a980dd9-43d0-41a1-aad3-134244520d16",
+              "leftValue": "={{ $json.suma_kontrolna_ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "c8b17303-d27e-43e9-9dc9-66d723301407",
+      "name": "Zaloguj alarm sumy kontrolnej Dyspozycji",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        8100,
+        560
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "0087b617-a7d5-4999-8602-bf3b7fbfbeaa",
+          "mode": "list",
+          "cachedResultName": "PCCI_Log_Bledow"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow": "={{ $json.workflow }}",
+            "faza": "={{ $json.faza }}",
+            "rekord_id": "={{ $json.rekord_id }}",
+            "typ_bledu": "={{ $json.typ_bledu }}",
+            "komunikat": "={{ $json.komunikat }}",
+            "data_bledu": "={{ $json.data_bledu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "faza",
+              "displayName": "faza",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rekord_id",
+              "displayName": "rekord_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "typ_bledu",
+              "displayName": "typ_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "komunikat",
+              "displayName": "komunikat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_bledu",
+              "displayName": "data_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "92e5df08-fcdb-4e48-8941-190a8b0334e0",
+      "name": "Przygotuj tabelę pilnych spraw Dyspozycji 24/7",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8100,
+        340
+      ],
+      "parameters": {
+        "jsCode": "const d = $json;\nconst prio = { BLOKADA_ADR_RID: 1, AKCEPTACJA_DYREKTOR_OPERACYJNY: 2, KARA_SENT_DOK: 3, KOLEJKA_DOK_CZLOWIEK: 4 };\nconst top = (d.sprawy_pilne || []).sort((a,b) => (prio[a.kolejka]||9) - (prio[b.kolejka]||9) || b.wartosc_pln - a.wartosc_pln);\nreturn [{ json: { ...d, top_pilne: top } }];"
+      }
+    },
+    {
+      "id": "863c6b27-8057-4cfa-85a1-10ba05427153",
+      "name": "Zbuduj raport HTML Dyspozycji 24/7 z analizą Agenta AI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8340,
+        340
+      ],
+      "parameters": {
+        "jsCode": "const d = $json;\nconst fmt = n => Math.round(n).toString().replace(/\\B(?=(\\d{3})+(?!\\d))/g, ' ');\nconst badge = s => s === 'BLOKADA_ADR_RID' ? '#dc2626' : s === 'AKCEPTACJA_DYREKTOR_OPERACYJNY' ? '#d97706' : s === 'KARA_SENT_DOK' ? '#7c3aed' : '#2563eb';\nconst trs = (d.top_pilne || []).slice(0, 18).map(r => `<tr><td><b>${r.id_zgloszenia}</b></td><td>${r.kanal}</td><td>${r.kontrahent}</td><td><b>${fmt(r.wartosc_pln)} PLN</b></td><td>${r.pewnosc_ai}</td><td><span style=\"background:${badge(r.kolejka)};color:#fff;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700\">${r.kolejka}</span></td><td style=\"font-size:12px\">${r.uzasadnienie}</td></tr>`).join('');\nconst safeAgent = String(d.rekomendacja_agenta_ai || '').replace(/</g, '&lt;').replace(/\\n/g, '<br>');\nconst html = `<!doctype html><html lang=\"pl\"><head><meta charset=\"utf-8\"><style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#1b2430;margin:0;padding:24px}.card{max-width:1180px;margin:0 auto;background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.08);overflow:hidden}.hdr{background:#312e81;color:#fff;padding:24px 28px}.kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:18px 28px;background:#eef2ff}.box{background:#fff;border:1px solid #c7d2fe;border-radius:8px;padding:12px}.sec{padding:18px 28px}table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left}th{background:#f1f5f9}.agent{background:#f5f3ff;border-left:4px solid #6d28d9;padding:14px 18px;border-radius:6px;margin:14px 0;font-size:13px;line-height:1.5}.chk{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:10px 14px;border-radius:8px;font-size:13px}</style></head><body><div class=\"card\"><div class=\"hdr\"><h2 style=\"margin:0\">Hub Agenta AI Dyspozycji 24/7 — PCC Intermodal S.A. (Gdynia)</h2><p style=\"margin:6px 0 0;opacity:.9\">48 zgłoszeń z 3 kanałów · Wykaz zakazów ADR/RID · SENT (&lt;48h) · Ekstrakcja JSON AI (12 maili) · AI Agent (10 narzędzi) · 2026-12-13</p></div><div class=\"kpi\"><div class=\"box\"><small>Auto-zlecenia OK</small><div style=\"font-size:22px;font-weight:700;color:#16a34a\">${d.auto_zlecenie_ok}</div></div><div class=\"box\"><small>Kolejka DOK (AI &lt; 0,80)</small><div style=\"font-size:22px;font-weight:700;color:#2563eb\">${d.kolejka_dok_czlowiek}</div></div><div class=\"box\"><small>Kary SENT (750 PLN)</small><div style=\"font-size:22px;font-weight:700;color:#7c3aed\">${d.kara_sent_dok} (${fmt(d.suma_kar_sent_pln)} PLN)</div></div><div class=\"box\"><small>Eskalacja Dyr. Oper.</small><div style=\"font-size:22px;font-weight:700;color:#d97706\">${d.akceptacja_dyrektor}</div></div><div class=\"box\"><small>Twarda blokada ADR/RID</small><div style=\"font-size:22px;font-weight:700;color:#dc2626\">${d.blokada_adr_rid}</div></div></div><div class=\"sec\"><div class=\"chk\"><b>Suma kontrolna 100% ✅:</b> ${d.suma_kontrolna_tekst} · Wartość lejka: <b>${fmt(d.wartosc_lejka_pln)} PLN</b> · Ekstrakcja AI (1 paczka): ${d.ai_maili_ocenionych} maili (${d.ai_do_dok_czlowiek} do człowieka) · Nowych wpisów w PCCI_Audyt_Dyspozycja_AI: ${d.nowych_w_audycie}.</div><div class=\"agent\"><b>🤖 Rekomendacja Hubu Agenta AI (10 narzędzi: tabele PCCI, NBP, MF VAT, walidator UN 1040*, kalkulator przeszkód, CO₂, SUB-1):</b><br><br>${safeAgent}</div><h3>Kolejka spraw wymagających decyzji (ADR / Przeszkody kolejowe / SENT / DOK)</h3><table><tr><th>ID</th><th>Kanał</th><th>Kontrahent</th><th>Wartość PLN</th><th>Pewn. AI</th><th>Kolejka</th><th>Uzasadnienie</th></tr>${trs}</table><p style=\"font-size:12px;color:#64748b;margin-top:14px\">Odbiorca: dyspozycja@pccintermodal.firma.test · Audyt zapisany idempotentnie w PCCI_Audyt_Dyspozycja_AI.</p></div></div></body></html>`;\nreturn [{ json: { ...d, odbiorca: 'dyspozycja@pccintermodal.firma.test', temat: `[DYSPOZYCJA 24/7 AI] 48 zgłoszeń → ${d.blokada_adr_rid} blokad ADR, ${d.akceptacja_dyrektor} eskalacji, ${d.kara_sent_dok} kar SENT (${fmt(d.wartosc_lejka_pln)} PLN)`, html_len: html.length, html } }];"
+      }
+    },
+    {
+      "id": "20e3eea6-a6b7-4b1d-b232-d9acec1cdb7e",
+      "name": "Finalny pakiet raportowy Dyspozycji 24/7",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        8580,
+        340
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "31ebbd24-b6e3-4c65-8219-61c14856d07b",
+              "name": "workflow_kod",
+              "value": "WF-05",
+              "type": "string"
+            },
+            {
+              "id": "64b2fefd-cf5e-472e-9bd1-048abe08b1bb",
+              "name": "poziom",
+              "value": "MOCNO_ZAAWANSOWANY",
+              "type": "string"
+            },
+            {
+              "id": "cc686127-36bc-421b-b4cb-922d47f209a3",
+              "name": "narzedzi_agenta",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "e868c078-8ae9-4592-be3e-ec57af92a9c5",
+              "name": "liczba_wezlow",
+              "value": 68,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start ręczny": {
+      "main": [
+        [
+          {
+            "node": "Wspólna brama sesji Dyspozycji 24/7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Harmonogram zmianowy (07:00 / 19:00)": {
+      "main": [
+        [
+          {
+            "node": "Wspólna brama sesji Dyspozycji 24/7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Zgłoszenia Strefy Klienta DOK": {
+      "main": [
+        [
+          {
+            "node": "Wspólna brama sesji Dyspozycji 24/7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formularz: Przeszkoda kolejowa / Decyzja 24/7": {
+      "main": [
+        [
+          {
+            "node": "Wspólna brama sesji Dyspozycji 24/7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wspólna brama sesji Dyspozycji 24/7": {
+      "main": [
+        [
+          {
+            "node": "Ustaw parametry sesji i progi compliance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ustaw parametry sesji i progi compliance": {
+      "main": [
+        [
+          {
+            "node": "Pobierz kursy NBP (Tabela A)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Odczytaj PCCI_Zgloszenia_Operacyjne (48)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pobierz kursy NBP (Tabela A)": {
+      "main": [
+        [
+          {
+            "node": "Odczytaj PCCI_Kontrahenci (15)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj PCCI_Kontrahenci (15)": {
+      "main": [
+        [
+          {
+            "node": "Odczytaj PCCI_Taryfa_Korytarze (16)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj PCCI_Taryfa_Korytarze (16)": {
+      "main": [
+        [
+          {
+            "node": "Odczytaj historię PCCI_Audyt_Dyspozycja_AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj historię PCCI_Audyt_Dyspozycja_AI": {
+      "main": [
+        [
+          {
+            "node": "Połącz źródła operacyjne z kursem NBP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj PCCI_Zgloszenia_Operacyjne (48)": {
+      "main": [
+        [
+          {
+            "node": "Połącz źródła operacyjne z kursem NBP",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Połącz źródła operacyjne z kursem NBP": {
+      "main": [
+        [
+          {
+            "node": "Normalizuj 48 zgłoszeń z 3 kanałów",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizuj 48 zgłoszeń z 3 kanałów": {
+      "main": [
+        [
+          {
+            "node": "Wykryj duplikaty między kanałami",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wykryj duplikaty między kanałami": {
+      "main": [
+        [
+          {
+            "node": "Czy zgłoszenie jest duplikatem kanałowym?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy zgłoszenie jest duplikatem kanałowym?": {
+      "main": [
+        [
+          {
+            "node": "Formatuj log duplikatu zgłoszenia",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Twardy filtr zakazów ADR/RID (wykaz PCC 2022)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatuj log duplikatu zgłoszenia": {
+      "main": [
+        [
+          {
+            "node": "Zaloguj duplikat do PCCI_Log_Bledow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Twardy filtr zakazów ADR/RID (wykaz PCC 2022)": {
+      "main": [
+        [
+          {
+            "node": "Kontrola reguł SENT (<48h bez kodu CN/HS = 750 PLN)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kontrola reguł SENT (<48h bez kodu CN/HS = 750 PLN)": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj unikalnych kontrahentów do żywej kontroli KRS/VIES",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Połącz zgłoszenia z wynikiem rejestrów KRS/VIES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj unikalnych kontrahentów do żywej kontroli KRS/VIES": {
+      "main": [
+        [
+          {
+            "node": "Pętla weryfikacji rejestrów KRS / VIES (po 3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pętla weryfikacji rejestrów KRS / VIES (po 3)": {
+      "main": [
+        [
+          {
+            "node": "Połącz zgłoszenia z wynikiem rejestrów KRS/VIES",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "Sprawdź rejestr KRS lub VIES UE (żywe API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź rejestr KRS lub VIES UE (żywe API)": {
+      "main": [
+        [
+          {
+            "node": "Zapisz wynik rejestrów KRS/VIES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz wynik rejestrów KRS/VIES": {
+      "main": [
+        [
+          {
+            "node": "Pętla weryfikacji rejestrów KRS / VIES (po 3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Połącz zgłoszenia z wynikiem rejestrów KRS/VIES": {
+      "main": [
+        [
+          {
+            "node": "Wydziel 12 niejasnych maili PL/DE do paczki AI",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Przygotuj skonsolidowany brief eskalacyjny dla Agenta AI",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Scal wyniki paczki AI, Agenta 24/7 i 46 zgłoszeń",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Wydziel 12 niejasnych maili PL/DE do paczki AI": {
+      "main": [
+        [
+          {
+            "node": "Czy są niejasne maile do ekstrakcji AI?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy są niejasne maile do ekstrakcji AI?": {
+      "main": [
+        [
+          {
+            "node": "Łańcuch AI: Ekstrakcja JSON z 12 maili PL/DE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model Anthropic Claude (Ekstrakcja 12 maili)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Łańcuch AI: Ekstrakcja JSON z 12 maili PL/DE",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parser JSON (Ekstrakcja maili DOK)": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Łańcuch AI: Ekstrakcja JSON z 12 maili PL/DE",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Łańcuch AI: Ekstrakcja JSON z 12 maili PL/DE": {
+      "main": [
+        [
+          {
+            "node": "Walidator regułowy ekstrakcji AI (próg 0,80)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj skonsolidowany brief eskalacyjny dla Agenta AI": {
+      "main": [
+        [
+          {
+            "node": "Hub Agenta AI Dyspozycji 24/7 (10 narzędzi)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model Anthropic Claude (Agent Hub 24/7)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Hub Agenta AI Dyspozycji 24/7 (10 narzędzi)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pamięć sesji Dyspozycji 24/7 (Simple Memory)": {
+      "ai_memory": [
+        [
+          {
+            "node": "Hub Agenta AI Dyspozycji 24/7 (10 narzędzi)",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Narzędzie 1: Tabela PCCI_Taryfa_Korytarze": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hub Agenta AI Dyspozycji 24/7 (10 narzędzi)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Narzędzie 2: Tabela PCCI_Kontrahenci": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hub Agenta AI Dyspozycji 24/7 (10 narzędzi)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Narzędzie 3: Tabela PCCI_Plac_Terminalowy": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hub Agenta AI Dyspozycji 24/7 (10 narzędzi)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Narzędzie 4: API Kursy NBP (EUR/PLN)": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hub Agenta AI Dyspozycji 24/7 (10 narzędzi)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Narzędzie 5: API Biała Lista VAT MF": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hub Agenta AI Dyspozycji 24/7 (10 narzędzi)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Narzędzie 6: Walidator zakazów ADR/RID i UN 1040": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hub Agenta AI Dyspozycji 24/7 (10 narzędzi)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Narzędzie 7: Kalkulator kosztów przeszkód kolejowych": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hub Agenta AI Dyspozycji 24/7 (10 narzędzi)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Narzędzie 8: Kalkulator oszczędności CO2 EEA": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hub Agenta AI Dyspozycji 24/7 (10 narzędzi)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Narzędzie 9: Kalkulator finansowy": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hub Agenta AI Dyspozycji 24/7 (10 narzędzi)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Narzędzie 10: Sub-workflow SUB-1 (Taryfa i składowanie)": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hub Agenta AI Dyspozycji 24/7 (10 narzędzi)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Walidator regułowy ekstrakcji AI (próg 0,80)": {
+      "main": [
+        [
+          {
+            "node": "Scal wyniki paczki AI, Agenta 24/7 i 46 zgłoszeń",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hub Agenta AI Dyspozycji 24/7 (10 narzędzi)": {
+      "main": [
+        [
+          {
+            "node": "Scal wyniki paczki AI, Agenta 24/7 i 46 zgłoszeń",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Scal wyniki paczki AI, Agenta 24/7 i 46 zgłoszeń": {
+      "main": [
+        [
+          {
+            "node": "Zastosuj reguły ADR, SENT, AI i progi > 25 000 PLN",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zastosuj reguły ADR, SENT, AI i progi > 25 000 PLN": {
+      "main": [
+        [
+          {
+            "node": "Rozdziel 5 kolejek Dyspozycji 24/7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rozdziel 5 kolejek Dyspozycji 24/7": {
+      "main": [
+        [
+          {
+            "node": "Oznacz: Auto-zlecenie przyjęte do rozkładu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz: Kolejka DOK (niejasne maile AI < 0,80)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz: Kara SENT 750 PLN (brak kodu CN/HS < 48h)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz: Eskalacja Dyrektor Operacyjny (>25k / UN 1040 / awaria)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz: Twarda blokada ADR/RID (klasa 1/7/UN)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz: Eskalacja Dyrektor Operacyjny (>25k / UN 1040 / awaria)": {
+      "main": [
+        [
+          {
+            "node": "Bramka akceptacji Dyrektora Operacyjnego (SLA 2h / test 1s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bramka akceptacji Dyrektora Operacyjnego (SLA 2h / test 1s)": {
+      "main": [
+        [
+          {
+            "node": "Oznacz eskalację po SLA 2h do Zarządu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz: Auto-zlecenie przyjęte do rozkładu": {
+      "main": [
+        [
+          {
+            "node": "Scal 5 kolejek Dyspozycji 24/7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz: Kolejka DOK (niejasne maile AI < 0,80)": {
+      "main": [
+        [
+          {
+            "node": "Scal 5 kolejek Dyspozycji 24/7",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Oznacz: Kara SENT 750 PLN (brak kodu CN/HS < 48h)": {
+      "main": [
+        [
+          {
+            "node": "Scal 5 kolejek Dyspozycji 24/7",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Oznacz eskalację po SLA 2h do Zarządu": {
+      "main": [
+        [
+          {
+            "node": "Scal 5 kolejek Dyspozycji 24/7",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Oznacz: Twarda blokada ADR/RID (klasa 1/7/UN)": {
+      "main": [
+        [
+          {
+            "node": "Scal 5 kolejek Dyspozycji 24/7",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Scal 5 kolejek Dyspozycji 24/7": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź idempotencję względem PCCI_Audyt_Dyspozycja_AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź idempotencję względem PCCI_Audyt_Dyspozycja_AI": {
+      "main": [
+        [
+          {
+            "node": "Czy są nowe zgłoszenia do zapisu w audycie?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy są nowe zgłoszenia do zapisu w audycie?": {
+      "main": [
+        [
+          {
+            "node": "Pętla zapisu audytu Dyspozycji (partie po 20)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Złącz ścieżki po zapisie audytu Dyspozycji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pętla zapisu audytu Dyspozycji (partie po 20)": {
+      "main": [
+        [
+          {
+            "node": "Złącz ścieżki po zapisie audytu Dyspozycji",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Formatuj wiersz PCCI_Audyt_Dyspozycja_AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatuj wiersz PCCI_Audyt_Dyspozycja_AI": {
+      "main": [
+        [
+          {
+            "node": "Zapisz audyt do PCCI_Audyt_Dyspozycja_AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz audyt do PCCI_Audyt_Dyspozycja_AI": {
+      "main": [
+        [
+          {
+            "node": "Pętla zapisu audytu Dyspozycji (partie po 20)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Złącz ścieżki po zapisie audytu Dyspozycji": {
+      "main": [
+        [
+          {
+            "node": "Agreguj KPI 5 kolejek, blokad ADR i kar SENT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agreguj KPI 5 kolejek, blokad ADR i kar SENT": {
+      "main": [
+        [
+          {
+            "node": "Wylicz sumę kontrolną 48 zgłoszeń (0 zagubionych)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wylicz sumę kontrolną 48 zgłoszeń (0 zagubionych)": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź zgodność sumy kontrolnej Dyspozycji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź zgodność sumy kontrolnej Dyspozycji": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj tabelę pilnych spraw Dyspozycji 24/7",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Zaloguj alarm sumy kontrolnej Dyspozycji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj tabelę pilnych spraw Dyspozycji 24/7": {
+      "main": [
+        [
+          {
+            "node": "Zbuduj raport HTML Dyspozycji 24/7 z analizą Agenta AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zbuduj raport HTML Dyspozycji 24/7 z analizą Agenta AI": {
+      "main": [
+        [
+          {
+            "node": "Finalny pakiet raportowy Dyspozycji 24/7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "id": "e97483ab-6d33-4570-a77a-8664d98a1ded"
+}

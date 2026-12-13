@@ -1,0 +1,252 @@
+{
+  "name": "[Noc 2026-12-13b] SUB-1. Kalkulator taryfy PCC, składowania, NCPF i emisji CO2",
+  "nodes": [
+    {
+      "id": "5874e1b5-b940-471c-9270-73a0335acd53",
+      "name": "Start z workflowu nadrzędnego",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        80,
+        300
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "496da27e-133c-43d2-accc-f53fc8350f1b",
+      "name": "Pobierz taryfę korytarzy PCC",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        320,
+        160
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "81a9a21a-b44b-4bdc-8535-9a9cd060b100",
+          "mode": "list",
+          "cachedResultName": "PCCI_Taryfa_Korytarze"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "8e813e67-f390-4b97-b0b9-78f26846d344",
+      "name": "Normalizuj wejście kalkulatora",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        400
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map((it, idx) => {\n  const d = it.json || {};\n  return { json: {\n    _idx: idx,\n    tryb: d.tryb || 'PLAC',\n    kod_korytarza: String(d.kod_korytarza || 'KUT-HAM').trim(),\n    terminal: String(d.terminal || 'Kutno').trim(),\n    typ_kontenera: String(d.typ_kontenera || '40HC').trim(),\n    pelny_pusty: String(d.pelny_pusty || 'PELNY').toUpperCase(),\n    masa_t: Number(d.masa_t || 20),\n    dystans_km: Number(d.dystans_km || 70),\n    dni_postoju: Number(d.dni_postoju || 1),\n    czy_adr: Boolean(d.czy_adr),\n    godziny_adr: Number(d.godziny_adr || 0),\n    t1_otwarte_dni: Number(d.t1_otwarte_dni || 0),\n    kurs_eur: Number(d.kurs_eur || 4.4788),\n    ...d\n  }};\n});"
+      }
+    },
+    {
+      "id": "3a2bb01d-2163-4f02-91e3-263e696e046f",
+      "name": "Połącz wejście z taryfą",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        580,
+        300
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 2
+      }
+    },
+    {
+      "id": "b1b72c56-4cd8-4633-955f-811118178e41",
+      "name": "Wylicz taryfę bazową i limity wagowe",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const taryfy = $('Pobierz taryfę korytarzy PCC').all().map(i => i.json);\nconst tMap = Object.fromEntries(taryfy.map(t => [t.kod_korytarza, t]));\nreturn $input.all().map(it => {\n  const d = it.json;\n  const kor = tMap[d.kod_korytarza] || taryfy[0];\n  const is20 = d.typ_kontenera.startsWith('20');\n  const teu = is20 ? 1 : 2;\n  let klasaWagowa = is20 ? '20ft' : '40-45ft';\n  let stawkaKolej = is20 ? kor.stawka_20 : kor.stawka_40;\n  if (is20 && d.masa_t > 22 && d.masa_t <= 30) { stawkaKolej = kor.stawka_30; klasaWagowa = '20ft->30ft (>22t)'; }\n  if (is20 && d.masa_t > 30) { stawkaKolej = kor.stawka_40; klasaWagowa = '20ft->40ft (>30t)'; }\n  const truckPln = Math.max(700, d.dystans_km * 7) * (d.masa_t > 22 ? 1.3 : 1) * (d.czy_adr ? 1.3 : 1);\n  const kolejPln = kor.waluta === 'EUR' ? stawkaKolej * d.kurs_eur : stawkaKolej;\n  const taryfaLacznaPln = Number((kolejPln + truckPln + 250 + Number(kor.dodatek_portowy_pln || 0)).toFixed(2));\n  return { json: { ...d, _kor: kor, teu, klasa_wagowa: klasaWagowa, stawka_kolej_oryg: stawkaKolej, taryfa_laczna_pln: taryfaLacznaPln } };\n});"
+      }
+    },
+    {
+      "id": "9d00f03e-bf11-4f74-a189-07fb6cd3d353",
+      "name": "Wylicz opłaty składowe i kary ADR 24h",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1060,
+        300
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => {\n  const d = it.json;\n  const kor = d._kor;\n  const isPartnerPort = /Hamburg|Antwerpia|Rotterdam|Duisburg/i.test(d.terminal);\n  const dniWolne = d.pelny_pusty === 'PUSTY' ? 5 : (isPartnerPort ? Number(kor.dni_wolne_pelny || 2) : 3);\n  const platneDni = Math.max(0, d.dni_postoju - dniWolne);\n  let skladoweEur = 0;\n  let karaAdrEur = 0;\n  let adrNaruszenie = false;\n\n  if (d.czy_adr && d.godziny_adr > 24) {\n    adrNaruszenie = true;\n    const dniAdr = Math.max(1, Math.ceil((d.godziny_adr - 24) / 24));\n    if (isPartnerPort) {\n      const stawkaTeu = /Hamburg/i.test(d.terminal) ? 38 : 50;\n      karaAdrEur = 190 + dniAdr * stawkaTeu * d.teu;\n    } else {\n      karaAdrEur = dniAdr * 45 * d.teu;\n    }\n  } else if (platneDni > 0) {\n    const stawkaDzien = isPartnerPort\n      ? Number(kor.skladowe_40_dzien_eur || 20) * (d.teu === 1 ? 0.5 : 1)\n      : (d.pelny_pusty === 'PUSTY' ? (d.teu === 1 ? 6 : 12) : (d.teu === 1 ? 14 : 28));\n    skladoweEur = platneDni * stawkaDzien;\n  }\n\n  return { json: {\n    ...d,\n    dni_wolne: dniWolne,\n    platne_dni_skladowania: platneDni,\n    adr_naruszenie_24h: adrNaruszenie,\n    oplata_skladowa_eur: Number((skladoweEur + karaAdrEur).toFixed(2)),\n    oplata_skladowa_pln: Number(((skladoweEur + karaAdrEur) * d.kurs_eur).toFixed(2))\n  }};\n});"
+      }
+    },
+    {
+      "id": "ab6bf95d-12bb-4b4d-aa35-3f1373e8d8f3",
+      "name": "Wylicz kary celne NCPF (T1/ATB)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        300
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => {\n  const d = it.json;\n  const ncpfEur = d.t1_otwarte_dni > 0 ? d.t1_otwarte_dni * 54 : 0;\n  const ncpfPln = Number((ncpfEur * d.kurs_eur).toFixed(2));\n  return { json: { ...d, kara_ncpf_eur: ncpfEur, kara_ncpf_pln: ncpfPln, laczne_ryzyko_pln: Number((d.oplata_skladowa_pln + ncpfPln).toFixed(2)) } };\n});"
+      }
+    },
+    {
+      "id": "5235f50f-dab7-4c9e-85a5-b78d2fef0679",
+      "name": "Wylicz oszczędność CO2 wg EEA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => {\n  const d = it.json;\n  const kor = d._kor;\n  const bazaCo2 = Number(kor.co2_oszcz_kg_20t || 1800);\n  const wspMasa = Math.max(0.5, Math.min(1.5, d.masa_t / 20));\n  const oszczCo2Kg = d.pelny_pusty === 'PUSTY' ? 0 : Math.round(bazaCo2 * wspMasa);\n  const clean = { ...d };\n  delete clean._kor;\n  return { json: { ...clean, oszcz_co2_kg: oszczCo2Kg, zrodlo_co2: 'EEA / Prezentacja PCC Intermodal 2026' } };\n});"
+      }
+    },
+    {
+      "id": "d6deaeb4-6ad0-4e46-97ca-73ffe62b0de0",
+      "name": "Zwróć wynik kalkulacji SUB-1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1780,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3760f6b0-b783-4713-a796-5bfbeba863e1",
+              "name": "subworkflow_wersja",
+              "value": "SUB-1-PCC-2025.06",
+              "type": "string"
+            },
+            {
+              "id": "484ff785-58f6-4927-89ca-2febc5928995",
+              "name": "data_kalkulacji",
+              "value": "2026-12-13",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start z workflowu nadrzędnego": {
+      "main": [
+        [
+          {
+            "node": "Pobierz taryfę korytarzy PCC",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Normalizuj wejście kalkulatora",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pobierz taryfę korytarzy PCC": {
+      "main": [
+        [
+          {
+            "node": "Połącz wejście z taryfą",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizuj wejście kalkulatora": {
+      "main": [
+        [
+          {
+            "node": "Połącz wejście z taryfą",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Połącz wejście z taryfą": {
+      "main": [
+        [
+          {
+            "node": "Wylicz taryfę bazową i limity wagowe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wylicz taryfę bazową i limity wagowe": {
+      "main": [
+        [
+          {
+            "node": "Wylicz opłaty składowe i kary ADR 24h",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wylicz opłaty składowe i kary ADR 24h": {
+      "main": [
+        [
+          {
+            "node": "Wylicz kary celne NCPF (T1/ATB)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wylicz kary celne NCPF (T1/ATB)": {
+      "main": [
+        [
+          {
+            "node": "Wylicz oszczędność CO2 wg EEA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wylicz oszczędność CO2 wg EEA": {
+      "main": [
+        [
+          {
+            "node": "Zwróć wynik kalkulacji SUB-1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "id": "41f78924-900b-4739-8f49-2f1b3985841d"
+}

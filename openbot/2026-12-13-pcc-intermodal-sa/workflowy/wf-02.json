@@ -1,0 +1,680 @@
+{
+  "name": "[Noc 2026-12-13b] 2. Weryfikacja podwykonawców drogowych i klientów (Biała lista VAT + VIES + stan)",
+  "nodes": [
+    {
+      "id": "ed33fd99-60ae-424a-9f41-346f60d9745d",
+      "name": "Start ręczny",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        60,
+        420
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "61c3f1c0-bcc7-4343-80a6-3a1878db001a",
+      "name": "Odczytaj stan PCCI_Kontrola_Przewoznikow",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        300,
+        220
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "2151c3dd-9901-4b90-8013-b0f97fd1d561",
+          "mode": "list",
+          "cachedResultName": "PCCI_Kontrola_Przewoznikow"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "cff76644-301a-4b10-b594-4fa7b94f45b6",
+      "name": "Odczytaj rejestr PCCI_Kontrahenci",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        300,
+        420
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "a399eb6c-9643-40ef-9bf3-9a35808dbdbd",
+          "mode": "list",
+          "cachedResultName": "PCCI_Kontrahenci"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "c7bea797-1e71-4236-b0f6-e906e51174d4",
+      "name": "Przygotuj 14 zleceń płatniczych last-mile",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        420
+      ],
+      "parameters": {
+        "jsCode": "const kontrahenci = $('Odczytaj rejestr PCCI_Kontrahenci').all().map(i => i.json);\nconst byKod = Object.fromEntries(kontrahenci.map(k => [k.kod_kontrahenta, k]));\n// 13 unikalnych (7 PL OK + 2 PL rachunek spoza WL K13/K15 + 1 zły NIP K14 + 3 UE VIES K10/K11/K12) + 1 duplikat w partii = 14\nconst plan = [\n  ['P-2026-901','K01',24800], ['P-2026-902','K02',19400], ['P-2026-903','K03',38600],\n  ['P-2026-904','K04',41200], ['P-2026-905','K05',27900], ['P-2026-906','K06',16500],\n  ['P-2026-907','K08',52300], ['P-2026-908','K10',31200], ['P-2026-909','K11',28400],\n  ['P-2026-910','K12',22100], ['P-2026-911','K13',26400], ['P-2026-912','K14',18900],\n  ['P-2026-913','K15',31700], ['P-2026-901','K01',24800] // celowy duplikat w partii!\n];\nreturn plan.map(([nr, kod, kwota], idx) => {\n  const k = byKod[kod];\n  return { json: {\n    idx: idx + 1,\n    klucz_kontroli: nr + '|' + kod,\n    nr_zlecenia_platn: nr,\n    kod_kontrahenta: kod,\n    nazwa: k.nazwa,\n    rola: k.rola,\n    kraj: k.kraj,\n    nip_vat: k.nip_vat,\n    iban: k.iban,\n    kwota_pln: kwota,\n    wymaga_split_payment: k.kraj === 'PL' && kwota >= 15000\n  }};\n});"
+      }
+    },
+    {
+      "id": "e8edbb40-00ec-4d26-bdf4-179596ed47a0",
+      "name": "Połącz ze stanem poprzednich dni",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        800,
+        320
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 2
+      }
+    },
+    {
+      "id": "e62e0356-8071-4417-90ad-79deef5b6323",
+      "name": "Waliduj NIP i wyznacz ścieżkę",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        320
+      ],
+      "parameters": {
+        "jsCode": "const zapisane = new Set($('Odczytaj stan PCCI_Kontrola_Przewoznikow').all().map(i => i.json?.klucz_kontroli).filter(Boolean));\nconst widziane = new Set();\nfunction validNip(nip) {\n  const d = String(nip || '').replace(/\\D/g, '');\n  if (d.length !== 10) return false;\n  const w = [6,5,7,2,3,4,5,6,7];\n  const s = w.reduce((acc, m, idx) => acc + m * Number(d[idx]), 0);\n  return (s % 11) === Number(d[9]);\n}\nreturn $input.all().map(it => {\n  const r = it.json;\n  const juzWBazie = zapisane.has(r.klucz_kontroli);\n  const dupWPartii = widziane.has(r.klucz_kontroli);\n  widziane.add(r.klucz_kontroli);\n  let trasa = 'PL_VAT';\n  if (juzWBazie || dupWPartii) trasa = 'DUPLIKAT';\n  else if (r.kraj !== 'PL') trasa = 'UE_VIES';\n  else if (!validNip(r.nip_vat)) trasa = 'BLAD_NIP';\n  return { json: {\n    ...r,\n    trasa,\n    juz_w_bazie: juzWBazie,\n    dup_w_partii: dupWPartii,\n    vies_cc: r.kraj,\n    vies_num: String(r.nip_vat || '').replace(/^[A-Z]{2}/, '')\n  }};\n});"
+      }
+    },
+    {
+      "id": "ac9216a3-1a7c-4f5d-9869-9fe9ca6b3914",
+      "name": "Rozdziel 4 ścieżki weryfikacji",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1280,
+        320
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "1a5f142e-2ac8-46aa-a2b8-e139655c74a2",
+                    "leftValue": "={{ $json.trasa }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "PL_VAT"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "PL_VAT"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "ea45cd9f-2d5d-4119-af5a-57785e46bfdf",
+                    "leftValue": "={{ $json.trasa }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "UE_VIES"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "UE_VIES"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "20a9d710-40c5-4944-a475-00e3bf68f3c8",
+                    "leftValue": "={{ $json.trasa }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "BLAD_NIP"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "BLAD_NIP"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "4a865f83-8521-4046-84ab-b9e91de346a3",
+                    "leftValue": "={{ $json.trasa }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "DUPLIKAT"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "DUPLIKAT"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2486dc15-6ec5-4365-921a-ee84852c589b",
+      "name": "Biała Lista VAT MF (PL)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1560,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://wl-api.mf.gov.pl/api/search/nip/{{ $json.nip_vat }}?date=2026-12-13",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "4f949961-2fee-4723-ba0b-821706a96c45",
+      "name": "Rejestr VIES UE",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1560,
+        260
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://ec.europa.eu/taxation_customs/vies/rest-api/ms/{{ $json.vies_cc }}/vat/{{ $json.vies_num }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "7e9dca40-9528-4649-a22b-b0d243e2cbef",
+      "name": "Oceń odpowiedź MF VAT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        100
+      ],
+      "parameters": {
+        "jsCode": "const wejscie = $('Rozdziel 4 ścieżki weryfikacji').all(0).map(i => i.json);\nreturn $input.all().map((it, idx) => {\n  const src = wejscie[idx] || {};\n  const subj = it.json?.result?.subject;\n  if (!subj) {\n    return { json: { ...src, status_kontroli: 'DO_PONOWIENIA', uwagi: 'Brak odpowiedzi MF VAT API', data_kontroli: '2026-12-13' } };\n  }\n  const konta = (subj.accountNumbers || []).map(a => String(a).replace(/\\s+/g, ''));\n  const ibanClean = String(src.iban || '').replace(/^PL/i, '').replace(/\\s+/g, '');\n  const kontoOk = konta.includes(ibanClean);\n  const vatOk = subj.statusVat === 'Czynny';\n  let status = 'OK';\n  let uwagi = `VAT Czynny (${konta.length} kont na WL); rachunek zgodny${src.wymaga_split_payment ? '; MPP/Split Payment' : ''}`;\n  if (!vatOk) { status = 'BLOKADA_VAT'; uwagi = `Status VAT: ${subj.statusVat}`; }\n  else if (!kontoOk) { status = 'BLOKADA_RACHUNEK'; uwagi = `Rachunek ${ibanClean} NIE widnieje na Białej Liście MF dla NIP ${src.nip_vat}!`; }\n  return { json: { ...src, status_kontroli: status, uwagi, data_kontroli: '2026-12-13' } };\n});"
+      }
+    },
+    {
+      "id": "4ce1d1dd-d0ca-44b6-8e89-8e8c446abfbb",
+      "name": "Oceń odpowiedź VIES UE",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        260
+      ],
+      "parameters": {
+        "jsCode": "const wejscie = $('Rozdziel 4 ścieżki weryfikacji').all(1).map(i => i.json);\nreturn $input.all().map((it, idx) => {\n  const src = wejscie[idx] || {};\n  const d = it.json || {};\n  if (d.isValid === true) {\n    return { json: { ...src, status_kontroli: 'OK', uwagi: `VIES UE aktywny (${src.nip_vat}; ${d.name || 'potwierdzony'})`, data_kontroli: '2026-12-13' } };\n  }\n  return { json: { ...src, status_kontroli: 'DO_PONOWIENIA', uwagi: `VIES niedostępny lub nieaktywny: ${d.userError || d.message || 'brak'}`, data_kontroli: '2026-12-13' } };\n});"
+      }
+    },
+    {
+      "id": "97286c91-5046-43a2-90a5-6f50cbe28eba",
+      "name": "Oznacz błędy NIP (blokada lokalna)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        420
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => ({ json: { ...it.json, status_kontroli: 'BLOKADA_NIP', uwagi: `Niepoprawna suma kontrolna NIP ${it.json.nip_vat} — zablokowano przed wywołaniem MF`, data_kontroli: '2026-12-13' } }));"
+      }
+    },
+    {
+      "id": "b1f8ed55-0ec3-43e5-b336-5ebe942ec35b",
+      "name": "Oznacz duplikaty (partia i stan)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        580
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => ({ json: { ...it.json, status_kontroli: 'DUPLIKAT', uwagi: it.json.juz_w_bazie ? 'Już zweryfikowano wcześniej w PCCI_Kontrola_Przewoznikow' : 'Duplikat zlecenia w bieżącej partii', data_kontroli: '2026-12-13' } }));"
+      }
+    },
+    {
+      "id": "aec7f9f0-b6b9-4bea-9b8c-b10e4515aeca",
+      "name": "Scal wyniki weryfikacji",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2060,
+        320
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 4
+      }
+    },
+    {
+      "id": "c30a465b-6c18-46d0-bc08-be5cef71a9ce",
+      "name": "Odfiltruj nowe wpisy do zapisu stanu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2300,
+        180
+      ],
+      "parameters": {
+        "jsCode": "const all = $input.all().map(i => i.json);\nconst nowe = all.filter(r => !r.juz_w_bazie && !r.dup_w_partii);\nreturn nowe.map(r => ({ json: {\n  klucz_kontroli: r.klucz_kontroli, kod_kontrahenta: r.kod_kontrahenta, nazwa: r.nazwa,\n  kraj: r.kraj, nip_vat: r.nip_vat, kwota_pln: r.kwota_pln,\n  status_kontroli: r.status_kontroli, uwagi: r.uwagi, data_kontroli: r.data_kontroli\n}}));"
+      }
+    },
+    {
+      "id": "8bb143d7-55b6-422a-897f-767a14e931a4",
+      "name": "Zapisz stan do PCCI_Kontrola_Przewoznikow",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2560,
+        180
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "2151c3dd-9901-4b90-8013-b0f97fd1d561",
+          "mode": "list",
+          "cachedResultName": "PCCI_Kontrola_Przewoznikow"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "klucz_kontroli": "={{ $json.klucz_kontroli }}",
+            "kod_kontrahenta": "={{ $json.kod_kontrahenta }}",
+            "nazwa": "={{ $json.nazwa }}",
+            "kraj": "={{ $json.kraj }}",
+            "nip_vat": "={{ $json.nip_vat }}",
+            "kwota_pln": "={{ $json.kwota_pln }}",
+            "status_kontroli": "={{ $json.status_kontroli }}",
+            "uwagi": "={{ $json.uwagi }}",
+            "data_kontroli": "={{ $json.data_kontroli }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "klucz_kontroli",
+              "displayName": "klucz_kontroli",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kod_kontrahenta",
+              "displayName": "kod_kontrahenta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nazwa",
+              "displayName": "nazwa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kraj",
+              "displayName": "kraj",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nip_vat",
+              "displayName": "nip_vat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kwota_pln",
+              "displayName": "kwota_pln",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status_kontroli",
+              "displayName": "status_kontroli",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "uwagi",
+              "displayName": "uwagi",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_kontroli",
+              "displayName": "data_kontroli",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ac07a7ed-ce06-4593-af0c-5a013f8b9ac6",
+      "name": "Generuj raport HTML (Spedycja i Zakupy)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2300,
+        420
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).sort((a,b) => (a.idx||0) - (b.idx||0));\nconst fmt = n => Math.round(n).toString().replace(/\\B(?=(\\d{3})+(?!\\d))/g, ' ');\nconst cnt = s => rows.filter(r => r.status_kontroli === s).length;\nconst blokady = rows.filter(r => String(r.status_kontroli).startsWith('BLOKADA'));\nconst sumaAll = rows.reduce((a,r) => a + Number(r.kwota_pln || 0), 0);\nconst sumaBlokad = blokady.reduce((a,r) => a + Number(r.kwota_pln || 0), 0);\nconst nowychZapisanych = rows.filter(r => !r.juz_w_bazie && !r.dup_w_partii).length;\nconst juzSprawdzonych = rows.filter(r => r.juz_w_bazie).length;\nconst badge = s => s === 'OK' ? '#16a34a' : s === 'DUPLIKAT' ? '#64748b' : '#dc2626';\nconst trs = rows.map(r => `<tr><td><b>${r.nr_zlecenia_platn}</b></td><td>${r.nazwa}</td><td>${r.kraj}</td><td><code>${r.nip_vat}</code></td><td>${fmt(r.kwota_pln)} PLN</td><td><span style=\"background:${badge(r.status_kontroli)};color:#fff;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700\">${r.status_kontroli}</span></td><td style=\"font-size:12px\">${r.uwagi}</td></tr>`).join('');\nconst html = `<!doctype html><html lang=\"pl\"><head><meta charset=\"utf-8\"><style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#1b2430;margin:0;padding:24px}.card{max-width:1080px;margin:0 auto;background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.08);overflow:hidden}.hdr{background:#1e3a5f;color:#fff;padding:22px 28px}.kpi{display:flex;gap:12px;padding:18px 28px;background:#f8fafc}.box{flex:1;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px}.sec{padding:18px 28px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left}th{background:#f1f5f9}</style></head><body><div class=\"card\"><div class=\"hdr\"><h2 style=\"margin:0\">Kontrola podwykonawców drogowych i kontrahentów — PCC Intermodal S.A.</h2><p style=\"margin:6px 0 0;opacity:.9\">Biała Lista VAT MF + VIES UE + Split Payment (&ge; 15 000 PLN) · Data: 2026-12-13</p></div><div class=\"kpi\"><div class=\"box\"><small>Zlecenia w partii</small><div style=\"font-size:22px;font-weight:700\">${rows.length}</div></div><div class=\"box\"><small>OK (PL + UE)</small><div style=\"font-size:22px;font-weight:700;color:#16a34a\">${cnt('OK')}</div></div><div class=\"box\"><small>Blokady (NIP + rachunek)</small><div style=\"font-size:22px;font-weight:700;color:#dc2626\">${blokady.length} (${fmt(sumaBlokad)} PLN)</div></div><div class=\"box\"><small>Duplikaty / w bazie</small><div style=\"font-size:22px;font-weight:700;color:#64748b\">${cnt('DUPLIKAT')} (nowych: ${nowychZapisanych})</div></div></div><div class=\"sec\"><table><tr><th>Zlecenie</th><th>Kontrahent</th><th>Kraj</th><th>NIP / VAT</th><th>Kwota</th><th>Status</th><th>Uzasadnienie</th></tr>${trs}</table><p style=\"font-size:12px;color:#64748b;margin-top:14px\">Łączna wartość partii: ${fmt(sumaAll)} PLN · Zablokowano: ${fmt(sumaBlokad)} PLN · Odbiorca: spedycja@pccintermodal.firma.test</p></div></div></body></html>`;\nreturn [{ json: {\n  liczba_zlecen: rows.length, ok: cnt('OK'), blokada_rachunek: cnt('BLOKADA_RACHUNEK'),\n  blokada_nip: cnt('BLOKADA_NIP'), duplikat: cnt('DUPLIKAT'), do_ponowienia: cnt('DO_PONOWIENIA'),\n  nowych_zapisanych: nowychZapisanych, liczba_juz_sprawdzonych: juzSprawdzonych,\n  suma_partii_pln: sumaAll, suma_blokad_pln: sumaBlokad,\n  odbiorca: 'spedycja@pccintermodal.firma.test',\n  temat: `[VAT/VIES] ${blokady.length} blokady (${fmt(sumaBlokad)} PLN) z ${rows.length} zleceń last-mile — PCC Intermodal`,\n  html_len: html.length, html\n}}];"
+      }
+    }
+  ],
+  "connections": {
+    "Start ręczny": {
+      "main": [
+        [
+          {
+            "node": "Odczytaj stan PCCI_Kontrola_Przewoznikow",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Odczytaj rejestr PCCI_Kontrahenci",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj rejestr PCCI_Kontrahenci": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj 14 zleceń płatniczych last-mile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj stan PCCI_Kontrola_Przewoznikow": {
+      "main": [
+        [
+          {
+            "node": "Połącz ze stanem poprzednich dni",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj 14 zleceń płatniczych last-mile": {
+      "main": [
+        [
+          {
+            "node": "Połącz ze stanem poprzednich dni",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Połącz ze stanem poprzednich dni": {
+      "main": [
+        [
+          {
+            "node": "Waliduj NIP i wyznacz ścieżkę",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waliduj NIP i wyznacz ścieżkę": {
+      "main": [
+        [
+          {
+            "node": "Rozdziel 4 ścieżki weryfikacji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rozdziel 4 ścieżki weryfikacji": {
+      "main": [
+        [
+          {
+            "node": "Biała Lista VAT MF (PL)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejestr VIES UE",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz błędy NIP (blokada lokalna)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz duplikaty (partia i stan)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Biała Lista VAT MF (PL)": {
+      "main": [
+        [
+          {
+            "node": "Oceń odpowiedź MF VAT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rejestr VIES UE": {
+      "main": [
+        [
+          {
+            "node": "Oceń odpowiedź VIES UE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oceń odpowiedź MF VAT": {
+      "main": [
+        [
+          {
+            "node": "Scal wyniki weryfikacji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oceń odpowiedź VIES UE": {
+      "main": [
+        [
+          {
+            "node": "Scal wyniki weryfikacji",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Oznacz błędy NIP (blokada lokalna)": {
+      "main": [
+        [
+          {
+            "node": "Scal wyniki weryfikacji",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Oznacz duplikaty (partia i stan)": {
+      "main": [
+        [
+          {
+            "node": "Scal wyniki weryfikacji",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Scal wyniki weryfikacji": {
+      "main": [
+        [
+          {
+            "node": "Odfiltruj nowe wpisy do zapisu stanu",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Generuj raport HTML (Spedycja i Zakupy)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odfiltruj nowe wpisy do zapisu stanu": {
+      "main": [
+        [
+          {
+            "node": "Zapisz stan do PCCI_Kontrola_Przewoznikow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "id": "e96f2e34-8d9c-4770-8aef-ee6cc0becd31"
+}

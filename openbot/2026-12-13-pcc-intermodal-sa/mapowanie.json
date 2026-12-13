@@ -1,0 +1,571 @@
+{
+  "workflows": [
+    {
+      "file": "sub-1.json",
+      "workflowId": "41f78924-900b-4739-8f49-2f1b3985841d",
+      "name": "[Noc 2026-12-13b] SUB-1. Kalkulator taryfy PCC, składowania, NCPF i emisji CO2",
+      "nodes": 9
+    },
+    {
+      "file": "wf-01.json",
+      "workflowId": "f7002649-28da-4cd2-ac6e-92ebb24b4c21",
+      "name": "[Noc 2026-12-13b] 1. Poranny monitoring kursu EUR/PLN NBP i marży korytarzy kolejowych",
+      "nodes": 8
+    },
+    {
+      "file": "wf-02.json",
+      "workflowId": "e96f2e34-8d9c-4770-8aef-ee6cc0becd31",
+      "name": "[Noc 2026-12-13b] 2. Weryfikacja podwykonawców drogowych i klientów (Biała lista VAT + VIES + stan)",
+      "nodes": 17
+    },
+    {
+      "file": "wf-03.json",
+      "workflowId": "d0b9efaa-2135-42dc-9c07-6fea6175aa52",
+      "name": "[Noc 2026-12-13b] 3. Trójstronne uzgadnianie faktur intermodalnych, zleceń TMS i przelewów (AI + VAT + Audyt)",
+      "nodes": 62
+    },
+    {
+      "file": "wf-04.json",
+      "workflowId": "44f745e6-db0e-4166-8c59-22bcc5fb4531",
+      "name": "[Noc 2026-12-13b] 4. Nadzór placów 5 terminali PCC, limitu 24h ADR, procedur T1 (NCPF) i certyfikatów CO2",
+      "nodes": 62
+    },
+    {
+      "file": "wf-05.json",
+      "workflowId": "e97483ab-6d33-4570-a77a-8664d98a1ded",
+      "name": "[Noc 2026-12-13b] 5. Hub Agenta AI Dyspozycji 24/7 — triage zleceń, zakazów ADR/RID, SENT i przeszkód kolejowych",
+      "nodes": 68
+    }
+  ],
+  "tables": [
+    {
+      "name": "PCCI_Log_Bledow",
+      "oldId": "0087b617-a7d5-4999-8602-bf3b7fbfbeaa",
+      "columns": [
+        {
+          "name": "workflow",
+          "type": "string"
+        },
+        {
+          "name": "faza",
+          "type": "string"
+        },
+        {
+          "name": "rekord_id",
+          "type": "string"
+        },
+        {
+          "name": "typ_bledu",
+          "type": "string"
+        },
+        {
+          "name": "komunikat",
+          "type": "string"
+        },
+        {
+          "name": "data_bledu",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "PCCI_Audyt_Dyspozycja_AI",
+      "oldId": "e8fc2728-bf70-48aa-a427-636da261d73e",
+      "columns": [
+        {
+          "name": "klucz_zgloszenia",
+          "type": "string"
+        },
+        {
+          "name": "id_zgloszenia",
+          "type": "string"
+        },
+        {
+          "name": "kanal",
+          "type": "string"
+        },
+        {
+          "name": "kontrahent",
+          "type": "string"
+        },
+        {
+          "name": "kolejka",
+          "type": "string"
+        },
+        {
+          "name": "pewnosc_ai",
+          "type": "number"
+        },
+        {
+          "name": "wartosc_pln",
+          "type": "number"
+        },
+        {
+          "name": "decyzja",
+          "type": "string"
+        },
+        {
+          "name": "kto_odpowiada",
+          "type": "string"
+        },
+        {
+          "name": "uzasadnienie",
+          "type": "string"
+        },
+        {
+          "name": "data_audytu",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "PCCI_Audyt_Terminale",
+      "oldId": "36567142-363f-48bf-940c-4b398d28a1d2",
+      "columns": [
+        {
+          "name": "klucz_placowy",
+          "type": "string"
+        },
+        {
+          "name": "nr_kontenera",
+          "type": "string"
+        },
+        {
+          "name": "terminal",
+          "type": "string"
+        },
+        {
+          "name": "klasa_ryzyka",
+          "type": "string"
+        },
+        {
+          "name": "oplata_skladowa_pln",
+          "type": "number"
+        },
+        {
+          "name": "kara_ncpf_pln",
+          "type": "number"
+        },
+        {
+          "name": "oszcz_co2_kg",
+          "type": "number"
+        },
+        {
+          "name": "decyzja",
+          "type": "string"
+        },
+        {
+          "name": "kto_odpowiada",
+          "type": "string"
+        },
+        {
+          "name": "uzasadnienie",
+          "type": "string"
+        },
+        {
+          "name": "data_audytu",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "PCCI_Audyt_Rozliczen",
+      "oldId": "2574bf2d-d757-4456-851c-ba55eedc27d7",
+      "columns": [
+        {
+          "name": "klucz_audytu",
+          "type": "string"
+        },
+        {
+          "name": "nr_faktury",
+          "type": "string"
+        },
+        {
+          "name": "kontrahent",
+          "type": "string"
+        },
+        {
+          "name": "waluta",
+          "type": "string"
+        },
+        {
+          "name": "kwota_pln",
+          "type": "number"
+        },
+        {
+          "name": "roznica_pln",
+          "type": "number"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "zrodlo_decyzji",
+          "type": "string"
+        },
+        {
+          "name": "kto_odpowiada",
+          "type": "string"
+        },
+        {
+          "name": "uzasadnienie",
+          "type": "string"
+        },
+        {
+          "name": "data_audytu",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "PCCI_Kontrola_Przewoznikow",
+      "oldId": "2151c3dd-9901-4b90-8013-b0f97fd1d561",
+      "columns": [
+        {
+          "name": "klucz_kontroli",
+          "type": "string"
+        },
+        {
+          "name": "kod_kontrahenta",
+          "type": "string"
+        },
+        {
+          "name": "nazwa",
+          "type": "string"
+        },
+        {
+          "name": "kraj",
+          "type": "string"
+        },
+        {
+          "name": "nip_vat",
+          "type": "string"
+        },
+        {
+          "name": "kwota_pln",
+          "type": "number"
+        },
+        {
+          "name": "status_kontroli",
+          "type": "string"
+        },
+        {
+          "name": "uwagi",
+          "type": "string"
+        },
+        {
+          "name": "data_kontroli",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "PCCI_Zgloszenia_Operacyjne",
+      "oldId": "558a74b0-7c00-4745-b92d-f0a493a17d01",
+      "columns": [
+        {
+          "name": "id_zgloszenia",
+          "type": "string"
+        },
+        {
+          "name": "kanal",
+          "type": "string"
+        },
+        {
+          "name": "nadawca_firma",
+          "type": "string"
+        },
+        {
+          "name": "kod_kontrahenta",
+          "type": "string"
+        },
+        {
+          "name": "kraj",
+          "type": "string"
+        },
+        {
+          "name": "temat",
+          "type": "string"
+        },
+        {
+          "name": "tresc",
+          "type": "string"
+        },
+        {
+          "name": "kod_korytarza",
+          "type": "string"
+        },
+        {
+          "name": "typ_kontenera",
+          "type": "string"
+        },
+        {
+          "name": "masa_t",
+          "type": "number"
+        },
+        {
+          "name": "nr_un",
+          "type": "string"
+        },
+        {
+          "name": "czy_sent",
+          "type": "boolean"
+        },
+        {
+          "name": "kod_cn_podany",
+          "type": "boolean"
+        },
+        {
+          "name": "godz_przed_startem",
+          "type": "number"
+        },
+        {
+          "name": "wartosc_szac_pln",
+          "type": "number"
+        },
+        {
+          "name": "czy_niejasne_ai",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "PCCI_Plac_Terminalowy",
+      "oldId": "b16ba55d-3b00-47d9-a0d1-4ad49682d315",
+      "columns": [
+        {
+          "name": "id_pozycji",
+          "type": "string"
+        },
+        {
+          "name": "nr_kontenera",
+          "type": "string"
+        },
+        {
+          "name": "nr_zlecenia",
+          "type": "string"
+        },
+        {
+          "name": "terminal",
+          "type": "string"
+        },
+        {
+          "name": "typ_kontenera",
+          "type": "string"
+        },
+        {
+          "name": "pelny_pusty",
+          "type": "string"
+        },
+        {
+          "name": "dni_postoju",
+          "type": "number"
+        },
+        {
+          "name": "czy_adr",
+          "type": "boolean"
+        },
+        {
+          "name": "godziny_adr",
+          "type": "number"
+        },
+        {
+          "name": "t1_otwarte_dni",
+          "type": "number"
+        },
+        {
+          "name": "kod_korytarza",
+          "type": "string"
+        },
+        {
+          "name": "masa_t",
+          "type": "number"
+        },
+        {
+          "name": "strefa_suwnicy",
+          "type": "string"
+        },
+        {
+          "name": "czy_blad_tos",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "PCCI_Zlecenia_Kontenerowe",
+      "oldId": "847930f8-0af4-446e-99eb-35db3f9f24af",
+      "columns": [
+        {
+          "name": "nr_zlecenia",
+          "type": "string"
+        },
+        {
+          "name": "nr_faktury",
+          "type": "string"
+        },
+        {
+          "name": "nr_kontenera",
+          "type": "string"
+        },
+        {
+          "name": "kod_kontrahenta",
+          "type": "string"
+        },
+        {
+          "name": "kod_korytarza",
+          "type": "string"
+        },
+        {
+          "name": "typ_kontenera",
+          "type": "string"
+        },
+        {
+          "name": "masa_t",
+          "type": "number"
+        },
+        {
+          "name": "dystans_km",
+          "type": "number"
+        },
+        {
+          "name": "port_morski",
+          "type": "string"
+        },
+        {
+          "name": "czy_adr",
+          "type": "boolean"
+        },
+        {
+          "name": "nr_un",
+          "type": "string"
+        },
+        {
+          "name": "czy_sent",
+          "type": "boolean"
+        },
+        {
+          "name": "czy_t1",
+          "type": "boolean"
+        },
+        {
+          "name": "waluta",
+          "type": "string"
+        },
+        {
+          "name": "kwota_zlecenia_oryg",
+          "type": "number"
+        },
+        {
+          "name": "status_zlecenia",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "PCCI_Kontrahenci",
+      "oldId": "a399eb6c-9643-40ef-9bf3-9a35808dbdbd",
+      "columns": [
+        {
+          "name": "kod_kontrahenta",
+          "type": "string"
+        },
+        {
+          "name": "nazwa",
+          "type": "string"
+        },
+        {
+          "name": "rola",
+          "type": "string"
+        },
+        {
+          "name": "kraj",
+          "type": "string"
+        },
+        {
+          "name": "nip_vat",
+          "type": "string"
+        },
+        {
+          "name": "krs",
+          "type": "string"
+        },
+        {
+          "name": "iban",
+          "type": "string"
+        },
+        {
+          "name": "waluta_domyslna",
+          "type": "string"
+        },
+        {
+          "name": "termin_dni",
+          "type": "number"
+        },
+        {
+          "name": "limit_kredytowy_pln",
+          "type": "number"
+        },
+        {
+          "name": "uwaga_testowa",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "PCCI_Taryfa_Korytarze",
+      "oldId": "81a9a21a-b44b-4bdc-8535-9a9cd060b100",
+      "columns": [
+        {
+          "name": "kod_korytarza",
+          "type": "string"
+        },
+        {
+          "name": "terminal_pcc",
+          "type": "string"
+        },
+        {
+          "name": "port_hub",
+          "type": "string"
+        },
+        {
+          "name": "waluta",
+          "type": "string"
+        },
+        {
+          "name": "stawka_20",
+          "type": "number"
+        },
+        {
+          "name": "stawka_30",
+          "type": "number"
+        },
+        {
+          "name": "stawka_40",
+          "type": "number"
+        },
+        {
+          "name": "co2_oszcz_kg_20t",
+          "type": "number"
+        },
+        {
+          "name": "dni_wolne_pelny",
+          "type": "number"
+        },
+        {
+          "name": "skladowe_40_dzien_eur",
+          "type": "number"
+        },
+        {
+          "name": "adr_zakaz_skladowania",
+          "type": "boolean"
+        },
+        {
+          "name": "dodatek_portowy_pln",
+          "type": "number"
+        }
+      ]
+    }
+  ],
+  "credentials": "Anthropic account, anthropicApi; przypnij lokalnie. Brak identyfikatora poświadczenia w publikacji."
+}

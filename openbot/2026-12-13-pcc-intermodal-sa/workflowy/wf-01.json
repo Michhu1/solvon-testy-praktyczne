@@ -1,0 +1,232 @@
+{
+  "name": "[Noc 2026-12-13b] 1. Poranny monitoring kursu EUR/PLN NBP i marży korytarzy kolejowych",
+  "nodes": [
+    {
+      "id": "eb00c298-7fa2-4672-ae9f-6c9c8585385c",
+      "name": "Start ręczny",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        80,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "9b0475e9-3f72-44ed-ac8e-d57d21090a22",
+      "name": "Pobierz kursy NBP (Tabela A last/5)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        320,
+        180
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.nbp.pl/api/exchangerates/tables/A/last/5/?format=json",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "0318402f-1d71-435a-9f0a-a0be62c90e15",
+      "name": "Odczytaj korytarze z PCCI_Taryfa_Korytarze",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        300
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "81a9a21a-b44b-4bdc-8535-9a9cd060b100",
+          "mode": "list",
+          "cachedResultName": "PCCI_Taryfa_Korytarze"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "89476ec0-d23d-4c0a-bccb-4ca8939084ca",
+      "name": "Przelicz korytarze EUR i wpływ na marżę",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const tabele = $('Pobierz kursy NBP (Tabela A last/5)').all().map(i => i.json);\nconst ostatnia = tabele[tabele.length - 1];\nconst przedostatnia = tabele[tabele.length - 2] || ostatnia;\nconst pierwsza = tabele[0] || ostatnia;\nconst getRate = (tab, code) => Number((tab.rates || []).find(r => r.code === code)?.mid || 0);\n\nconst waluty = ['EUR', 'USD', 'CHF', 'GBP'].map(kod => {\n  const kurs = getRate(ostatnia, kod);\n  const k1 = getRate(przedostatnia, kod);\n  const k5 = getRate(pierwsza, kod);\n  return {\n    kod, kurs,\n    zmiana_1d_pct: k1 ? Number(((kurs - k1) / k1 * 100).toFixed(2)) : 0,\n    zmiana_5d_pct: k5 ? Number(((kurs - k5) / k5 * 100).toFixed(2)) : 0,\n  };\n});\nconst eur = waluty.find(w => w.kod === 'EUR');\nconst korytarze = $('Odczytaj korytarze z PCCI_Taryfa_Korytarze').all().map(i => i.json).filter(k => k.waluta === 'EUR');\nconst przeliczone = korytarze.map(k => ({\n  kod: k.kod_korytarza,\n  relacja: k.terminal_pcc + ' ↔ ' + k.port_hub,\n  eur_20: k.stawka_20,\n  eur_40: k.stawka_40,\n  pln_20: Math.round(k.stawka_20 * eur.kurs),\n  pln_40: Math.round(k.stawka_40 * eur.kurs),\n  co2_kg: k.co2_oszcz_kg_20t\n}));\n// Szacowany dzienny obrót EUR (50% z 1 340 TEU = 670 TEU × 480 EUR średnio = 321 600 EUR/dzień)\nconst dziennyObrotEur = 321600;\nconst dziennyObrotPln = Math.round(dziennyObrotEur * eur.kurs);\nconst wplyw5dPln = Math.round(dziennyObrotEur * eur.kurs * (eur.zmiana_5d_pct / 100));\nconst czyAlert = Math.abs(eur.zmiana_5d_pct) >= 1.0 || Math.abs(eur.zmiana_1d_pct) >= 0.8;\n\nreturn [{ json: {\n  data_raportu: '2026-12-13',\n  tabela_nbp: ostatnia.no,\n  data_tabeli_nbp: ostatnia.effectiveDate,\n  liczbaTabel: tabele.length,\n  kurs_eur: eur.kurs,\n  zmiana_eur_1d_pct: eur.zmiana_1d_pct,\n  zmiana_eur_5d_pct: eur.zmiana_5d_pct,\n  waluty,\n  liczbaKorytarzyEur: przeliczone.length,\n  korytarze_eur: przeliczone,\n  dzienny_obrot_eur: dziennyObrotEur,\n  dzienny_obrot_pln: dziennyObrotPln,\n  wplyw_5d_pln: wplyw5dPln,\n  czy_alert: czyAlert,\n  ocena: czyAlert ? 'ALERT_KURSOWY' : 'OK'\n}}];"
+      }
+    },
+    {
+      "id": "32213d98-e9ab-4d84-9983-126302d245bd",
+      "name": "Czy wahanie EUR przekracza próg?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        860,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cbcb9a0c-e0c6-478c-95e4-7af8c04f40a6",
+              "leftValue": "={{ $json.czy_alert }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "6ecf637c-80db-4031-ad71-6a58db138b0d",
+      "name": "Generuj mail HTML (Alert CFO)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        180
+      ],
+      "parameters": {
+        "jsCode": "const d = $json;\nconst fmt = n => Math.round(n).toString().replace(/\\B(?=(\\d{3})+(?!\\d))/g, ' ');\nconst rowsW = d.waluty.map(w => `<tr><td><b>${w.kod}</b></td><td>${w.kurs.toFixed(4)} PLN</td><td>${w.zmiana_1d_pct >= 0 ? '+' : ''}${w.zmiana_1d_pct}%</td><td>${w.zmiana_5d_pct >= 0 ? '+' : ''}${w.zmiana_5d_pct}%</td></tr>`).join('');\nconst rowsK = d.korytarze_eur.map(k => `<tr><td><b>${k.kod}</b></td><td>${k.relacja}</td><td>${fmt(k.eur_20)} €</td><td>${fmt(k.eur_40)} €</td><td><b>${fmt(k.pln_40)} PLN</b></td><td>${fmt(k.co2_kg)} kg</td></tr>`).join('');\nconst html = `<!doctype html><html lang=\"pl\"><head><meta charset=\"utf-8\"><style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#1b2430;margin:0;padding:24px}.card{max-width:960px;margin:0 auto;background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.08);overflow:hidden}.hdr{background:#b91c1c;color:#fff;padding:22px 28px}.kpi{display:flex;gap:14px;padding:18px 28px;background:#fef2f2}.box{flex:1;background:#fff;border:1px solid #fecaca;border-radius:8px;padding:12px}.sec{padding:18px 28px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 10px;border-bottom:1px solid #e5e7eb;text-align:left}th{background:#f8fafc}</style></head><body><div class=\"card\"><div class=\"hdr\"><h2 style=\"margin:0\">🚨 ALERT KURSOWY EUR/PLN — PCC Intermodal S.A.</h2><p style=\"margin:6px 0 0\">Tabela NBP ${d.tabela_nbp} (${d.data_tabeli_nbp}) · Ocena: ${d.ocena}</p></div><div class=\"kpi\"><div class=\"box\"><small>Kurs EUR/PLN</small><div style=\"font-size:22px;font-weight:700\">${d.kurs_eur.toFixed(4)} PLN</div></div><div class=\"box\"><small>Zmiana 5 dni</small><div style=\"font-size:22px;font-weight:700;color:#b91c1c\">${d.zmiana_eur_5d_pct}%</div></div><div class=\"box\"><small>Dzienny obrót EUR (670 TEU)</small><div style=\"font-size:22px;font-weight:700\">${fmt(d.dzienny_obrot_pln)} PLN</div></div><div class=\"box\"><small>Wpływ 5d na marżę (zysk 2025: 3,84 mln)</small><div style=\"font-size:22px;font-weight:700\">${d.wplyw_5d_pln >= 0 ? '+' : ''}${fmt(d.wplyw_5d_pln)} PLN/dzień</div></div></div><div class=\"sec\"><h3>Kursy referencyjne NBP</h3><table><tr><th>Waluta</th><th>Kurs</th><th>Zmiana 1d</th><th>Zmiana 5d</th></tr>${rowsW}</table><h3>Przeliczenie 10 korytarzy EUR (Taryfa 06.2025)</h3><table><tr><th>Kod</th><th>Korytarz</th><th>20' EUR</th><th>40'-45' EUR</th><th>40'-45' PLN</th><th>CO₂ EEA (20t)</th></tr>${rowsK}</table></div></div></body></html>`;\nreturn [{ json: { ...d, odbiorca: 'cfo@pccintermodal.firma.test', temat: `[ALERT ${d.ocena}] EUR ${d.kurs_eur.toFixed(4)} PLN (${d.zmiana_eur_5d_pct}% / 5d) — korytarze PCC Intermodal`, html_len: html.length, html } }];"
+      }
+    },
+    {
+      "id": "443c51fd-6762-4ac1-b4fd-a152f6ab0335",
+      "name": "Generuj mail HTML (Raport Sprzedaży)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        420
+      ],
+      "parameters": {
+        "jsCode": "const d = $json;\nconst fmt = n => Math.round(n).toString().replace(/\\B(?=(\\d{3})+(?!\\d))/g, ' ');\nconst rowsW = d.waluty.map(w => `<tr><td><b>${w.kod}</b></td><td>${w.kurs.toFixed(4)} PLN</td><td>${w.zmiana_1d_pct >= 0 ? '+' : ''}${w.zmiana_1d_pct}%</td><td>${w.zmiana_5d_pct >= 0 ? '+' : ''}${w.zmiana_5d_pct}%</td></tr>`).join('');\nconst rowsK = d.korytarze_eur.map(k => `<tr><td><b>${k.kod}</b></td><td>${k.relacja}</td><td>${fmt(k.eur_20)} €</td><td>${fmt(k.eur_40)} €</td><td><b>${fmt(k.pln_40)} PLN</b></td><td>${fmt(k.co2_kg)} kg</td></tr>`).join('');\nconst html = `<!doctype html><html lang=\"pl\"><head><meta charset=\"utf-8\"><style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#1b2430;margin:0;padding:24px}.card{max-width:960px;margin:0 auto;background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.08);overflow:hidden}.hdr{background:#0f4c81;color:#fff;padding:22px 28px}.badge{display:inline-block;background:#16a34a;color:#fff;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}.kpi{display:flex;gap:14px;padding:18px 28px;background:#f0f7ff}.box{flex:1;background:#fff;border:1px solid #dbeafe;border-radius:8px;padding:12px}.sec{padding:18px 28px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 10px;border-bottom:1px solid #e5e7eb;text-align:left}th{background:#f8fafc}</style></head><body><div class=\"card\"><div class=\"hdr\"><div style=\"display:flex;justify-content:space-between;align-items:center\"><h2 style=\"margin:0\">Poranny raport kursów NBP i stawek EUR — PCC Intermodal S.A.</h2><span class=\"badge\">STATUS: ${d.ocena}</span></div><p style=\"margin:6px 0 0;opacity:.9\">Tabela NBP ${d.tabela_nbp} (${d.data_tabeli_nbp}) · Baza: Taryfa Intermodalna 06.2025 (10 korytarzy EUR)</p></div><div class=\"kpi\"><div class=\"box\"><small>Kurs EUR/PLN (NBP)</small><div style=\"font-size:22px;font-weight:700\">${d.kurs_eur.toFixed(4)} PLN</div></div><div class=\"box\"><small>Zmiana 5 dni</small><div style=\"font-size:22px;font-weight:700;color:#15803d\">${d.zmiana_eur_5d_pct >= 0 ? '+' : ''}${d.zmiana_eur_5d_pct}%</div></div><div class=\"box\"><small>Wycena 670 TEU/dzień (EUR)</small><div style=\"font-size:22px;font-weight:700\">${fmt(d.dzienny_obrot_pln)} PLN</div></div><div class=\"box\"><small>Wpływ 5d (vs zysk netto 3,84 mln)</small><div style=\"font-size:22px;font-weight:700\">${d.wplyw_5d_pln >= 0 ? '+' : ''}${fmt(d.wplyw_5d_pln)} PLN/d</div></div></div><div class=\"sec\"><h3>Kursy walut NBP (ostatnie 5 tabel)</h3><table><tr><th>Waluta</th><th>Kurs średni</th><th>Zmiana 1d</th><th>Zmiana 5d</th></tr>${rowsW}</table><h3 style=\"margin-top:20px\">Przeliczenie 10 korytarzy EUR (Hamburg / Rotterdam / Antwerpia / Duisburg)</h3><table><tr><th>Kod</th><th>Korytarz</th><th>Stawka 20'</th><th>Stawka 40'-45'</th><th>40'-45' w PLN</th><th>Oszczędność CO₂ (20t)</th></tr>${rowsK}</table><p style=\"font-size:12px;color:#64748b;margin-top:16px\">Odbiorca: sprzedaz@pccintermodal.firma.test · Przy marży netto 0,55% (2025) próg alarmowy CFO wynosi ±1,0% w 5 dni.</p></div></div></body></html>`;\nreturn [{ json: { ...d, odbiorca: 'sprzedaz@pccintermodal.firma.test', temat: `[NBP ${d.ocena}] EUR ${d.kurs_eur.toFixed(4)} PLN — wycena 10 korytarzy EUR PCC Intermodal`, html_len: html.length, html } }];"
+      }
+    },
+    {
+      "id": "c8f96501-ddeb-4aca-93e3-e3d31330ae84",
+      "name": "Scal wynik raportu",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1400,
+        300
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    }
+  ],
+  "connections": {
+    "Start ręczny": {
+      "main": [
+        [
+          {
+            "node": "Pobierz kursy NBP (Tabela A last/5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pobierz kursy NBP (Tabela A last/5)": {
+      "main": [
+        [
+          {
+            "node": "Odczytaj korytarze z PCCI_Taryfa_Korytarze",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj korytarze z PCCI_Taryfa_Korytarze": {
+      "main": [
+        [
+          {
+            "node": "Przelicz korytarze EUR i wpływ na marżę",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przelicz korytarze EUR i wpływ na marżę": {
+      "main": [
+        [
+          {
+            "node": "Czy wahanie EUR przekracza próg?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy wahanie EUR przekracza próg?": {
+      "main": [
+        [
+          {
+            "node": "Generuj mail HTML (Alert CFO)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generuj mail HTML (Raport Sprzedaży)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generuj mail HTML (Alert CFO)": {
+      "main": [
+        [
+          {
+            "node": "Scal wynik raportu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generuj mail HTML (Raport Sprzedaży)": {
+      "main": [
+        [
+          {
+            "node": "Scal wynik raportu",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "id": "f7002649-28da-4cd2-ac6e-92ebb24b4c21"
+}
