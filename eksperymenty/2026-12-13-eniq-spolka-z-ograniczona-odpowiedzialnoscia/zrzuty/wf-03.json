@@ -1,0 +1,88 @@
+{
+  "wezly": [
+    {
+      "nazwa": "Start ręczny",
+      "plik": "zrzuty/wf-03-wezel-01.png",
+      "podpis": "Start ręczny — start ręczny"
+    },
+    {
+      "nazwa": "Harmonogram nocny",
+      "plik": "zrzuty/wf-03-wezel-02.png",
+      "podpis": "Harmonogram nocny — harmonogram"
+    },
+    {
+      "nazwa": "Pobierz faktury z ERP",
+      "plik": "zrzuty/wf-03-wezel-03.png",
+      "podpis": "Pobierz faktury z ERP — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Rozbij faktury",
+      "plik": "zrzuty/wf-03-wezel-04.png",
+      "podpis": "Rozbij faktury — podział na elementy"
+    },
+    {
+      "nazwa": "Pobierz wolumeny",
+      "plik": "zrzuty/wf-03-wezel-05.png",
+      "podpis": "Pobierz wolumeny — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Pobierz płatności z banku",
+      "plik": "zrzuty/wf-03-wezel-06.png",
+      "podpis": "Pobierz płatności z banku — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Uzgodnij i klasyfikuj",
+      "plik": "zrzuty/wf-03-wezel-07.png",
+      "podpis": "Uzgodnij i klasyfikuj — kod"
+    },
+    {
+      "nazwa": "Czy wyjątek",
+      "plik": "zrzuty/wf-03-wezel-08.png",
+      "podpis": "Czy wyjątek — warunek"
+    },
+    {
+      "nazwa": "Brak wyjątków",
+      "plik": "zrzuty/wf-03-wezel-09.png",
+      "podpis": "Brak wyjątków — koniec ścieżki"
+    },
+    {
+      "nazwa": "Zapisz wyjątki do tabeli",
+      "plik": "zrzuty/wf-03-wezel-10.png",
+      "podpis": "Zapisz wyjątki do tabeli — tabela danych"
+    },
+    {
+      "nazwa": "Zbierz wyjątki",
+      "plik": "zrzuty/wf-03-wezel-11.png",
+      "podpis": "Zbierz wyjątki — zebranie w całość"
+    },
+    {
+      "nazwa": "Zbuduj raport HTML",
+      "plik": "zrzuty/wf-03-wezel-12.png",
+      "podpis": "Zbuduj raport HTML — kod"
+    },
+    {
+      "nazwa": "Wyślij raport do księgowości",
+      "plik": "zrzuty/wf-03-wezel-13.png",
+      "podpis": "Wyślij raport do księgowości — zapytanie HTTP"
+    }
+  ],
+  "output": [
+    {
+      "plik": "zrzuty/wf-03-wezel-03.png",
+      "podpis": "Dane wyjściowe węzła „Pobierz faktury z ERP” w Solvonie"
+    }
+  ],
+  "prezes": {
+    "plik": "zrzuty/wf-03-prezes.png",
+    "zrodlo": "wynik"
+  },
+  "plotno": {
+    "solvon": "zrzuty/wf-03-plotno-solvon.png",
+    "n8n": "zrzuty/wf-03-plotno-n8n.png"
+  },
+  "zloty": {
+    "wejscie": "węzeł „Pobierz faktury z ERP”: numer: FV/2026/11/001; kontrahent: Kontrahent A Sp. z o.o.; kontrakt: K-001; okres: 2026-11; netto: 10000",
+    "solvon": "węzeł „Pobierz faktury z ERP”: numer: FV/2026/11/001; kontrahent: Kontrahent A Sp. z o.o.; kontrakt: K-001; okres: 2026-11; netto: 10000",
+    "n8n": "węzeł „Pobierz faktury z ERP”: numer: FV/2026/11/001; kontrahent: Kontrahent A Sp. z o.o.; kontrakt: K-001; okres: 2026-11; netto: 10000"
+  }
+}

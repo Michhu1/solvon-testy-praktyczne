@@ -1,278 +1,351 @@
 {
   "atrapy": [
     {
-      "zestaw": "kontrakty",
-      "opis": "System kontraktów — identyfikator, okres, wolumen, cena, waluta",
+      "zestaw": "erp",
+      "opis": "Udaje ERP/FK (faktury) oraz dane rozliczeniowe wolumenów MWh i ceny kontraktów",
       "endpointy": [
         {
           "metoda": "GET",
-          "sciezka": "/kontrakty/K-2024-001",
+          "sciezka": "/faktury",
           "status": 200,
-          "odpowiedz": {
-            "okres_od": "2024-01-01",
-            "okres_do": "2024-12-31",
-            "wolumen": 1000,
-            "cena_jednostkowa": 150,
-            "waluta": "PLN",
-            "wersja": "1.0"
-          }
-        },
-        {
-          "metoda": "GET",
-          "sciezka": "/kontrakty/K-2024-002",
-          "status": 200,
-          "odpowiedz": {
-            "okres_od": "2024-02-01",
-            "okres_do": "2024-11-30",
-            "wolumen": 500,
-            "cena_jednostkowa": 200,
-            "waluta": "EUR",
-            "wersja": "1.0"
-          }
-        },
-        {
-          "metoda": "GET",
-          "sciezka": "/kontrakty/NIEZNANY",
-          "status": 404,
-          "odpowiedz": {
-            "blad": "Kontrakt nie znaleziony"
-          }
+          "odpowiedz": [
+            {
+              "numer": "FV/2026/11/001",
+              "kontrahent": "Kontrahent A Sp. z o.o.",
+              "kontrakt": "K-001",
+              "okres": "2026-11",
+              "netto": 10000,
+              "brutto": 12300,
+              "termin": "2026-12-05",
+              "koryguje": null
+            },
+            {
+              "numer": "FV/2026/11/002",
+              "kontrahent": "Kontrahent B S.A.",
+              "kontrakt": "K-002",
+              "okres": "2026-11",
+              "netto": 20000,
+              "brutto": 24600,
+              "termin": "2026-12-01",
+              "koryguje": null
+            },
+            {
+              "numer": "FV/2026/11/003",
+              "kontrahent": "Kontrahent C Sp. z o.o.",
+              "kontrakt": "K-003",
+              "okres": "2026-11",
+              "netto": 8000,
+              "brutto": 9840,
+              "termin": "2026-11-28",
+              "koryguje": null
+            },
+            {
+              "numer": "FV/2026/11/004",
+              "kontrahent": "Kontrahent D Sp. z o.o.",
+              "kontrakt": "K-004",
+              "okres": "2026-11",
+              "netto": 15000,
+              "brutto": 18450,
+              "termin": "2026-12-10",
+              "koryguje": null
+            },
+            {
+              "numer": "FV/2026/11/004",
+              "kontrahent": "Kontrahent D Sp. z o.o.",
+              "kontrakt": "K-004",
+              "okres": "2026-11",
+              "netto": 15000,
+              "brutto": 18450,
+              "termin": "2026-12-10",
+              "koryguje": null
+            },
+            {
+              "numer": "FK/2026/11/001",
+              "kontrahent": "Kontrahent A Sp. z o.o.",
+              "kontrakt": "K-001",
+              "okres": "2026-11",
+              "netto": -1000,
+              "brutto": -1230,
+              "termin": "2026-12-05",
+              "koryguje": "FV/2026/11/001"
+            },
+            {
+              "numer": "FV/2026/11/005",
+              "kontrahent": "Kontrahent E Sp. z o.o.",
+              "kontrakt": "K-005",
+              "okres": "2026-11",
+              "netto": 5000,
+              "brutto": 6150,
+              "termin": "2026-12-12",
+              "koryguje": null
+            },
+            {
+              "numer": "FV/2026/11/006",
+              "kontrahent": "Kontrahent F Sp. z o.o.",
+              "kontrakt": "K-006",
+              "okres": "2026-11",
+              "netto": 3333.33,
+              "brutto": 4100,
+              "termin": "2026-12-08",
+              "koryguje": null
+            }
+          ]
         }
       ]
     },
     {
       "zestaw": "rozliczenia",
-      "opis": "Dane rozliczeniowe — identyfikator kontraktu, okres, faktyczne wolumeny i kwoty",
+      "opis": "Udaje system rozliczeń wolumenów: MWh i cena kontraktowa na kontrakt i okres",
       "endpointy": [
         {
           "metoda": "GET",
-          "sciezka": "/rozliczenia/K-2024-001",
+          "sciezka": "/wolumeny",
           "status": 200,
-          "odpowiedz": {
-            "id_kontraktu": "K-2024-001",
-            "okres": "2024-Q1",
-            "wolumen_faktyczny": 1000,
-            "kwota": 150000,
-            "waluta": "PLN",
-            "data_faktury": "2024-04-05"
-          }
-        },
+          "odpowiedz": [
+            {
+              "kontrakt": "K-001",
+              "okres": "2026-11",
+              "mwh": 100,
+              "cenaPlnMwh": 100
+            },
+            {
+              "kontrakt": "K-002",
+              "okres": "2026-11",
+              "mwh": 200,
+              "cenaPlnMwh": 100
+            },
+            {
+              "kontrakt": "K-003",
+              "okres": "2026-11",
+              "mwh": 80,
+              "cenaPlnMwh": 100
+            },
+            {
+              "kontrakt": "K-004",
+              "okres": "2026-11",
+              "mwh": 150,
+              "cenaPlnMwh": 100
+            },
+            {
+              "kontrakt": "K-005",
+              "okres": "2026-11",
+              "mwh": 50,
+              "cenaPlnMwh": 100
+            },
+            {
+              "kontrakt": "K-006",
+              "okres": "2026-11",
+              "mwh": 33.33,
+              "cenaPlnMwh": 100
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "zestaw": "bank",
+      "opis": "Udaje bank: lista płatności przychodzących",
+      "endpointy": [
         {
           "metoda": "GET",
-          "sciezka": "/rozliczenia/K-2024-002",
+          "sciezka": "/platnosci",
           "status": 200,
-          "odpowiedz": {
-            "id_kontraktu": "K-2024-002",
-            "okres": "2024-Q1",
-            "wolumen_faktyczny": 480,
-            "kwota": 96000,
-            "waluta": "EUR",
-            "data_faktury": "2024-04-10"
-          }
-        },
-        {
-          "metoda": "GET",
-          "sciezka": "/rozliczenia/K-2024-001?okres=2024-Q2",
-          "status": 200,
-          "odpowiedz": {
-            "id_kontraktu": "K-2024-001",
-            "okres": "2024-Q2",
-            "wolumen_faktyczny": 950,
-            "kwota": 142500,
-            "waluta": "PLN",
-            "data_faktury": "2024-07-05"
-          }
+          "odpowiedz": [
+            {
+              "kwota": 11070,
+              "tytul": "FV/2026/11/001 oraz FK/2026/11/001",
+              "data": "2026-12-04"
+            },
+            {
+              "kwota": 24600,
+              "tytul": "FV/2026/11/002",
+              "data": "2026-12-02"
+            },
+            {
+              "kwota": 18450,
+              "tytul": "FV/2026/11/004",
+              "data": "2026-12-09"
+            },
+            {
+              "kwota": 6150,
+              "tytul": "FV/2026/11/005",
+              "data": "2026-12-11"
+            },
+            {
+              "kwota": 4100,
+              "tytul": "FV/2026/11/006",
+              "data": "2026-12-07"
+            }
+          ]
         }
       ]
     }
   ],
   "tabele": [
     {
-      "dataTableId": "TABELA:ControlePakietow",
-      "columns": [
+      "nazwa": "wyjatki_faktur",
+      "kolumny": [
         {
-          "displayName": "ID Pakietu",
+          "name": "numer",
           "type": "string"
         },
         {
-          "displayName": "ID Kontraktu",
+          "name": "kontrahent",
           "type": "string"
         },
         {
-          "displayName": "Okres",
+          "name": "typ",
           "type": "string"
         },
         {
-          "displayName": "Wolumen dokument",
+          "name": "kwotaFaktury",
           "type": "number"
         },
         {
-          "displayName": "Wolumen referencyjna",
+          "name": "kwotaOczekiwana",
           "type": "number"
         },
         {
-          "displayName": "Kwota dokument",
+          "name": "roznicaPln",
           "type": "number"
         },
         {
-          "displayName": "Kwota referencyjna",
+          "name": "roznicaProc",
           "type": "number"
         },
         {
-          "displayName": "Waluta",
+          "name": "dniPoTerminie",
+          "type": "number"
+        },
+        {
+          "name": "ocena",
           "type": "string"
         },
         {
-          "displayName": "Różnica kwota PLN",
-          "type": "number"
-        },
-        {
-          "displayName": "Brakujące pola",
+          "name": "dataRaportu",
           "type": "string"
-        },
-        {
-          "displayName": "Status",
-          "type": "string"
-        },
-        {
-          "displayName": "Timestamp",
-          "type": "date"
         }
-      ]
-    },
-    {
-      "dataTableId": "TABELA:Tolerancje",
-      "columns": [
-        {
-          "displayName": "Typ pola",
-          "type": "string"
-        },
-        {
-          "displayName": "Tolerancja %",
-          "type": "number"
-        },
-        {
-          "displayName": "Tolerancja kwota",
-          "type": "number"
-        }
-      ]
+      ],
+      "wiersze": []
     }
   ],
   "workflow": {
-    "name": "Kontrola kompletności pakietu rozliczeniowego",
+    "name": "Uzgadnianie faktur, kontraktów i płatności z kolejką wyjątków",
     "nodes": [
       {
-        "id": "1",
-        "name": "Start",
+        "id": "n1",
+        "name": "Start ręczny",
         "type": "n8n-nodes-base.manualTrigger",
         "typeVersion": 1,
         "position": [
-          250,
+          0,
           300
         ],
         "parameters": {}
       },
       {
-        "id": "2",
-        "name": "Dane testowe pakietu",
-        "type": "n8n-nodes-base.set",
-        "typeVersion": 3.4,
+        "id": "n2",
+        "name": "Harmonogram nocny",
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1.2,
         "position": [
-          450,
-          300
+          0,
+          100
         ],
         "parameters": {
-          "assignments": {
-            "assignments": [
+          "rule": {
+            "interval": [
               {
-                "name": "pakiety",
-                "value": "=[{\n  \"id\": \"PAK-001-OK\",\n  \"id_kontraktu\": \"K-2024-001\",\n  \"okres\": \"2024-Q1\",\n  \"wolumen\": 1000,\n  \"kwota\": 150000.00,\n  \"waluta\": \"PLN\",\n  \"data_dokumentu\": \"2024-04-05\"\n},\n{\n  \"id\": \"PAK-002-NIECZYTELNY\",\n  \"id_kontraktu\": \"K-2024-002\",\n  \"okres\": \"2024-Q1\",\n  \"wolumen\": null,\n  \"kwota\": 96000.00,\n  \"waluta\": \"EUR\",\n  \"data_dokumentu\": \"2024-04-10\",\n  \"_uwaga\": \"brak wolumenu\"\n},\n{\n  \"id\": \"PAK-003-ROZNICA\",\n  \"id_kontraktu\": \"K-2024-001\",\n  \"okres\": \"2024-Q2\",\n  \"wolumen\": 980,\n  \"kwota\": 147000.00,\n  \"waluta\": \"PLN\",\n  \"data_dokumentu\": \"2024-07-05\"\n},\n{\n  \"id\": \"PAK-004-BRAK-KONTRAKTU\",\n  \"id_kontraktu\": \"K-NIEZNANY-999\",\n  \"okres\": \"2024-Q1\",\n  \"wolumen\": 500,\n  \"kwota\": 50000.00,\n  \"waluta\": \"PLN\",\n  \"data_dokumentu\": \"2024-04-15\"\n}]",
-                "type": "json"
+                "field": "days",
+                "triggerAtHour": 2
               }
             ]
-          },
-          "options": {}
-        }
-      },
-      {
-        "id": "3",
-        "name": "Rozłóż pakiety",
-        "type": "n8n-nodes-base.splitOut",
-        "typeVersion": 1,
-        "position": [
-          650,
-          300
-        ],
-        "parameters": {
-          "fieldToSplitOut": "pakiety",
-          "include": "noOtherFields",
-          "options": {}
-        }
-      },
-      {
-        "id": "4",
-        "name": "Ekstraktor pól pakietu",
-        "type": "@n8n/n8n-nodes-langchain.informationExtractor",
-        "typeVersion": 1.1,
-        "position": [
-          850,
-          300
-        ],
-        "parameters": {
-          "text": "={{ JSON.stringify($json) }}",
-          "schemaType": "manual",
-          "inputSchema": {
-            "type": "object",
-            "properties": {
-              "id_pakietu": {
-                "type": "string",
-                "description": "Identyfikator pakietu"
-              },
-              "id_kontraktu": {
-                "type": "string",
-                "description": "Identyfikator kontraktu"
-              },
-              "okres": {
-                "type": "string",
-                "description": "Okres rozliczeniowy (YYYY-Q#)"
-              },
-              "wolumen": {
-                "type": "number",
-                "description": "Wolumen z dokumentu"
-              },
-              "kwota": {
-                "type": "number",
-                "description": "Kwota całkowita z dokumentu"
-              },
-              "waluta": {
-                "type": "string",
-                "description": "Kod waluty (PLN, EUR)"
-              }
-            },
-            "required": [
-              "id_pakietu",
-              "id_kontraktu",
-              "okres",
-              "wolumen",
-              "kwota",
-              "waluta"
-            ]
-          },
-          "options": {}
-        },
-        "credentials": {
-          "anthropicApi": {
-            "name": "Nocny model (pośrednik) 2026-12-13"
           }
         }
       },
       {
-        "id": "5",
-        "name": "Sprawdź brakujące pola",
-        "type": "n8n-nodes-base.if",
-        "typeVersion": 2.4,
+        "id": "n3",
+        "name": "Pobierz faktury z ERP",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
         "position": [
-          1050,
+          260,
+          300
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "http://pomocnik:5785/atrapy/erp/faktury",
+          "options": {}
+        }
+      },
+      {
+        "id": "n4",
+        "name": "Rozbij faktury",
+        "type": "n8n-nodes-base.splitOut",
+        "typeVersion": 1,
+        "position": [
+          500,
+          300
+        ],
+        "parameters": {
+          "fieldToSplitOut": "data",
+          "include": "noOtherFields",
+          "options": {}
+        },
+        "onError": "continueRegularOutput"
+      },
+      {
+        "id": "n5",
+        "name": "Pobierz wolumeny",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          260,
+          520
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "http://pomocnik:5785/atrapy/rozliczenia/wolumeny",
+          "options": {}
+        }
+      },
+      {
+        "id": "n6",
+        "name": "Pobierz płatności z banku",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          260,
+          740
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "http://pomocnik:5785/atrapy/bank/platnosci",
+          "options": {}
+        }
+      },
+      {
+        "id": "n7",
+        "name": "Uzgodnij i klasyfikuj",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          760,
+          300
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "const faktury = $('Pobierz faktury z ERP').first().json;\nconst fv = Array.isArray(faktury) ? faktury : (faktury.data || Object.values(faktury));\nlet wol = $('Pobierz wolumeny').first().json;\nwol = Array.isArray(wol) ? wol : (wol.data || Object.values(wol));\nlet pl = $('Pobierz płatności z banku').first().json;\npl = Array.isArray(pl) ? pl : (pl.data || Object.values(pl));\nconst dzis = new Date('2026-12-13');\nconst r2 = x => Math.round(x * 100) / 100;\nconst wyniki = [];\nconst widziane = new Set();\nfor (const f of fv) {\n  const klucz = f.numer;\n  const duplikat = widziane.has(klucz) && !f.koryguje;\n  widziane.add(klucz);\n  const w = wol.find(x => x.kontrakt === f.kontrakt && x.okres === f.okres);\n  const oczekNetto = w ? r2(w.mwh * w.cenaPlnMwh) : null;\n  // korekta: porównujemy sumę netto faktury i korekt z oczekiwanym\n  let nettoLacznie = f.netto;\n  if (!f.koryguje) {\n    for (const k of fv) if (k.koryguje === f.numer) nettoLacznie = r2(nettoLacznie + k.netto);\n  }\n  let typ = 'ok';\n  let roznica = 0;\n  let proc = 0;\n  if (f.koryguje) {\n    typ = 'korekta';\n  } else if (duplikat) {\n    typ = 'duplikat';\n  } else if (oczekNetto === null) {\n    typ = 'brak_rozliczenia';\n  } else {\n    roznica = r2(nettoLacznie - oczekNetto);\n    proc = oczekNetto ? Math.abs(roznica) / oczekNetto * 100 : 0;\n    if (Math.abs(roznica) <= 0.01) { typ = 'ok'; roznica = 0; proc = 0; }\n    else typ = 'kwota';\n  }\n  // płatności: dopasowanie po tytule, płatność zbiorcza sumuje się dla wszystkich numerów w tytule\n  let zaplacono = 0;\n  for (const p of pl) {\n    if ((p.tytul || '').includes(f.numer)) {\n      const numery = fv.filter(x => (p.tytul || '').includes(x.numer));\n      const sumaBrutto = r2(numery.reduce((s, x) => s + x.brutto, 0));\n      zaplacono += (sumaBrutto === 0 ? 0 : p.kwota * (f.brutto / sumaBrutto));\n    }\n  }\n  zaplacono = r2(zaplacono);\n  const termin = new Date(f.termin);\n  const dni = Math.max(0, Math.floor((dzis - termin) / 86400000));\n  const nieoplacona = !f.koryguje && !duplikat && Math.abs(zaplacono - f.brutto) > 0.01 && zaplacono < f.brutto;\n  if (typ === 'ok' && nieoplacona && dni > 0) typ = 'brak_platnosci';\n  let ocena = 'ok';\n  if (typ === 'duplikat') ocena = 'źle';\n  else if (typ === 'brak_platnosci') ocena = 'źle';\n  else if (typ === 'brak_rozliczenia') ocena = 'uwaga';\n  else if (typ === 'kwota') ocena = proc > 2 ? 'źle' : (proc > 0.5 ? 'uwaga' : 'ok');\n  wyniki.push({ json: { numer: f.numer, kontrahent: f.kontrahent, typ, kwotaFaktury: nettoLacznie, kwotaOczekiwana: oczekNetto, roznicaPln: roznica, roznicaProc: r2(proc), dniPoTerminie: dni, zaplacono, ocena, dataRaportu: '2026-12-13' } });\n}\nreturn wyniki;"
+        }
+      },
+      {
+        "id": "n8",
+        "name": "Czy wyjątek",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          1020,
           300
         ],
         "parameters": {
@@ -285,11 +358,19 @@
             },
             "conditions": [
               {
-                "leftValue": "={{ $json.wolumen == null || $json.kwota == null }}",
-                "rightValue": true,
+                "leftValue": "={{ $json.ocena }}",
+                "rightValue": "ok",
                 "operator": {
-                  "type": "boolean",
-                  "operation": "equals"
+                  "type": "string",
+                  "operation": "notEquals"
+                }
+              },
+              {
+                "leftValue": "={{ $json.typ }}",
+                "rightValue": "korekta",
+                "operator": {
+                  "type": "string",
+                  "operation": "notEquals"
                 }
               }
             ],
@@ -299,494 +380,212 @@
         }
       },
       {
-        "id": "6",
-        "name": "Zaznacz uwaga - brakujące pola",
-        "type": "n8n-nodes-base.set",
-        "typeVersion": 3.4,
+        "id": "n9",
+        "name": "Brak wyjątków",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
         "position": [
-          1250,
-          150
+          1260,
+          480
         ],
-        "parameters": {
-          "assignments": {
-            "assignments": [
-              {
-                "name": "status",
-                "value": "uwaga",
-                "type": "string"
-              },
-              {
-                "name": "brakujace_pola",
-                "value": "={{ ($json.wolumen == null ? 'wolumen,' : '') + ($json.kwota == null ? 'kwota,' : '') }}",
-                "type": "string"
-              }
-            ]
-          },
-          "keepOnlySet": false,
-          "options": {}
-        }
+        "parameters": {}
       },
       {
-        "id": "7",
-        "name": "Pobierz kontrakt",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.5,
-        "position": [
-          1250,
-          350
-        ],
-        "parameters": {
-          "method": "GET",
-          "url": "=http://pomocnik:5785/atrapy/kontrakty/{{ encodeURIComponent($json.id_kontraktu) }}",
-          "authentication": "none",
-          "options": {},
-          "continueOnFail": true
-        }
-      },
-      {
-        "id": "8",
-        "name": "Sprawdź dostępność kontraktu",
-        "type": "n8n-nodes-base.if",
-        "typeVersion": 2.4,
-        "position": [
-          1450,
-          350
-        ],
-        "parameters": {
-          "conditions": {
-            "options": {
-              "caseSensitive": true,
-              "leftValue": "",
-              "typeValidation": "strict",
-              "version": 2
-            },
-            "conditions": [
-              {
-                "leftValue": "={{ $response.status != 200 }}",
-                "rightValue": true,
-                "operator": {
-                  "type": "boolean",
-                  "operation": "equals"
-                }
-              }
-            ],
-            "combinator": "and"
-          },
-          "options": {}
-        }
-      },
-      {
-        "id": "9",
-        "name": "Zaznacz źle - brak kontraktu",
-        "type": "n8n-nodes-base.set",
-        "typeVersion": 3.4,
-        "position": [
-          1650,
-          250
-        ],
-        "parameters": {
-          "assignments": {
-            "assignments": [
-              {
-                "name": "status",
-                "value": "źle",
-                "type": "string"
-              },
-              {
-                "name": "brakujace_pola",
-                "value": "brak_kontraktu",
-                "type": "string"
-              },
-              {
-                "name": "wolumen_referencyjna",
-                "value": null,
-                "type": "json"
-              },
-              {
-                "name": "kwota_referencyjna",
-                "value": null,
-                "type": "json"
-              }
-            ]
-          },
-          "keepOnlySet": false,
-          "options": {}
-        }
-      },
-      {
-        "id": "10",
-        "name": "Pobierz dane rozliczeniowe",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.5,
-        "position": [
-          1650,
-          400
-        ],
-        "parameters": {
-          "method": "GET",
-          "url": "=http://pomocnik:5785/atrapy/rozliczenia/{{ encodeURIComponent($json.id_kontraktu) }}",
-          "authentication": "none",
-          "sendQuery": true,
-          "specifyQuery": "keypair",
-          "queryParameters": {
-            "parameters": [
-              {
-                "name": "okres",
-                "value": "={{ $json.okres }}"
-              }
-            ]
-          },
-          "options": {},
-          "continueOnFail": true
-        }
-      },
-      {
-        "id": "11",
-        "name": "Przygotuj porównanie",
-        "type": "n8n-nodes-base.set",
-        "typeVersion": 3.4,
-        "position": [
-          1850,
-          400
-        ],
-        "parameters": {
-          "assignments": {
-            "assignments": [
-              {
-                "name": "wolumen_referencyjna",
-                "value": "={{ $json.wolumen_faktyczny }}",
-                "type": "number"
-              },
-              {
-                "name": "kwota_referencyjna",
-                "value": "={{ $json.kwota }}",
-                "type": "number"
-              }
-            ]
-          },
-          "keepOnlySet": false,
-          "options": {}
-        }
-      },
-      {
-        "id": "12",
-        "name": "Oblicz różnice",
-        "type": "n8n-nodes-base.code",
-        "typeVersion": 2,
-        "position": [
-          2050,
-          400
-        ],
-        "parameters": {
-          "mode": "runOnceForEachItem",
-          "jsCode": "const item = $input.item;\nconst doc = item.json;\nconst ref = item.json;\n\n// Tolerancje\nconst tol_wolumen_pct = 2;\nconst tol_kwota_pct = 1;\nconst tol_kwota_abs = 500;\n\n// Różnica wolumenu\nconst diff_wolumen = Math.abs((doc.wolumen || 0) - (ref.wolumen_referencyjna || 0));\nconst diff_wolumen_pct = ref.wolumen_referencyjna ? (diff_wolumen / ref.wolumen_referencyjna) * 100 : 0;\n\n// Różnica kwoty\nconst diff_kwota = Math.abs((doc.kwota || 0) - (ref.kwota_referencyjna || 0));\nconst diff_kwota_pct = ref.kwota_referencyjna ? (diff_kwota / ref.kwota_referencyjna) * 100 : 0;\n\n// Tolerancja przekroczona?\nconst wolumen_ok = diff_wolumen_pct <= tol_wolumen_pct;\nconst kwota_ok = (diff_kwota_pct <= tol_kwota_pct) || (diff_kwota <= tol_kwota_abs);\n\nreturn {\n  ...item.json,\n  roznica_kwota_pln: diff_kwota,\n  roznica_wolumen: diff_wolumen,\n  wolumen_ok: wolumen_ok,\n  kwota_ok: kwota_ok\n};"
-        }
-      },
-      {
-        "id": "13",
-        "name": "Ustal ostateczny status",
-        "type": "n8n-nodes-base.code",
-        "typeVersion": 2,
-        "position": [
-          2250,
-          400
-        ],
-        "parameters": {
-          "mode": "runOnceForEachItem",
-          "jsCode": "const item = $input.item.json;\n\nlet status = 'ok';\nlet brakujace = [];\n\nif (item.status === 'uwaga' || item.status === 'źle') {\n  status = item.status;\n  brakujace.push(item.brakujace_pola || '');\n}\n\nif (!item.wolumen_ok) {\n  status = 'źle';\n  brakujace.push('wolumen_poza_tolerancja');\n}\n\nif (!item.kwota_ok) {\n  status = 'źle';\n  brakujace.push('kwota_poza_tolerancja');\n}\n\nreturn {\n  ...item,\n  status: status,\n  brakujace_pola: brakujace.filter(b => b).join('; ')\n};"
-        }
-      },
-      {
-        "id": "14",
-        "name": "Zapisz do tabeli",
+        "id": "n10",
+        "name": "Zapisz wyjątki do tabeli",
         "type": "n8n-nodes-base.dataTable",
-        "typeVersion": 1.1,
+        "typeVersion": 1,
         "position": [
-          2450,
-          400
+          1260,
+          200
         ],
         "parameters": {
+          "resource": "row",
           "operation": "insert",
           "dataTableId": {
             "__rl": true,
             "mode": "id",
-            "value": "TABELA:ControlePakietow"
+            "value": "TABELA:wyjatki_faktur"
           },
           "columns": {
-            "mappingMode": "defineByMapping",
-            "value": {
-              "id_pakietu": "={{ $json.id_pakietu }}",
-              "id_kontraktu": "={{ $json.id_kontraktu }}",
-              "okres": "={{ $json.okres }}",
-              "wolumen_dokument": "={{ $json.wolumen }}",
-              "wolumen_referencyja": "={{ $json.wolumen_referencyjna }}",
-              "kwota_dokument": "={{ $json.kwota }}",
-              "kwota_referencyjna": "={{ $json.kwota_referencyjna }}",
-              "waluta": "={{ $json.waluta }}",
-              "roznica_kwota_pln": "={{ $json.roznica_kwota_pln }}",
-              "brakujace_pola": "={{ $json.brakujace_pola }}",
-              "status": "={{ $json.status }}",
-              "timestamp": "={{ new Date().toISOString() }}"
-            }
-          },
-          "options": {}
-        }
+            "mappingMode": "autoMapInputData",
+            "value": null
+          }
+        },
+        "onError": "continueRegularOutput"
       },
       {
-        "id": "15",
-        "name": "Zbierz wyniki",
+        "id": "n11",
+        "name": "Zbierz wyjątki",
         "type": "n8n-nodes-base.aggregate",
         "typeVersion": 1,
         "position": [
-          2650,
-          400
+          1500,
+          200
         ],
         "parameters": {
           "aggregate": "aggregateAllItemData",
+          "destinationFieldName": "wyjatki",
           "options": {}
         }
       },
       {
-        "id": "16",
-        "name": "Przygotuj raport HTML",
+        "id": "n12",
+        "name": "Zbuduj raport HTML",
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          2850,
-          400
+          1740,
+          200
         ],
         "parameters": {
           "mode": "runOnceForAllItems",
-          "jsCode": "const items = $input.all().map(i => i.json);\n\nconst ok = items.filter(i => i.status === 'ok');\nconst uwaga = items.filter(i => i.status === 'uwaga');\nconst zle = items.filter(i => i.status === 'źle');\n\nconst suma_ok = ok.reduce((s, i) => s + (i.kwota_dokument || 0), 0);\nconst suma_uwaga = uwaga.reduce((s, i) => s + (i.kwota_dokument || 0), 0);\nconst suma_zle = zle.reduce((s, i) => s + (i.kwota_dokument || 0), 0);\n\nconst getStatusKolor = (status) => {\n  if (status === 'ok') return '#e6f4ea';\n  if (status === 'uwaga') return '#fff4e5';\n  if (status === 'źle') return '#fde7e9';\n  return '#ffffff';\n};\n\nconst getStatusSymbol = (status) => {\n  if (status === 'ok') return '✓';\n  if (status === 'uwaga') return '⚠';\n  if (status === 'źle') return '✗';\n  return '?';\n};\n\nlet tabelaHTML = '<table border=\"1\" cellpadding=\"6\" style=\"border-collapse: collapse; font-family: Arial, sans-serif; font-size: 12px;\">';\ntabelaHTML += '<tr style=\"background: #f0f0f0;\"><th>Pakiet</th><th>Kontrakt</th><th>Okres</th><th>Wolumen dok.</th><th>Wolumen ref.</th><th>Kwota dok. (PLN)</th><th>Kwota ref. (PLN)</th><th>Różnica</th><th>Uwagi</th><th>Status</th></tr>';\n\nitems.forEach(i => {\n  const kolor = getStatusKolor(i.status);\n  const symbol = getStatusSymbol(i.status);\n  tabelaHTML += `<tr><td>${i.id_pakietu}</td><td>${i.id_kontraktu}</td><td>${i.okres}</td><td>${i.wolumen_dokument !== null ? i.wolumen_dokument : '—'}</td><td>${i.wolumen_referencyja !== null ? i.wolumen_referencyja : '—'}</td><td>${i.kwota_dokument.toFixed(2)}</td><td>${i.kwota_referencyjna !== null ? i.kwota_referencyjna.toFixed(2) : '—'}</td><td>${i.roznica_kwota_pln !== null ? i.roznica_kwota_pln.toFixed(2) : '—'}</td><td>${i.brakujace_pola || '—'}</td><td style=\"background: ${kolor}; text-align: center;\">${symbol} ${i.status}</td></tr>`;\n});\n\ntabelaHTML += '</table>';\n\nconst podsumowanie = `\n<h3>Podsumowanie kontroli (${new Date().toLocaleString('pl-PL')})</h3>\n<ul>\n  <li><strong style=\"color: #2d5016;\">Kompletne i zgodne (OK):</strong> ${ok.length} pakietów, suma ${suma_ok.toFixed(2)} PLN</li>\n  <li><strong style=\"color: #9d6e13;\">Wymaga uwagi:</strong> ${uwaga.length} pakietów, suma ${suma_uwaga.toFixed(2)} PLN</li>\n  <li><strong style=\"color: #a50e0e;\">Niezgodne (źle):</strong> ${zle.length} pakietów, suma ${suma_zle.toFixed(2)} PLN</li>\n</ul>\n<p><strong>Razem:</strong> ${items.length} pakietów, łączna wartość ${(suma_ok + suma_uwaga + suma_zle).toFixed(2)} PLN</p>\n`;\n\nreturn {\n  json: {\n    raport_html: tabelaHTML,\n    podsumowanie: podsumowanie,\n    liczba_ok: ok.length,\n    liczba_uwaga: uwaga.length,\n    liczba_zle: zle.length,\n    suma_ok: suma_ok,\n    suma_uwaga: suma_uwaga,\n    suma_zle: suma_zle,\n    data: new Date().toISOString()\n  }\n};"
+          "language": "javaScript",
+          "jsCode": "const w = $input.first().json.wyjatki || [];\nconst kol = { 'ok': '#e6f4ea', 'uwaga': '#fff4e5', 'źle': '#fde7e9' };\nconst sumaSpornych = w.reduce((s, x) => s + Math.abs(x.roznicaPln || 0) + ((x.typ === 'brak_platnosci' || x.typ === 'duplikat') ? Math.abs(x.kwotaFaktury || 0) : 0), 0);\nconst sumaTxt = sumaSpornych.toFixed(2).replace('.', ',');\nconst wiersze = w.map(x => `<tr><td>${x.numer}</td><td>${x.kontrahent}</td><td>${x.typ}</td><td>${x.kwotaFaktury}</td><td>${x.kwotaOczekiwana === null ? '-' : x.kwotaOczekiwana}</td><td>${x.roznicaPln} (${x.roznicaProc}%)</td><td>${x.dniPoTerminie}</td><td style=\"background:${kol[x.ocena]}\">${x.ocena}</td></tr>`).join('');\nconst html = `<p><b>Suma kwot spornych: ${sumaTxt} PLN</b></p><table border=\"1\" cellpadding=\"6\"><tr><th>Faktura</th><th>Kontrahent</th><th>Typ</th><th>Kwota faktury</th><th>Oczekiwana</th><th>Różnica PLN (%)</th><th>Dni po terminie</th><th>Ocena</th></tr>${wiersze}</table>`;\nconst text = w.map(x => `${x.numer} | ${x.typ} | ${x.roznicaPln} PLN (${x.roznicaProc}%) | ${x.dniPoTerminie} dni | ${x.ocena}`).join('\\n');\nreturn [{ json: { temat: `${w.length} wyjątków do sprawdzenia, ${sumaTxt} PLN spornych`, html, text: `Suma kwot spornych: ${sumaTxt} PLN\\n` + text } }];"
         }
       },
       {
-        "id": "17",
-        "name": "Wyślij raport mailem",
+        "id": "n13",
+        "name": "Wyślij raport do księgowości",
         "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.5,
+        "typeVersion": 4.2,
         "position": [
-          3050,
-          400
+          1980,
+          200
         ],
         "parameters": {
           "method": "POST",
           "url": "http://mailpit:8025/api/v1/send",
-          "authentication": "none",
           "sendBody": true,
           "specifyBody": "json",
-          "jsonBody": "={{ JSON.stringify({ From: { Email: 'noc@solvon.test' }, To: [{ Email: 'kontrola@firma.test' }], Subject: `Raport kontroli: ${$json.liczba_ok} OK, ${$json.liczba_uwaga} uwaga, ${$json.liczba_zle} niezgodnych`, Text: $json.podsumowanie, HTML: `${$json.podsumowanie}<br/>${$json.raport_html}` }) }}",
+          "jsonBody": "={{ JSON.stringify({ From: { Email: 'noc@solvon.test' }, To: [{ Email: 'ksiegowosc@firma.test' }], Subject: $json.temat, Text: $json.text, HTML: $json.html }) }}",
           "options": {}
         }
-      },
-      {
-        "id": "18",
-        "name": "Zatwierdzenie człowieka",
-        "type": "n8n-nodes-base.noOp",
-        "typeVersion": 1,
-        "position": [
-          3250,
-          400
-        ],
-        "parameters": {}
       }
     ],
     "connections": {
-      "Start": {
+      "Start ręczny": {
         "main": [
           [
             {
-              "node": "Dane testowe pakietu",
+              "node": "Pobierz faktury z ERP",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Dane testowe pakietu": {
+      "Harmonogram nocny": {
         "main": [
           [
             {
-              "node": "Rozłóż pakiety",
+              "node": "Pobierz faktury z ERP",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Rozłóż pakiety": {
+      "Pobierz faktury z ERP": {
         "main": [
           [
             {
-              "node": "Ekstraktor pól pakietu",
+              "node": "Rozbij faktury",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Ekstraktor pól pakietu": {
+      "Rozbij faktury": {
         "main": [
           [
             {
-              "node": "Sprawdź brakujące pola",
+              "node": "Pobierz wolumeny",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Sprawdź brakujące pola": {
+      "Pobierz wolumeny": {
         "main": [
           [
             {
-              "node": "Pobierz kontrakt",
+              "node": "Pobierz płatności z banku",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Pobierz płatności z banku": {
+        "main": [
+          [
+            {
+              "node": "Uzgodnij i klasyfikuj",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Uzgodnij i klasyfikuj": {
+        "main": [
+          [
+            {
+              "node": "Czy wyjątek",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Czy wyjątek": {
+        "main": [
+          [
+            {
+              "node": "Zapisz wyjątki do tabeli",
               "type": "main",
               "index": 0
             }
           ],
           [
             {
-              "node": "Zaznacz uwaga - brakujące pola",
+              "node": "Brak wyjątków",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Zaznacz uwaga - brakujące pola": {
+      "Zapisz wyjątki do tabeli": {
         "main": [
           [
             {
-              "node": "Zbierz wyniki",
+              "node": "Zbierz wyjątki",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Pobierz kontrakt": {
+      "Zbierz wyjątki": {
         "main": [
           [
             {
-              "node": "Sprawdź dostępność kontraktu",
+              "node": "Zbuduj raport HTML",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Sprawdź dostępność kontraktu": {
+      "Zbuduj raport HTML": {
         "main": [
           [
             {
-              "node": "Pobierz dane rozliczeniowe",
-              "type": "main",
-              "index": 0
-            }
-          ],
-          [
-            {
-              "node": "Zaznacz źle - brak kontraktu",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Zaznacz źle - brak kontraktu": {
-        "main": [
-          [
-            {
-              "node": "Zbierz wyniki",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Pobierz dane rozliczeniowe": {
-        "main": [
-          [
-            {
-              "node": "Przygotuj porównanie",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Przygotuj porównanie": {
-        "main": [
-          [
-            {
-              "node": "Oblicz różnice",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Oblicz różnice": {
-        "main": [
-          [
-            {
-              "node": "Ustal ostateczny status",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Ustal ostateczny status": {
-        "main": [
-          [
-            {
-              "node": "Zapisz do tabeli",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Zapisz do tabeli": {
-        "main": [
-          [
-            {
-              "node": "Zbierz wyniki",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Zbierz wyniki": {
-        "main": [
-          [
-            {
-              "node": "Przygotuj raport HTML",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Przygotuj raport HTML": {
-        "main": [
-          [
-            {
-              "node": "Wyślij raport mailem",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Wyślij raport mailem": {
-        "main": [
-          [
-            {
-              "node": "Zatwierdzenie człowieka",
+              "node": "Wyślij raport do księgowości",
               "type": "main",
               "index": 0
             }
@@ -798,5 +597,5 @@
       "executionOrder": "v1"
     }
   },
-  "oczekiwane": "Po uruchomieniu od Manual Trigger:\n1. Workflow przetworzy 4 pakiety testowe:\n   - PAK-001-OK: kompletne dane, zgodne z kontraktem K-2024-001, status = 'ok' (✓)\n   - PAK-002-NIECZYTELNY: brak wolumenu, status = 'uwaga' (⚠), brakujace_pola = 'brak wolumenu'\n   - PAK-003-ROZNICA: przychylnie — wolumen 980 vs 950 (3% > tolerancja 2%), kwota 147000 vs 142500 (3% > tolerancja 1%), status = 'źle' (✗)\n   - PAK-004-BRAK-KONTRAKTU: ID kontraktu K-NIEZNANY-999 nie istnieje (404), status = 'źle' (✗), brakujace_pola = 'brak_kontraktu'\n\n2. Każdy rekord zapisze się do Data Table TABELA:ControlePakietow z kolumnami: id_pakietu, id_kontraktu, okres, wolumen_dokument, wolumen_referencyjna, kwota_dokument, kwota_referencyjna, waluta, roznica_kwota_pln, brakujace_pola, status, timestamp.\n\n3. Workflow wygeneruje raport HTML:\n   - Tabela z szczegółami każdego pakietu\n   - Kolumna 'Status' z kolorowaniem: zielone (#e6f4ea) dla ok, żółte (#fff4e5) dla uwagi, czerwone (#fde7e9) dla niezgodnych\n   - Podsumowanie: 1 OK (150000 PLN), 1 uwaga (96000 EUR), 2 niezgodne (147000+50000 PLN)\n\n4. Mail wysłany na kontrola@firma.test z tematem zawierającym liczby statusów i mailem HTML z tabelą oraz podsumowaniem.\n\n5. Workflow zatrzyma się w węźle 'Zatwierdzenie człowieka' (noOp) — tutaj człowiek podejmuje decyzję o przekazaniu dalej lub powrocie do poprawy."
+  "oczekiwane": "Brak błędu po stronie Solvona. Był to błąd grafu: węzeł Rozbij faktury był sierotą. Po podpięciu ma wejście z Pobierz faktury z ERP i wyjście do Pobierz wolumeny."
 }

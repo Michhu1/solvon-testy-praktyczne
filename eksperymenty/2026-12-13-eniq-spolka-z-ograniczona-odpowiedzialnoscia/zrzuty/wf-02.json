@@ -1,0 +1,94 @@
+{
+  "wezly": [
+    {
+      "nazwa": "Start ręczny",
+      "plik": "zrzuty/wf-02-wezel-01.png",
+      "podpis": "Start ręczny — start ręczny"
+    },
+    {
+      "nazwa": "Codziennie rano",
+      "plik": "zrzuty/wf-02-wezel-02.png",
+      "podpis": "Codziennie rano — harmonogram"
+    },
+    {
+      "nazwa": "Odczyt kontraktów",
+      "plik": "zrzuty/wf-02-wezel-03.png",
+      "podpis": "Odczyt kontraktów — tabela danych"
+    },
+    {
+      "nazwa": "Ustal dzień dostawy",
+      "plik": "zrzuty/wf-02-wezel-04.png",
+      "podpis": "Ustal dzień dostawy — kod"
+    },
+    {
+      "nazwa": "Pobierz ceny PSE",
+      "plik": "zrzuty/wf-02-wezel-05.png",
+      "podpis": "Pobierz ceny PSE — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Czy jest kontrakt EUR",
+      "plik": "zrzuty/wf-02-wezel-06.png",
+      "podpis": "Czy jest kontrakt EUR — warunek"
+    },
+    {
+      "nazwa": "Pobierz kurs ECB",
+      "plik": "zrzuty/wf-02-wezel-07.png",
+      "podpis": "Pobierz kurs ECB — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Brak EUR - kurs pusty",
+      "plik": "zrzuty/wf-02-wezel-08.png",
+      "podpis": "Brak EUR - kurs pusty — ustawienie pól"
+    },
+    {
+      "nazwa": "Pobierz nominacje",
+      "plik": "zrzuty/wf-02-wezel-09.png",
+      "podpis": "Pobierz nominacje — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Połącz dane",
+      "plik": "zrzuty/wf-02-wezel-10.png",
+      "podpis": "Połącz dane — kod"
+    },
+    {
+      "nazwa": "Podział wg statusu",
+      "plik": "zrzuty/wf-02-wezel-11.png",
+      "podpis": "Podział wg statusu — rozdzielenie na ścieżki"
+    },
+    {
+      "nazwa": "Scal statusy",
+      "plik": "zrzuty/wf-02-wezel-12.png",
+      "podpis": "Scal statusy — łączenie"
+    },
+    {
+      "nazwa": "Sumy per status",
+      "plik": "zrzuty/wf-02-wezel-13.png",
+      "podpis": "Sumy per status — zestawienie"
+    },
+    {
+      "nazwa": "Zapis wyniku dnia",
+      "plik": "zrzuty/wf-02-wezel-14.png",
+      "podpis": "Zapis wyniku dnia — tabela danych"
+    },
+    {
+      "nazwa": "Odczyt historii",
+      "plik": "zrzuty/wf-02-wezel-15.png",
+      "podpis": "Odczyt historii — tabela danych"
+    },
+    {
+      "nazwa": "Raport HTML i trend",
+      "plik": "zrzuty/wf-02-wezel-16.png",
+      "podpis": "Raport HTML i trend — kod"
+    },
+    {
+      "nazwa": "Wyślij raport mailem",
+      "plik": "zrzuty/wf-02-wezel-17.png",
+      "podpis": "Wyślij raport mailem — zapytanie HTTP"
+    }
+  ],
+  "output": [],
+  "plotno": {
+    "solvon": "zrzuty/wf-02-plotno-solvon.png",
+    "n8n": "zrzuty/wf-02-plotno-n8n.png"
+  }
+}

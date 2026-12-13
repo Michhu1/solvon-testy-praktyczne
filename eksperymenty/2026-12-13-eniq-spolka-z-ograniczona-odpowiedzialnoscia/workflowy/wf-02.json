@@ -1,92 +1,29 @@
 {
   "atrapy": [
     {
-      "zestaw": "erp",
-      "opis": "Rejestr transakcji walutowych oczekujących na uzgodnienie kursu",
+      "zestaw": "obrot",
+      "opis": "Dzienne nominacje wolumenu MWh (dane testowe) - udaje system obrotu",
       "endpointy": [
         {
           "metoda": "GET",
-          "sciezka": "/transakcje-walutowe",
+          "sciezka": "/nominacje",
           "status": 200,
           "odpowiedz": [
             {
-              "data": "2025-01-15",
-              "waluta": "EUR",
-              "kwota": 10000,
-              "kurs_zastosowany": 4.25,
-              "wartosc_referencyjna": 42500,
-              "status": "oczekuje_uzgodnienia"
+              "idKontraktu": "K-001",
+              "nominacjaMWh": 120
             },
             {
-              "data": "2025-01-15",
-              "waluta": "EUR",
-              "kwota": 10000,
-              "kurs_zastosowany": 4.25,
-              "wartosc_referencyjna": 42500,
-              "status": "oczekuje_uzgodnienia"
+              "idKontraktu": "K-002",
+              "nominacjaMWh": 80
             },
             {
-              "data": "2025-01-10",
-              "waluta": "USD",
-              "kwota": 5000,
-              "kurs_zastosowany": 3.95,
-              "wartosc_referencyjna": 19750,
-              "status": "oczekuje_uzgodnienia"
+              "idKontraktu": "K-003",
+              "nominacjaMWh": 50
             },
             {
-              "data": "2025-01-18",
-              "waluta": "GBP",
-              "kwota": 2500,
-              "kurs_zastosowany": 5.1,
-              "wartosc_referencyjna": 12750,
-              "status": "oczekuje_uzgodnienia"
-            },
-            {
-              "data": "2025-01-19",
-              "waluta": "JPY",
-              "kwota": 500000,
-              "kurs_zastosowany": 0.028,
-              "wartosc_referencyjna": 14000,
-              "status": "oczekuje_uzgodnienia"
-            },
-            {
-              "data": "2025-01-11",
-              "waluta": "INVALID",
-              "kwota": 1000,
-              "kurs_zastosowany": 0,
-              "wartosc_referencyjna": 0,
-              "status": "oczekuje_uzgodnienia"
-            }
-          ]
-        },
-        {
-          "metoda": "GET",
-          "sciezka": "/reguly-kursu",
-          "status": 200,
-          "odpowiedz": [
-            {
-              "waluta": "EUR",
-              "zrodlo": "NBP",
-              "zasada_brak_kursu": "poprzedni_dzien_roboczy",
-              "prog_tolerancji_pln": 500
-            },
-            {
-              "waluta": "USD",
-              "zrodlo": "NBP",
-              "zasada_brak_kursu": "poprzedni_dzien_roboczy",
-              "prog_tolerancji_pln": 300
-            },
-            {
-              "waluta": "GBP",
-              "zrodlo": "NBP",
-              "zasada_brak_kursu": "reczna_decyzja",
-              "prog_tolerancji_pln": 400
-            },
-            {
-              "waluta": "JPY",
-              "zrodlo": "NBP",
-              "zasada_brak_kursu": "poprzedni_dzien_roboczy",
-              "prog_tolerancji_pln": 200
+              "idKontraktu": "K-004",
+              "nominacjaMWh": 0
             }
           ]
         }
@@ -95,533 +32,371 @@
   ],
   "tabele": [
     {
-      "nazwa": "TABELA:Wyniki_Kontroli_Walutowej",
-      "kolumny": [
-        {
-          "name": "id_transakcji",
-          "type": "string"
-        },
-        {
-          "name": "data",
-          "type": "date"
-        },
-        {
-          "name": "waluta",
-          "type": "string"
-        },
-        {
-          "name": "kwota",
-          "type": "number"
-        },
-        {
-          "name": "kurs_nbp",
-          "type": "number"
-        },
-        {
-          "name": "wartosc_przelichona",
-          "type": "number"
-        },
-        {
-          "name": "wartosc_referencyjna",
-          "type": "number"
-        },
-        {
-          "name": "roznica_pln",
-          "type": "number"
-        },
-        {
-          "name": "status_kontroli",
-          "type": "string"
-        },
-        {
-          "name": "uwagi",
-          "type": "string"
-        },
-        {
-          "name": "czy_duplikat",
-          "type": "boolean"
-        }
-      ],
-      "wiersze": []
+      "nazwa": "kontrakty_testowe",
+      "kolumny": []
     },
     {
-      "nazwa": "TABELA:Historia_Zastosoanych_Kursow",
+      "nazwa": "wyniki_dzienne",
       "kolumny": [
         {
-          "name": "waluta",
+          "name": "data",
           "type": "string"
         },
         {
-          "name": "data_notowania",
-          "type": "date"
+          "name": "idKontraktu",
+          "type": "string"
         },
         {
-          "name": "kurs",
-          "type": "number"
+          "name": "odchylenieProc",
+          "type": "string"
         },
         {
-          "name": "zrodlo",
+          "name": "ekspozycjaPln",
+          "type": "string"
+        },
+        {
+          "name": "status",
           "type": "string"
         }
-      ],
-      "wiersze": []
+      ]
     }
   ],
   "workflow": {
-    "name": "Pakiet kontrolny transakcji w walucie obcej",
+    "name": "Dzienna kontrola cen i kosztów energii względem rynku (PSE + ECB)",
     "nodes": [
       {
-        "id": "1",
-        "name": "Start",
+        "id": "n1",
+        "name": "Start ręczny",
         "type": "n8n-nodes-base.manualTrigger",
         "typeVersion": 1,
         "position": [
-          250,
+          0,
           300
         ],
         "parameters": {}
       },
       {
-        "id": "2",
-        "name": "Pobierz transakcje walutowe",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.3,
+        "id": "n2",
+        "name": "Codziennie rano",
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1.2,
         "position": [
-          450,
-          300
+          0,
+          500
         ],
         "parameters": {
-          "method": "GET",
-          "url": "http://pomocnik:5785/atrapy/erp/transakcje-walutowe",
-          "responseType": "json",
-          "options": {}
-        }
-      },
-      {
-        "id": "3",
-        "name": "Pobierz reguły kursowe",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.3,
-        "position": [
-          450,
-          450
-        ],
-        "parameters": {
-          "method": "GET",
-          "url": "http://pomocnik:5785/atrapy/erp/reguly-kursu",
-          "responseType": "json",
-          "options": {}
-        }
-      },
-      {
-        "id": "4",
-        "name": "Połącz transakcje i reguły",
-        "type": "n8n-nodes-base.set",
-        "typeVersion": 3.4,
-        "position": [
-          650,
-          375
-        ],
-        "parameters": {
-          "assignments": {
-            "assignments": [
+          "rule": {
+            "interval": [
               {
-                "name": "transakcje",
-                "value": "={{ $node[\"Pobierz transakcje walutowe\"].json }}",
-                "type": "array"
-              },
-              {
-                "name": "reguly",
-                "value": "={{ $node[\"Pobierz reguły kursowe\"].json }}",
-                "type": "array"
+                "field": "days",
+                "daysInterval": 1,
+                "triggerAtHour": 7
               }
             ]
-          },
-          "options": {}
+          }
         }
       },
       {
-        "id": "5",
-        "name": "Iteruj po transakcjach",
-        "type": "n8n-nodes-base.splitInBatches",
-        "typeVersion": 3,
-        "position": [
-          850,
-          375
-        ],
-        "parameters": {
-          "batchSize": 1,
-          "options": {}
-        }
-      },
-      {
-        "id": "6",
-        "name": "Waliduj dane transakcji",
-        "type": "n8n-nodes-base.if",
-        "typeVersion": 2.4,
-        "position": [
-          1050,
-          375
-        ],
-        "parameters": {
-          "conditions": {
-            "options": {
-              "caseSensitive": true,
-              "leftValue": "",
-              "typeValidation": "strict",
-              "version": 2
-            },
-            "conditions": [
-              {
-                "leftValue": "={{ $json.data !== null && $json.data !== '' && /^\\d{4}-\\d{2}-\\d{2}$/.test($json.data) }}",
-                "rightValue": true,
-                "operator": {
-                  "type": "boolean",
-                  "operation": "equals"
-                }
-              },
-              {
-                "leftValue": "={{ /^[A-Z]{3}$/.test($json.waluta) }}",
-                "rightValue": true,
-                "operator": {
-                  "type": "boolean",
-                  "operation": "equals"
-                }
-              },
-              {
-                "leftValue": "={{ $json.kwota > 0 }}",
-                "rightValue": true,
-                "operator": {
-                  "type": "boolean",
-                  "operation": "equals"
-                }
-              }
-            ],
-            "combinator": "and"
-          },
-          "options": {}
-        }
-      },
-      {
-        "id": "7",
-        "name": "Dane niepoprawne",
-        "type": "n8n-nodes-base.set",
-        "typeVersion": 3.4,
-        "position": [
-          1250,
-          550
-        ],
-        "parameters": {
-          "assignments": {
-            "assignments": [
-              {
-                "name": "status_kontroli",
-                "value": "źle",
-                "type": "string"
-              },
-              {
-                "name": "uwagi",
-                "value": "Niepoprawna data (format YYYY-MM-DD) lub waluta (kod ISO 3-znakowy) lub kwota ≤ 0",
-                "type": "string"
-              },
-              {
-                "name": "kurs_nbp",
-                "value": null,
-                "type": "null"
-              },
-              {
-                "name": "wartosc_przelichona",
-                "value": null,
-                "type": "null"
-              },
-              {
-                "name": "roznica_pln",
-                "value": null,
-                "type": "null"
-              },
-              {
-                "name": "czy_duplikat",
-                "value": false,
-                "type": "boolean"
-              }
-            ]
-          },
-          "options": {}
-        }
-      },
-      {
-        "id": "8",
-        "name": "Dane poprawne - pobierz kurs NBP",
-        "type": "n8n-nodes-base.code",
-        "typeVersion": 2,
-        "position": [
-          1250,
-          250
-        ],
-        "parameters": {
-          "jsCode": "const data = $input.first().json;\nconst waluta = data.waluta;\nconst dataTransakcji = data.data;\nconst rok = dataTransakcji.substring(0, 4);\nconst miesiac = dataTransakcji.substring(5, 7);\nconst dzien = dataTransakcji.substring(8, 10);\nconst urlNBP = `https://api.nbp.pl/api/exchangerates/rates/A/${waluta}/${dataTransakcji}`;\nreturn { json: { ...data, urlNBP, dataTransakcji, waluta } };",
-          "language": "javaScript",
-          "options": {}
-        }
-      },
-      {
-        "id": "9",
-        "name": "Pobierz kurs z NBP",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.3,
-        "position": [
-          1450,
-          250
-        ],
-        "parameters": {
-          "method": "GET",
-          "url": "={{ $json.urlNBP }}",
-          "responseType": "json",
-          "options": {}
-        },
-        "onError": "continueRegularOutput",
-        "continueOnFail": true
-      },
-      {
-        "id": "10",
-        "name": "Obsłuż brak lub błąd kursu",
-        "type": "n8n-nodes-base.code",
-        "typeVersion": 2,
-        "position": [
-          1650,
-          250
-        ],
-        "parameters": {
-          "jsCode": "const data = $input.first().json;\nconst blad = data.error || (data.status !== 200 && data.status);\nlet statusKonczny = '';\nlet uwagi = '';\nlet kursBezpieczenstwa = null;\n\nif (blad) {\n  const reguly = $node['Pobierz reguły kursowe'].json;\n  const regelaDlaWaluty = reguly.find(r => r.waluta === data.waluta);\n  const zasada = regelaDlaWaluty ? regelaDlaWaluty.zasada_brak_kursu : 'reczna_decyzja';\n  \n  if (zasada === 'poprzedni_dzien_roboczy') {\n    statusKonczny = 'uwaga';\n    uwagi = `Brak kursu na ${data.dataTransakcji}. Zastosowana zasada: poprzedni dzień roboczy (wymaga weryfikacji w NBP). Kurs musi być pobrany ręcznie lub zintegr. z archiwum.`;\n  } else {\n    statusKonczny = 'uwaga';\n    uwagi = `Brak kursu na ${data.dataTransakcji}. Zastosowana zasada: ręczna decyzja. Wymaga zatwierdzenia przez rolę księgową.`;\n  }\n  \n  return { json: { ...data, status_kontroli: statusKonczny, uwagi, kurs_nbp: null, wartosc_przelichona: null, roznica_pln: null, czy_duplikat: false } };\n} else {\n  const kurs = data.rates && data.rates[0] ? data.rates[0].mid : null;\n  if (kurs) {\n    return { json: { ...data, kurs_nbp: kurs, status_kontroli: 'do_przeliczenia', uwagi: 'Kurs pobrany z NBP' } };\n  } else {\n    return { json: { ...data, status_kontroli: 'uwaga', uwagi: 'NBP zwrócił odpowiedź, ale brak kursu w strukturze', kurs_nbp: null, wartosc_przelichona: null, roznica_pln: null, czy_duplikat: false } };\n  }\n}",
-          "language": "javaScript",
-          "options": {}
-        }
-      },
-      {
-        "id": "11",
-        "name": "Sprawdź czy kurs pobrany",
-        "type": "n8n-nodes-base.if",
-        "typeVersion": 2.4,
-        "position": [
-          1850,
-          250
-        ],
-        "parameters": {
-          "conditions": {
-            "options": {
-              "caseSensitive": true,
-              "leftValue": "",
-              "typeValidation": "strict",
-              "version": 2
-            },
-            "conditions": [
-              {
-                "leftValue": "={{ $json.status_kontroli === 'do_przeliczenia' }}",
-                "rightValue": true,
-                "operator": {
-                  "type": "boolean",
-                  "operation": "equals"
-                }
-              }
-            ],
-            "combinator": "and"
-          },
-          "options": {}
-        }
-      },
-      {
-        "id": "12",
-        "name": "Oblicz wartość przeliczoną",
-        "type": "n8n-nodes-base.code",
-        "typeVersion": 2,
-        "position": [
-          2050,
-          150
-        ],
-        "parameters": {
-          "jsCode": "const data = $input.first().json;\nconst kwota = data.kwota;\nconst kurs = data.kurs_nbp;\nconst wartosc_przelichona = Math.round(kwota * kurs * 100) / 100;\nconst wartosc_referencyjna = data.wartosc_referencyjna;\nconst roznica_pln = Math.abs(wartosc_przelichona - wartosc_referencyjna);\nconst reguly = $node['Pobierz reguły kursowe'].json;\nconst regelaDlaWaluty = reguly.find(r => r.waluta === data.waluta);\nconst prog = regelaDlaWaluty ? regelaDlaWaluty.prog_tolerancji_pln : 500;\n\nlet status = roznica_pln <= prog ? 'ok' : 'uwaga';\nlet uwagi = `Różnica: ${roznica_pln} PLN (próg: ${prog} PLN)`;\nif (roznica_pln > prog) {\n  uwagi += ' - PRZEKROCZENIE PROGU TOLERANCJI';\n}\n\nreturn { json: { ...data, wartosc_przelichona, roznica_pln, status_kontroli: status, uwagi } };",
-          "language": "javaScript",
-          "options": {}
-        }
-      },
-      {
-        "id": "13",
-        "name": "Połącz wyniki z danymi - ok/uwaga",
-        "type": "n8n-nodes-base.set",
-        "typeVersion": 3.4,
-        "position": [
-          2050,
-          250
-        ],
-        "parameters": {
-          "assignments": {
-            "assignments": [
-              {
-                "name": "id_transakcji",
-                "value": "={{ $json.id }}",
-                "type": "string"
-              },
-              {
-                "name": "data",
-                "value": "={{ $json.data }}",
-                "type": "string"
-              },
-              {
-                "name": "waluta",
-                "value": "={{ $json.waluta }}",
-                "type": "string"
-              },
-              {
-                "name": "kwota",
-                "value": "={{ $json.kwota }}",
-                "type": "number"
-              },
-              {
-                "name": "kurs_nbp",
-                "value": "={{ $json.kurs_nbp }}",
-                "type": "number"
-              },
-              {
-                "name": "wartosc_przelichona",
-                "value": "={{ $json.wartosc_przelichona }}",
-                "type": "number"
-              },
-              {
-                "name": "wartosc_referencyjna",
-                "value": "={{ $json.wartosc_referencyjna }}",
-                "type": "number"
-              },
-              {
-                "name": "roznica_pln",
-                "value": "={{ $json.roznica_pln }}",
-                "type": "number"
-              },
-              {
-                "name": "status_kontroli",
-                "value": "={{ $json.status_kontroli }}",
-                "type": "string"
-              },
-              {
-                "name": "uwagi",
-                "value": "={{ $json.uwagi }}",
-                "type": "string"
-              },
-              {
-                "name": "czy_duplikat",
-                "value": false,
-                "type": "boolean"
-              }
-            ]
-          },
-          "options": {}
-        }
-      },
-      {
-        "id": "14",
-        "name": "Połącz wyniki - bez kursu",
-        "type": "n8n-nodes-base.set",
-        "typeVersion": 3.4,
-        "position": [
-          2050,
-          350
-        ],
-        "parameters": {
-          "assignments": {
-            "assignments": [
-              {
-                "name": "id_transakcji",
-                "value": "={{ $json.id }}",
-                "type": "string"
-              },
-              {
-                "name": "data",
-                "value": "={{ $json.data }}",
-                "type": "string"
-              },
-              {
-                "name": "waluta",
-                "value": "={{ $json.waluta }}",
-                "type": "string"
-              },
-              {
-                "name": "kwota",
-                "value": "={{ $json.kwota }}",
-                "type": "number"
-              },
-              {
-                "name": "kurs_nbp",
-                "value": null,
-                "type": "null"
-              },
-              {
-                "name": "wartosc_przelichona",
-                "value": null,
-                "type": "null"
-              },
-              {
-                "name": "wartosc_referencyjna",
-                "value": "={{ $json.wartosc_referencyjna }}",
-                "type": "number"
-              },
-              {
-                "name": "roznica_pln",
-                "value": null,
-                "type": "null"
-              },
-              {
-                "name": "status_kontroli",
-                "value": "={{ $json.status_kontroli }}",
-                "type": "string"
-              },
-              {
-                "name": "uwagi",
-                "value": "={{ $json.uwagi }}",
-                "type": "string"
-              },
-              {
-                "name": "czy_duplikat",
-                "value": false,
-                "type": "boolean"
-              }
-            ]
-          },
-          "options": {}
-        }
-      },
-      {
-        "id": "15",
-        "name": "Pole do scalenia wyników",
-        "type": "n8n-nodes-base.noOp",
+        "id": "n3",
+        "name": "Odczyt kontraktów",
+        "type": "n8n-nodes-base.dataTable",
         "typeVersion": 1,
         "position": [
-          2250,
-          250
+          260,
+          400
         ],
-        "parameters": {}
+        "parameters": {
+          "resource": "row",
+          "operation": "get",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:kontrakty_testowe"
+          },
+          "returnAll": true
+        }
       },
       {
-        "id": "16",
-        "name": "Sprawdź duplikaty",
+        "id": "n4",
+        "name": "Ustal dzień dostawy",
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          2400,
-          250
+          520,
+          400
         ],
         "parameters": {
-          "jsCode": "const item = $input.first().json;\nconst wszystkieWpisane = $node['Wyniki w tabeli - 1'].executionData.resultData.runData['Wyniki w tabeli'];\n\nlet jestDuplikat = false;\nlet wiadomoscDuplikatu = '';\n\nif (wszystkieWpisane && Array.isArray(wszystkieWpisane)) {\n  for (const run of wszystkieWpisane) {\n    if (run.data && run.data.main && Array.isArray(run.data.main[0])) {\n      for (const wpis of run.data.main[0]) {\n        if (wpis.json.id_transakcji !== item.id_transakcji &&\n            wpis.json.waluta === item.waluta &&\n            wpis.json.kwota === item.kwota &&\n            wpis.json.data === item.data) {\n          jestDuplikat = true;\n          wiadomoscDuplikatu = `Duplikat identyfikatora ${wpis.json.id_transakcji} (ta sama waluta, kwota i data)`;\n          break;\n        }\n      }\n      if (jestDuplikat) break;\n    }\n  }\n}\n\nreturn { json: { ...item, czy_duplikat: jestDuplikat, uwagi: jestDuplikat ? wiadomoscDuplikatu : item.uwagi, status_kontroli: jestDuplikat ? 'źle' : item.status_kontroli } };",
-          "language": "javaScript",
+          "jsCode": "const d = new Date(Date.now() - 86400000);\nconst dzien = d.toISOString().slice(0,10);\nconst items = $input.all();\nconst maEur = items.some(i => i.json.waluta === 'EUR');\nreturn items.map(i => ({ json: { ...i.json, dzienDostawy: dzien, maEur } }));"
+        }
+      },
+      {
+        "id": "n5",
+        "name": "Pobierz ceny PSE",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          780,
+          300
+        ],
+        "onError": "continueRegularOutput",
+        "parameters": {
+          "method": "GET",
+          "url": "=https://api.raporty.pse.pl/api/rce-pln?$filter=doba eq '{{ $('Ustal dzień dostawy').first().json.dzienDostawy }}'",
           "options": {}
         }
       },
       {
-        "id": "17",
-        "name": "Wyniki w tabeli",
-        "type": "n8n-nodes-base.dataTable",
+        "id": "n6",
+        "name": "Czy jest kontrakt EUR",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          780,
+          500
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $('Ustal dzień dostawy').first().json.maEur }}",
+                "rightValue": true,
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "n7",
+        "name": "Pobierz kurs ECB",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1040,
+          440
+        ],
+        "onError": "continueRegularOutput",
+        "parameters": {
+          "method": "GET",
+          "url": "https://data-api.ecb.europa.eu/service/data/EXR/D.PLN.EUR.SP00.A?lastNObservations=5&format=jsondata",
+          "options": {}
+        }
+      },
+      {
+        "id": "n8",
+        "name": "Brak EUR - kurs pusty",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          1040,
+          620
+        ],
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "name": "kursBrak",
+                "value": true,
+                "type": "boolean"
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "n9",
+        "name": "Pobierz nominacje",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1040,
+          200
+        ],
+        "onError": "continueRegularOutput",
+        "parameters": {
+          "method": "GET",
+          "url": "http://pomocnik:5785/atrapy/obrot/nominacje",
+          "options": {}
+        }
+      },
+      {
+        "id": "n10",
+        "name": "Połącz dane",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1300,
+          400
+        ],
+        "parameters": {
+          "jsCode": "const kontrakty = $('Ustal dzień dostawy').all().map(i => i.json);\nconst nom = {};\nlet nomItems = [];\ntry { nomItems = $('Pobierz nominacje').all().map(i => i.json); } catch (e) {}\nfor (const n of nomItems) { if (n.idKontraktu) nom[n.idKontraktu] = n.nominacjaMWh; else if (Array.isArray(n.data)) n.data.forEach(x => nom[x.idKontraktu] = x.nominacjaMWh); }\n\n// cena rynkowa PSE (PLN/MWh) - defensywnie\nlet rynek = null; let rynekInfo = 'brak';\ntry {\n  const r = $('Pobierz ceny PSE').first().json;\n  const rows = Array.isArray(r.value) ? r.value : (Array.isArray(r) ? r : []);\n  const ceny = rows.map(x => Number(x.rce_pln ?? x.RCE ?? x.cena)).filter(x => !isNaN(x) && x > 0);\n  if (ceny.length) { rynek = ceny.reduce((a,b)=>a+b,0)/ceny.length; rynekInfo = 'PSE RCE średnia dobowa'; }\n} catch (e) {}\n\n// kurs ECB - ostatni dostępny\nlet kurs = null; let kursData = null;\ntry {\n  const e = $('Pobierz kurs ECB').first().json;\n  const serie = e.dataSets[0].series['0:0:0:0:0'].observations;\n  const daty = e.structure.dimensions.observation[0].values;\n  const klucze = Object.keys(serie).map(Number).sort((a,b)=>a-b);\n  const k = klucze[klucze.length-1];\n  kurs = Number(serie[String(k)][0]); kursData = daty[k].id;\n} catch (e) {}\n\nconst prog = { standardowy: [3, 8], wrazliwy: [1.5, 4] };\nconst wynik = kontrakty.map(k => {\n  const nomin = nom[k.id];\n  const wolumen = (nomin !== undefined && nomin !== null) ? Number(nomin) : Number(k.wolumenMWh);\n  const baza = { id: k.id, kontrahent: k.kontrahent, wskaznik: k.wskaznik || '', waluta: k.waluta, profil: k.profil, wolumenMWh: wolumen, cenaKontraktu: k.cena, dzien: k.dzienDostawy, kursData: k.waluta === 'EUR' ? kursData : null };\n  if (!k.wskaznik) return { json: { ...baza, status: 'brak danych', uwagaDanych: 'brak przypisanego wskaźnika - do poprawy danych', odchylenieProc: null, odchyleniePln: null, ekspozycjaPln: 0 } };\n  if (!wolumen || wolumen <= 0 || !k.cena) return { json: { ...baza, status: 'brak danych', uwagaDanych: 'wolumen 0 lub brak ceny - do poprawy danych', odchylenieProc: null, odchyleniePln: null, ekspozycjaPln: 0 } };\n  if (rynek === null) return { json: { ...baza, status: 'brak danych', uwagaDanych: 'brak ceny rynkowej', odchylenieProc: null, odchyleniePln: null, ekspozycjaPln: 0 } };\n  let cenaPln = Number(k.cena);\n  if (k.waluta === 'EUR') {\n    if (kurs === null) return { json: { ...baza, status: 'brak danych', uwagaDanych: 'brak kursu EUR/PLN', odchylenieProc: null, odchyleniePln: null, ekspozycjaPln: 0 } };\n    cenaPln = cenaPln * kurs;\n  }\n  const odchPln = cenaPln - rynek;\n  const odchProc = odchPln / rynek * 100;\n  const ekspozycja = Math.abs(odchPln) * wolumen;\n  const p = prog[k.profil] || prog.standardowy;\n  const a = Math.abs(odchProc);\n  const status = a <= p[0] ? 'ok' : (a <= p[1] ? 'uwaga' : 'źle');\n  return { json: { ...baza, cenaKontraktuPln: Math.round(cenaPln*100)/100, cenaRynkowaPln: Math.round(rynek*100)/100, zrodloRynku: rynekInfo, odchylenieProc: Math.round(odchProc*100)/100, odchyleniePln: Math.round(odchPln*100)/100, ekspozycjaPln: Math.round(ekspozycja), status, uwagaDanych: '' } };\n});\nreturn wynik;"
+        }
+      },
+      {
+        "id": "n11",
+        "name": "Podział wg statusu",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3.2,
+        "position": [
+          1560,
+          400
+        ],
+        "parameters": {
+          "rules": {
+            "values": [
+              {
+                "outputKey": "ok",
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.status }}",
+                      "rightValue": "ok",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                }
+              },
+              {
+                "outputKey": "uwaga",
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.status }}",
+                      "rightValue": "uwaga",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                }
+              },
+              {
+                "outputKey": "źle",
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.status }}",
+                      "rightValue": "źle",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                }
+              },
+              {
+                "outputKey": "brak danych",
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.status }}",
+                      "rightValue": "brak danych",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                }
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "n12",
+        "name": "Scal statusy",
+        "type": "n8n-nodes-base.merge",
+        "typeVersion": 3,
+        "position": [
+          1820,
+          400
+        ],
+        "parameters": {
+          "numberInputs": 4
+        }
+      },
+      {
+        "id": "n13",
+        "name": "Sumy per status",
+        "type": "n8n-nodes-base.summarize",
         "typeVersion": 1.1,
         "position": [
-          2600,
-          250
+          2080,
+          300
+        ],
+        "parameters": {
+          "fieldsToSummarize": {
+            "values": [
+              {
+                "aggregation": "sum",
+                "field": "ekspozycjaPln"
+              },
+              {
+                "aggregation": "count",
+                "field": "id"
+              }
+            ]
+          },
+          "fieldsToSplitBy": "status",
+          "options": {}
+        }
+      },
+      {
+        "id": "n14",
+        "name": "Zapis wyniku dnia",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1,
+        "position": [
+          2080,
+          500
         ],
         "parameters": {
           "resource": "row",
@@ -629,360 +404,267 @@
           "dataTableId": {
             "__rl": true,
             "mode": "id",
-            "value": "TABELA:Wyniki_Kontroli_Walutowej"
+            "value": "TABELA:wyniki_dzienne"
           },
           "columns": {
             "mappingMode": "defineBelow",
-            "value": [
-              {
-                "header": "id_transakcji",
-                "parameterName": "id_transakcji"
-              },
-              {
-                "header": "data",
-                "parameterName": "data"
-              },
-              {
-                "header": "waluta",
-                "parameterName": "waluta"
-              },
-              {
-                "header": "kwota",
-                "parameterName": "kwota"
-              },
-              {
-                "header": "kurs_nbp",
-                "parameterName": "kurs_nbp"
-              },
-              {
-                "header": "wartosc_przelichona",
-                "parameterName": "wartosc_przelichona"
-              },
-              {
-                "header": "wartosc_referencyjna",
-                "parameterName": "wartosc_referencyjna"
-              },
-              {
-                "header": "roznica_pln",
-                "parameterName": "roznica_pln"
-              },
-              {
-                "header": "status_kontroli",
-                "parameterName": "status_kontroli"
-              },
-              {
-                "header": "uwagi",
-                "parameterName": "uwagi"
-              },
-              {
-                "header": "czy_duplikat",
-                "parameterName": "czy_duplikat"
-              }
-            ]
-          },
-          "options": {}
+            "value": {
+              "data": "={{ $json.dzien }}",
+              "idKontraktu": "={{ $json.id }}",
+              "odchylenieProc": "={{ $json.odchylenieProc }}",
+              "ekspozycjaPln": "={{ $json.ekspozycjaPln }}",
+              "status": "={{ $json.status }}"
+            },
+            "matchingColumns": [],
+            "schema": []
+          }
         }
       },
       {
-        "id": "18",
-        "name": "Zbierz wszystkie wyniki",
-        "type": "n8n-nodes-base.aggregate",
+        "id": "n15",
+        "name": "Odczyt historii",
+        "type": "n8n-nodes-base.dataTable",
         "typeVersion": 1,
         "position": [
-          2800,
-          250
+          2340,
+          500
         ],
         "parameters": {
-          "aggregate": "aggregateAllItemData",
-          "options": {}
+          "resource": "row",
+          "operation": "get",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:wyniki_dzienne"
+          },
+          "returnAll": true
         }
       },
       {
-        "id": "19",
-        "name": "Generuj raport HTML",
+        "id": "n16",
+        "name": "Raport HTML i trend",
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          3000,
-          250
+          2600,
+          400
         ],
         "parameters": {
-          "jsCode": "const dane = $input.first().json;\nconst wiersze = Array.isArray(dane) ? dane : (dane[0] ? [dane[0]] : []);\n\nlet liczbaSprawdzonych = wiersze.length;\nlet sumaWartosciReferencyjna = 0;\nlet sumaRoznicBezwzglednych = 0;\nlet liczbaOK = 0;\nlet liczbaUwagi = 0;\nlet liczbaZle = 0;\nlet liczbaLDuplikatow = 0;\n\nconst wierszeSortowane = {\n  ok: [],\n  uwaga: [],\n  zle: []\n};\n\nfor (const wiersz of wiersze) {\n  if (wiersz.wartosc_referencyjna) sumaWartosciReferencyjna += wiersz.wartosc_referencyjna;\n  if (wiersz.roznica_pln) sumaRoznicBezwzglednych += wiersz.roznica_pln;\n  if (wiersz.czy_duplikat) liczbaLDuplikatow++;\n  \n  const status = wiersz.status_kontroli || 'nieznany';\n  if (status === 'ok') {\n    liczbaOK++;\n    wierszeSortowane.ok.push(wiersz);\n  } else if (status === 'uwaga') {\n    liczbaUwagi++;\n    wierszeSortowane.uwaga.push(wiersz);\n  } else {\n    liczbaZle++;\n    wierszeSortowane.zle.push(wiersz);\n  }\n}\n\nlet htmlTabela = '<table border=\"1\" cellpadding=\"6\" style=\"border-collapse: collapse; width: 100%; font-family: Arial, sans-serif;\">';\nhtmlTabela += '<thead><tr style=\"background-color: #f0f0f0;\">';\nhtmlTabela += '<th>Lp.</th><th>ID Trx</th><th>Data</th><th>Waluta</th><th>Kwota</th><th>Kurs NBP</th><th>Wartość przeliczona</th><th>Wartość ref.</th><th>Różnica (PLN)</th><th>Duplikat</th><th>Uwagi</th><th>Status</th>';\nhtmlTabela += '</tr></thead><tbody>';\n\nlet lp = 1;\nconst wszystko = [...wierszeSortowane.ok, ...wierszeSortowane.uwaga, ...wierszeSortowane.zle];\n\nfor (const wiersz of wszystko) {\n  const kolor = wiersz.status_kontroli === 'ok' ? '#e6f4ea' : (wiersz.status_kontroli === 'uwaga' ? '#fff4e5' : '#fde7e9');\n  const kursTekst = wiersz.kurs_nbp ? wiersz.kurs_nbp.toFixed(4) : '—';\n  const wartPrzeTekst = wiersz.wartosc_przelichona ? wiersz.wartosc_przelichona.toFixed(2) : '—';\n  const roznicaTekst = wiersz.roznica_pln ? wiersz.roznica_pln.toFixed(2) : '—';\n  const duplikatTekst = wiersz.czy_duplikat ? 'TAK' : 'nie';\n  \n  htmlTabela += `<tr><td>${lp}</td><td>${wiersz.id_transakcji}</td><td>${wiersz.data}</td><td>${wiersz.waluta}</td><td style=\"text-align: right;\">${wiersz.kwota}</td><td style=\"text-align: right;\">${kursTekst}</td><td style=\"text-align: right;\">${wartPrzeTekst}</td><td style=\"text-align: right;\">${wiersz.wartosc_referencyjna.toFixed(2)}</td><td style=\"text-align: right;\">${roznicaTekst}</td><td>${duplikatTekst}</td><td>${wiersz.uwagi}</td><td style=\"background-color: ${kolor};\">${wiersz.status_kontroli}</td></tr>`;\n  lp++;\n}\n\nhtmlTabela += '</tbody></table>';\n\nlet podsumowanie = `<h3>Podsumowanie:</h3><ul>`;\npodsumowanie += `<li>Pozycji sprawdzonych: <strong>${liczbaSprawdzonych}</strong></li>`;\npodsumowanie += `<li>Suma wartości referencyjnych: <strong>${sumaWartosciReferencyjna.toFixed(2)} PLN</strong></li>`;\npodsumowanie += `<li>Suma różnic bezwzględnych: <strong>${sumaRoznicBezwzglednych.toFixed(2)} PLN</strong></li>`;\npodsumowanie += `<li>Pozycje OK: <strong style=\"color: green;\">${liczbaOK}</strong></li>`;\npodsumowanie += `<li>Pozycje do uwagi: <strong style=\"color: orange;\">${liczbaUwagi}</strong></li>`;\npodsumowanie += `<li>Pozycje ze źle: <strong style=\"color: red;\">${liczbaZle}</strong></li>`;\npodsumowanie += `<li>Duplikaty: <strong>${liczbaLDuplikatow}</strong></li>`;\npodsumowanie += '</ul>';\n\nconst htmlCalkowity = `<html><head><meta charset=\"UTF-8\"></head><body style=\"font-family: Arial, sans-serif; margin: 20px;\">${podsumowanie}${htmlTabela}</body></html>`;\n\nreturn { json: { html_raport: htmlCalkowity, liczba_ok: liczbaOK, liczba_uwagi: liczbaUwagi, liczba_zle: liczbaZle, liczba_duplikatow: liczbaLDuplikatow, suma_wartosci_ref: sumaWartosciReferencyjna, suma_roznic: sumaRoznicBezwzglednych } };",
-          "language": "javaScript",
-          "options": {}
+          "jsCode": "const poz = $('Scal statusy').all().map(i => i.json);\nconst hist = $input.all().map(i => i.json).filter(h => h.odchylenieProc !== null && h.odchylenieProc !== undefined && h.odchylenieProc !== '');\nconst dzis = poz.length ? poz[0].dzien : new Date().toISOString().slice(0,10);\nconst dt = s => new Date(s + 'T00:00:00Z').getTime();\nconst t0 = dt(dzis);\nconst sr = arr => arr.length ? arr.reduce((a,b)=>a+Number(b.odchylenieProc),0)/arr.length : null;\nconst ost = hist.filter(h => { const d=(t0-dt(h.data))/86400000; return d>=0 && d<7; });\nconst poprz = hist.filter(h => { const d=(t0-dt(h.data))/86400000; return d>=7 && d<14; });\nconst sOst = sr(ost), sPop = sr(poprz);\nconst f = x => x === null ? 'brak danych' : (Math.round(x*100)/100) + '%';\nconst zmiana = (sOst !== null && sPop !== null) ? (Math.round((sOst - sPop)*100)/100) + ' p.p.' : 'brak poprzedniego tygodnia';\nconst kol = { 'ok': '#e6f4ea', 'uwaga': '#fff4e5', 'źle': '#fde7e9', 'brak danych': '#fff4e5' };\nconst sumy = {};\nlet doPoprawy = [];\nfor (const p of poz) {\n  sumy[p.status] = sumy[p.status] || { n: 0, s: 0 };\n  sumy[p.status].n++; sumy[p.status].s += p.ekspozycjaPln || 0;\n  if (p.status === 'brak danych') doPoprawy.push(p.id + ': ' + p.uwagaDanych);\n}\nconst wiersze = poz.map(p => `<tr><td>${p.id}</td><td>${p.kontrahent}</td><td>${p.profil}</td><td>${p.odchylenieProc === null ? '-' : p.odchylenieProc + '%'}</td><td>${p.odchyleniePln === null ? '-' : p.odchyleniePln}</td><td>${p.ekspozycjaPln}</td><td>${p.kursData || '-'}</td><td style=\"background:${kol[p.status]}\">${p.status}</td></tr>`).join('');\nconst sumaHtml = Object.keys(sumy).map(k => `<tr><td style=\"background:${kol[k]}\">${k}</td><td>${sumy[k].n}</td><td>${sumy[k].s} PLN</td></tr>`).join('');\nconst html = `<h2 style=\"color:#b00020\">DANE KONTRAKTÓW TESTOWE</h2><p>Dzień dostawy: ${dzis}</p><table border=1 cellpadding=6><tr><th>ID</th><th>Kontrahent</th><th>Profil</th><th>Odch. %</th><th>Odch. PLN/MWh</th><th>Ekspozycja PLN</th><th>Data kursu EUR</th><th>Ocena</th></tr>${wiersze}</table><h3>Suma ekspozycji per status</h3><table border=1 cellpadding=6><tr><th>Status</th><th>Liczba</th><th>Ekspozycja</th></tr>${sumaHtml}</table><h3>Do poprawy danych</h3><p>${doPoprawy.length ? doPoprawy.join('<br>') : 'brak'}</p><h3>Trend tygodniowy</h3><p>Średnie odchylenie 7 dni: ${f(sOst)}; poprzedni tydzień: ${f(sPop)}; zmiana: ${zmiana}</p>`;\nconst text = 'DANE KONTRAKTÓW TESTOWE. ' + poz.map(p => p.id + ' ' + p.status).join('; ');\nconst lacznie = poz.filter(p => p.status === 'uwaga' || p.status === 'źle').length;\nconst suma = poz.filter(p => p.status !== 'brak danych').reduce((a,b)=>a+(b.ekspozycjaPln||0),0);\nreturn [{ json: { temat: `${lacznie} kontrakty do sprawdzenia, ekspozycja ${suma} PLN (dane testowe)`, html, text } }];"
         }
       },
       {
-        "id": "20",
-        "name": "Wyślij raport email",
+        "id": "n17",
+        "name": "Wyślij raport mailem",
         "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.3,
+        "typeVersion": 4.2,
         "position": [
-          3200,
-          250
+          2860,
+          400
         ],
         "parameters": {
           "method": "POST",
           "url": "http://mailpit:8025/api/v1/send",
           "sendBody": true,
           "specifyBody": "json",
-          "jsonBody": "={{ JSON.stringify({ From: { Email: 'noc@solvon.test' }, To: [{ Email: 'ksiegowosc@firma.test' }], Subject: `Kontrola walut: ${$json.liczba_ok} OK, ${$json.liczba_uwagi} uwagi, ${$json.liczba_zle} źle (duplikatów: ${$json.liczba_duplikatow})`, HTML: $json.html_raport, Text: `Raport z kontroli transakcji walutowych. Pozycji sprawdzonych: ${Array.isArray($input.all()) ? $input.all().length : 0}. Duplikaty: ${$json.liczba_duplikatow}` }) }}",
+          "jsonBody": "={{ JSON.stringify({ From: { Email: 'noc@solvon.test' }, To: [{ Email: 'obrot@firma.test' }], Subject: $json.temat, Text: $json.text, HTML: $json.html }) }}",
           "options": {}
         }
-      },
-      {
-        "id": "21",
-        "name": "Koniec pętli",
-        "type": "n8n-nodes-base.noOp",
-        "typeVersion": 1,
-        "position": [
-          2250,
-          450
-        ],
-        "parameters": {}
       }
     ],
     "connections": {
-      "Start": {
+      "Start ręczny": {
         "main": [
           [
             {
-              "node": "Pobierz transakcje walutowe",
+              "node": "Odczyt kontraktów",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Codziennie rano": {
+        "main": [
+          [
+            {
+              "node": "Odczyt kontraktów",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Odczyt kontraktów": {
+        "main": [
+          [
+            {
+              "node": "Ustal dzień dostawy",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Ustal dzień dostawy": {
+        "main": [
+          [
+            {
+              "node": "Pobierz ceny PSE",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Pobierz ceny PSE": {
+        "main": [
+          [
+            {
+              "node": "Czy jest kontrakt EUR",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Czy jest kontrakt EUR": {
+        "main": [
+          [
+            {
+              "node": "Pobierz kurs ECB",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Brak EUR - kurs pusty",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Pobierz kurs ECB": {
+        "main": [
+          [
+            {
+              "node": "Pobierz nominacje",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Brak EUR - kurs pusty": {
+        "main": [
+          [
+            {
+              "node": "Pobierz nominacje",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Pobierz nominacje": {
+        "main": [
+          [
+            {
+              "node": "Połącz dane",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Połącz dane": {
+        "main": [
+          [
+            {
+              "node": "Podział wg statusu",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Podział wg statusu": {
+        "main": [
+          [
+            {
+              "node": "Scal statusy",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Scal statusy",
+              "type": "main",
+              "index": 1
+            }
+          ],
+          [
+            {
+              "node": "Scal statusy",
+              "type": "main",
+              "index": 2
+            }
+          ],
+          [
+            {
+              "node": "Scal statusy",
+              "type": "main",
+              "index": 3
+            }
+          ]
+        ]
+      },
+      "Scal statusy": {
+        "main": [
+          [
+            {
+              "node": "Sumy per status",
               "type": "main",
               "index": 0
             },
             {
-              "node": "Pobierz reguły kursowe",
+              "node": "Zapis wyniku dnia",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Pobierz transakcje walutowe": {
+      "Zapis wyniku dnia": {
         "main": [
           [
             {
-              "node": "Połącz transakcje i reguły",
+              "node": "Odczyt historii",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Pobierz reguły kursowe": {
+      "Odczyt historii": {
         "main": [
           [
             {
-              "node": "Połącz transakcje i reguły",
+              "node": "Raport HTML i trend",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Połącz transakcje i reguły": {
+      "Raport HTML i trend": {
         "main": [
           [
             {
-              "node": "Iteruj po transakcjach",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Iteruj po transakcjach": {
-        "main": [
-          [
-            {
-              "node": "Waliduj dane transakcji",
-              "type": "main",
-              "index": 0
-            }
-          ],
-          [
-            {
-              "node": "Zbierz wszystkie wyniki",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Waliduj dane transakcji": {
-        "main": [
-          [
-            {
-              "node": "Dane poprawne - pobierz kurs NBP",
-              "type": "main",
-              "index": 0
-            }
-          ],
-          [
-            {
-              "node": "Dane niepoprawne",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Dane niepoprawne": {
-        "main": [
-          [
-            {
-              "node": "Pole do scalenia wyników",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Dane poprawne - pobierz kurs NBP": {
-        "main": [
-          [
-            {
-              "node": "Pobierz kurs z NBP",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Pobierz kurs z NBP": {
-        "main": [
-          [
-            {
-              "node": "Obsłuż brak lub błąd kursu",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Obsłuż brak lub błąd kursu": {
-        "main": [
-          [
-            {
-              "node": "Sprawdź czy kurs pobrany",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Sprawdź czy kurs pobrany": {
-        "main": [
-          [
-            {
-              "node": "Oblicz wartość przeliczoną",
-              "type": "main",
-              "index": 0
-            }
-          ],
-          [
-            {
-              "node": "Połącz wyniki - bez kursu",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Oblicz wartość przeliczoną": {
-        "main": [
-          [
-            {
-              "node": "Połącz wyniki z danymi - ok/uwaga",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Połącz wyniki z danymi - ok/uwaga": {
-        "main": [
-          [
-            {
-              "node": "Pole do scalenia wyników",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Połącz wyniki - bez kursu": {
-        "main": [
-          [
-            {
-              "node": "Pole do scalenia wyników",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Pole do scalenia wyników": {
-        "main": [
-          [
-            {
-              "node": "Sprawdź duplikaty",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Sprawdź duplikaty": {
-        "main": [
-          [
-            {
-              "node": "Wyniki w tabeli",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Wyniki w tabeli": {
-        "main": [
-          [
-            {
-              "node": "Koniec pętli",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Koniec pętli": {
-        "main": [
-          [
-            {
-              "node": "Iteruj po transakcjach",
-              "type": "main",
-              "index": 1
-            }
-          ]
-        ]
-      },
-      "Zbierz wszystkie wyniki": {
-        "main": [
-          [
-            {
-              "node": "Generuj raport HTML",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Generuj raport HTML": {
-        "main": [
-          [
-            {
-              "node": "Wyślij raport email",
+              "node": "Wyślij raport mailem",
               "type": "main",
               "index": 0
             }
@@ -990,8 +672,9 @@
         ]
       }
     },
-    "settings": {},
-    "staticData": null
+    "settings": {
+      "executionOrder": "v1"
+    }
   },
-  "oczekiwane": "Po uruchomieniu od Manual Trigger:\n1. Pobrane zostają 4 transakcje walutowe z atrapy (EUR, USD, GBP, JPY; dodatkowe błędne dane dla JPY i INVALID)\n2. Workflow iteruje po każdej pozycji:\n   - TRX001 (EUR, 2025-01-15): walidacja OK → pobieranie kursu NBP dla EUR/2025-01-15 → jeśli kurs dostępny, przeliczenie i porównanie z wartością ref. → zapisanie wyniku (status ok/uwaga w zależ. od progu tolerancji)\n   - TRX002 (EUR, identyczne): walidacja OK → ta sama logika, ale duplikat powinien zostać oznaczony\n   - TRX003 (USD, 2025-01-10): walidacja OK → pobieranie kursu dla USD/2025-01-10 → analogicznie\n   - TRX004 (GBP, 2025-01-18): walidacja OK → brak kursu (weekend/niedziela) → reguła GBP = reczna_decyzja → status uwaga + uwagi o wymaganiu decyzji człowieka\n   - TRX005 (JPY, 2025-01-19): walidacja OK → pobieranie kursu → logika jak wyżej\n   - TRX006 (waluta INVALID): walidacja FAIL → status źle + uwagi o błędnym kodzie waluty\n3. Każdy wynik zapisywany do Data Table Wyniki_Kontroli_Walutowej\n4. Po zebraniu wszystkich wierszy: agregacja danych\n5. Generacja raportu HTML z:\n   - Tabela: lp., ID, data, waluta, kwota, kurs NBP, wartość przeliczona, wartość ref., różnica, czy duplikat, uwagi, status (tło: #e6f4ea ok, #fff4e5 uwaga, #fde7e9 źle)\n   - Podsumowanie: liczba pozycji (6), suma wartości ref. (OK), suma różnic, liczby ok/uwagi/źle, liczba duplikatów (1)\n   - Temat emaila: 'Kontrola walut: X OK, Y uwagi, Z źle (duplikatów: D)' (np. '2 OK, 3 uwagi, 1 źle (duplikatów: 1)')\n6. Email wysłany do ksiegowosc@firma.test z raportem HTML"
+  "oczekiwane": "Przed uruchomieniem tabele z sekcji 'tabele' muszą zostać utworzone w projekcie, a węzły Data Table muszą wskazywać je przez mode 'list' i nazwę, nie przez mode 'id' z wartością 'TABELA:<nazwa>'. Zmianę trzeba zastosować także w węzłach 'Zapis wyniku dnia' i 'Odczyt historii', jeśli używają tego samego wzorca. Jeśli Solvon po imporcie nadal nie utworzy tabel z definicji, to jest brak po stronie Solvona: pełne parametry i kolumny tabel nie zostały mi przekazane i nie mogę ich dopisać bez zgadywania."
 }

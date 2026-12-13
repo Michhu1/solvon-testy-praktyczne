@@ -1,0 +1,113 @@
+{
+  "wezly": [
+    {
+      "nazwa": "Start",
+      "plik": "zrzuty/wf-01-wezel-01.png",
+      "podpis": "Start — start ręczny"
+    },
+    {
+      "nazwa": "Pobierz faktury z ERP",
+      "plik": "zrzuty/wf-01-wezel-02.png",
+      "podpis": "Pobierz faktury z ERP — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Rozdziel faktury",
+      "plik": "zrzuty/wf-01-wezel-03.png",
+      "podpis": "Rozdziel faktury — podział na elementy"
+    },
+    {
+      "nazwa": "Normalizuj numer",
+      "plik": "zrzuty/wf-01-wezel-04.png",
+      "podpis": "Normalizuj numer — kod"
+    },
+    {
+      "nazwa": "Czy duplikat",
+      "plik": "zrzuty/wf-01-wezel-05.png",
+      "podpis": "Czy duplikat — warunek"
+    },
+    {
+      "nazwa": "Oznacz duplikat",
+      "plik": "zrzuty/wf-01-wezel-06.png",
+      "podpis": "Oznacz duplikat — ustawienie pól"
+    },
+    {
+      "nazwa": "Czy Polska",
+      "plik": "zrzuty/wf-01-wezel-07.png",
+      "podpis": "Czy Polska — warunek"
+    },
+    {
+      "nazwa": "Biała lista VAT",
+      "plik": "zrzuty/wf-01-wezel-08.png",
+      "podpis": "Biała lista VAT — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Złóż wynik PL",
+      "plik": "zrzuty/wf-01-wezel-09.png",
+      "podpis": "Złóż wynik PL — kod"
+    },
+    {
+      "nazwa": "VIES",
+      "plik": "zrzuty/wf-01-wezel-10.png",
+      "podpis": "VIES — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Złóż wynik UE",
+      "plik": "zrzuty/wf-01-wezel-11.png",
+      "podpis": "Złóż wynik UE — kod"
+    },
+    {
+      "nazwa": "Połącz wyniki",
+      "plik": "zrzuty/wf-01-wezel-12.png",
+      "podpis": "Połącz wyniki — łączenie"
+    },
+    {
+      "nazwa": "Oceń ryzyko",
+      "plik": "zrzuty/wf-01-wezel-13.png",
+      "podpis": "Oceń ryzyko — kod"
+    },
+    {
+      "nazwa": "Podział wg oceny",
+      "plik": "zrzuty/wf-01-wezel-14.png",
+      "podpis": "Podział wg oceny — rozdzielenie na ścieżki"
+    },
+    {
+      "nazwa": "Zbierz wyniki",
+      "plik": "zrzuty/wf-01-wezel-15.png",
+      "podpis": "Zbierz wyniki — łączenie"
+    },
+    {
+      "nazwa": "Zapis do tabeli audytu",
+      "plik": "zrzuty/wf-01-wezel-16.png",
+      "podpis": "Zapis do tabeli audytu — tabela danych"
+    },
+    {
+      "nazwa": "Zbuduj raport",
+      "plik": "zrzuty/wf-01-wezel-17.png",
+      "podpis": "Zbuduj raport — kod"
+    },
+    {
+      "nazwa": "Wyślij raport",
+      "plik": "zrzuty/wf-01-wezel-18.png",
+      "podpis": "Wyślij raport — zapytanie HTTP"
+    }
+  ],
+  "output": [
+    {
+      "plik": "zrzuty/wf-01-wezel-02.png",
+      "podpis": "Dane wyjściowe węzła „Pobierz faktury z ERP” w Solvonie"
+    }
+  ],
+  "prezes": {
+    "plik": "zrzuty/wf-01-prezes.png",
+    "zrodlo": "wynik"
+  },
+  "plotno": {
+    "solvon": "zrzuty/wf-01-plotno-solvon.png",
+    "n8n": "zrzuty/wf-01-plotno-n8n.png"
+  },
+  "zloty": {
+    "wejscie": "węzeł „Pobierz faktury z ERP”: kontrakt: K-2026-014; kraj: PL; kwota: 184000; nip: 5260250995; numerFaktury: FZ/2026/12/001",
+    "solvon": "węzeł „Pobierz faktury z ERP”: kontrakt: K-2026-014; kraj: PL; kwota: 184000; nip: 5260250995; numerFaktury: FZ/2026/12/001",
+    "n8n": "węzeł „Pobierz faktury z ERP”: kontrakt: K-2026-014; kraj: PL; kwota: 184000; nip: 5260250995; numerFaktury: FZ/2026/12/001"
+  }
+}
