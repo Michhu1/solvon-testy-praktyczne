@@ -1,0 +1,133 @@
+{
+  "wezly": [
+    {
+      "nazwa": "Start ręczny",
+      "plik": "zrzuty/wf-01-wezel-01.png",
+      "podpis": "Start ręczny — start ręczny"
+    },
+    {
+      "nazwa": "Wnioski testowe",
+      "plik": "zrzuty/wf-01-wezel-02.png",
+      "podpis": "Wnioski testowe — kod"
+    },
+    {
+      "nazwa": "Walidacja i klucz",
+      "plik": "zrzuty/wf-01-wezel-03.png",
+      "podpis": "Walidacja i klucz — kod"
+    },
+    {
+      "nazwa": "Czy formularz poprawny",
+      "plik": "zrzuty/wf-01-wezel-04.png",
+      "podpis": "Czy formularz poprawny — warunek"
+    },
+    {
+      "nazwa": "Odrzucenie bez zgody",
+      "plik": "zrzuty/wf-01-wezel-05.png",
+      "podpis": "Odrzucenie bez zgody — ustawienie pól"
+    },
+    {
+      "nazwa": "Czy w Bawarii",
+      "plik": "zrzuty/wf-01-wezel-06.png",
+      "podpis": "Czy w Bawarii — warunek"
+    },
+    {
+      "nazwa": "Poza obszarem",
+      "plik": "zrzuty/wf-01-wezel-07.png",
+      "podpis": "Poza obszarem — ustawienie pól"
+    },
+    {
+      "nazwa": "Szukaj wcześniejszych",
+      "plik": "zrzuty/wf-01-wezel-08.png",
+      "podpis": "Szukaj wcześniejszych — tabela danych"
+    },
+    {
+      "nazwa": "Oznacz duplikat",
+      "plik": "zrzuty/wf-01-wezel-09.png",
+      "podpis": "Oznacz duplikat — kod"
+    },
+    {
+      "nazwa": "Czy duplikat",
+      "plik": "zrzuty/wf-01-wezel-10.png",
+      "podpis": "Czy duplikat — warunek"
+    },
+    {
+      "nazwa": "Wcześniejsza sprawa",
+      "plik": "zrzuty/wf-01-wezel-11.png",
+      "podpis": "Wcześniejsza sprawa — ustawienie pól"
+    },
+    {
+      "nazwa": "Klasyfikacja kategorii",
+      "plik": "zrzuty/wf-01-wezel-12.png",
+      "podpis": "Klasyfikacja kategorii — AI: klasyfikacja"
+    },
+    {
+      "nazwa": "Model klasyfikacji",
+      "plik": "zrzuty/wf-01-wezel-13.png",
+      "podpis": "Model klasyfikacji — lmChatAnthropic"
+    },
+    {
+      "nazwa": "Oblicz pilność",
+      "plik": "zrzuty/wf-01-wezel-14.png",
+      "podpis": "Oblicz pilność — kod"
+    },
+    {
+      "nazwa": "Wybór priorytetu",
+      "plik": "zrzuty/wf-01-wezel-15.png",
+      "podpis": "Wybór priorytetu — rozdzielenie na ścieżki"
+    },
+    {
+      "nazwa": "Etykieta pilne",
+      "plik": "zrzuty/wf-01-wezel-16.png",
+      "podpis": "Etykieta pilne — ustawienie pól"
+    },
+    {
+      "nazwa": "Etykieta uwaga",
+      "plik": "zrzuty/wf-01-wezel-17.png",
+      "podpis": "Etykieta uwaga — ustawienie pól"
+    },
+    {
+      "nazwa": "Etykieta normalna",
+      "plik": "zrzuty/wf-01-wezel-18.png",
+      "podpis": "Etykieta normalna — ustawienie pól"
+    },
+    {
+      "nazwa": "Scal wszystkie ścieżki",
+      "plik": "zrzuty/wf-01-wezel-19.png",
+      "podpis": "Scal wszystkie ścieżki — łączenie"
+    },
+    {
+      "nazwa": "Zapis sprawy",
+      "plik": "zrzuty/wf-01-wezel-20.png",
+      "podpis": "Zapis sprawy — tabela danych"
+    },
+    {
+      "nazwa": "Zbierz do maila",
+      "plik": "zrzuty/wf-01-wezel-21.png",
+      "podpis": "Zbierz do maila — kod"
+    },
+    {
+      "nazwa": "Mail do koordynatora",
+      "plik": "zrzuty/wf-01-wezel-22.png",
+      "podpis": "Mail do koordynatora — zapytanie HTTP"
+    }
+  ],
+  "output": [
+    {
+      "plik": "zrzuty/wf-01-wezel-10.png",
+      "podpis": "Dane wyjściowe węzła „Czy duplikat” w Solvonie"
+    }
+  ],
+  "prezes": {
+    "plik": "zrzuty/wf-01-prezes.png",
+    "zrodlo": "mail"
+  },
+  "plotno": {
+    "solvon": "zrzuty/wf-01-plotno-solvon.png",
+    "n8n": "zrzuty/wf-01-plotno-n8n.png"
+  },
+  "zloty": {
+    "wejscie": "węzeł „Wnioski testowe”: name: Anna Müller; kontakt: anna@firma.test; plz: 80331; opis: Brauche erneut Lebensmittel.; zgoda: true",
+    "solvon": "węzeł „Czy duplikat”: name: Anna Müller; kontakt: anna@firma.test; plz: 80331; opis: Brauche erneut Lebensmittel.; zgoda: true",
+    "n8n": "węzeł „Czy duplikat”: name: Anna Müller; kontakt: anna@firma.test; plz: 80331; opis: Brauche erneut Lebensmittel.; zgoda: true"
+  }
+}

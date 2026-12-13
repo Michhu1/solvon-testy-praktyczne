@@ -1,0 +1,83 @@
+{
+  "wezly": [
+    {
+      "nazwa": "Start ręczny",
+      "plik": "zrzuty/wf-02-wezel-01.png",
+      "podpis": "Start ręczny — start ręczny"
+    },
+    {
+      "nazwa": "Sprawy do oceny",
+      "plik": "zrzuty/wf-02-wezel-02.png",
+      "podpis": "Sprawy do oceny — kod"
+    },
+    {
+      "nazwa": "Pobierz historię pomocy",
+      "plik": "zrzuty/wf-02-wezel-03.png",
+      "podpis": "Pobierz historię pomocy — tabela danych"
+    },
+    {
+      "nazwa": "Pobierz katalog pomocy",
+      "plik": "zrzuty/wf-02-wezel-04.png",
+      "podpis": "Pobierz katalog pomocy — tabela danych"
+    },
+    {
+      "nazwa": "Oceń limity w oknie 12 miesięcy",
+      "plik": "zrzuty/wf-02-wezel-05.png",
+      "podpis": "Oceń limity w oknie 12 miesięcy — kod"
+    },
+    {
+      "nazwa": "Czy przekroczono limit roczny",
+      "plik": "zrzuty/wf-02-wezel-06.png",
+      "podpis": "Czy przekroczono limit roczny — warunek"
+    },
+    {
+      "nazwa": "Oznacz eskalację",
+      "plik": "zrzuty/wf-02-wezel-07.png",
+      "podpis": "Oznacz eskalację — ustawienie pól"
+    },
+    {
+      "nazwa": "Oznacz tryb standardowy",
+      "plik": "zrzuty/wf-02-wezel-08.png",
+      "podpis": "Oznacz tryb standardowy — ustawienie pól"
+    },
+    {
+      "nazwa": "Połącz ścieżki",
+      "plik": "zrzuty/wf-02-wezel-09.png",
+      "podpis": "Połącz ścieżki — łączenie"
+    },
+    {
+      "nazwa": "Zapisz decyzję",
+      "plik": "zrzuty/wf-02-wezel-10.png",
+      "podpis": "Zapisz decyzję — tabela danych"
+    },
+    {
+      "nazwa": "Zbuduj kartę decyzji HTML",
+      "plik": "zrzuty/wf-02-wezel-11.png",
+      "podpis": "Zbuduj kartę decyzji HTML — kod"
+    },
+    {
+      "nazwa": "Wyślij kartę decyzji",
+      "plik": "zrzuty/wf-02-wezel-12.png",
+      "podpis": "Wyślij kartę decyzji — zapytanie HTTP"
+    }
+  ],
+  "output": [
+    {
+      "plik": "zrzuty/wf-02-wezel-11.png",
+      "podpis": "Dane wyjściowe węzła „Zbuduj kartę decyzji HTML” w Solvonie"
+    }
+  ],
+  "prezes": {
+    "plik": "zrzuty/wf-02-prezes.png",
+    "zrodlo": "mail"
+  },
+  "plotno": {
+    "solvon": "zrzuty/wf-02-plotno-solvon.png",
+    "n8n": "zrzuty/wf-02-plotno-n8n.png"
+  },
+  "zloty": {
+    "wejscie": "węzeł „Sprawy do oceny”: sprawa: S-1; osoba: P-101; rodzaj: bon_zywnosciowy; kwota: 50; pomocUstawowaBrak: true",
+    "solvon": "węzeł „Zbuduj kartę decyzji HTML”: temat: 4 sprawy: 1 do zgody kierownictwa",
+    "n8n": "węzeł „Zbuduj kartę decyzji HTML”: temat: 4 sprawy: 1 do zgody kierownictwa"
+  }
+}

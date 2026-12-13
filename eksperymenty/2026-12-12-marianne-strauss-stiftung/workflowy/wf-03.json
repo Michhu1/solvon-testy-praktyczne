@@ -1,0 +1,508 @@
+{
+  "atrapy": [],
+  "tabele": [
+    {
+      "nazwa": "import_bank",
+      "kolumny": [
+        {
+          "name": "data",
+          "type": "string"
+        },
+        {
+          "name": "kwota",
+          "type": "number"
+        },
+        {
+          "name": "nadawca",
+          "type": "string"
+        },
+        {
+          "name": "tytul",
+          "type": "string"
+        },
+        {
+          "name": "referencja",
+          "type": "string"
+        }
+      ],
+      "wiersze": [
+        {
+          "data": "2026-12-07",
+          "kwota": 50,
+          "nadawca": "Darczyńca A",
+          "referencja": "R001",
+          "tytul": "Spende"
+        },
+        {
+          "data": "2026-12-07",
+          "kwota": 100,
+          "nadawca": "Darczyńca B",
+          "referencja": "R002",
+          "tytul": "Spende"
+        },
+        {
+          "data": "2026-12-08",
+          "kwota": 250,
+          "nadawca": "Darczyńca C",
+          "referencja": "R003",
+          "tytul": "Spende"
+        },
+        {
+          "data": "2026-12-08",
+          "kwota": 75.2,
+          "nadawca": "Darczyńca D",
+          "referencja": "R004",
+          "tytul": "Spende"
+        },
+        {
+          "data": "2026-12-09",
+          "kwota": 20,
+          "nadawca": "Darczyńca E",
+          "referencja": "R005",
+          "tytul": "Spende"
+        },
+        {
+          "data": "2026-12-10",
+          "kwota": 500,
+          "nadawca": "Darczyńca F",
+          "referencja": "R006",
+          "tytul": "Spende"
+        },
+        {
+          "data": "2026-12-10",
+          "kwota": 30,
+          "nadawca": "Darczyńca G",
+          "referencja": "R007",
+          "tytul": "Spende"
+        }
+      ]
+    },
+    {
+      "nazwa": "ksiega_darowizn",
+      "kolumny": [
+        {
+          "name": "dokument",
+          "type": "string"
+        },
+        {
+          "name": "data",
+          "type": "string"
+        },
+        {
+          "name": "kwota",
+          "type": "number"
+        },
+        {
+          "name": "referencja",
+          "type": "string"
+        },
+        {
+          "name": "danePelne",
+          "type": "boolean"
+        }
+      ],
+      "wiersze": [
+        {
+          "danePelne": true,
+          "data": "2026-12-07",
+          "dokument": "D-1",
+          "kwota": 50,
+          "referencja": "R001"
+        },
+        {
+          "danePelne": false,
+          "data": "2026-12-07",
+          "dokument": "D-2",
+          "kwota": 100,
+          "referencja": "R002"
+        },
+        {
+          "danePelne": true,
+          "data": "2026-12-08",
+          "dokument": "D-4",
+          "kwota": 75.15,
+          "referencja": "R004"
+        },
+        {
+          "danePelne": true,
+          "data": "2026-12-09",
+          "dokument": "D-5",
+          "kwota": 20,
+          "referencja": "R005"
+        },
+        {
+          "danePelne": true,
+          "data": "2026-12-10",
+          "dokument": "D-6",
+          "kwota": 500,
+          "referencja": "R006"
+        },
+        {
+          "danePelne": true,
+          "data": "2026-12-10",
+          "dokument": "D-6b",
+          "kwota": 500,
+          "referencja": "R006"
+        },
+        {
+          "danePelne": true,
+          "data": "2026-12-12",
+          "dokument": "D-7",
+          "kwota": 30,
+          "referencja": "R007"
+        }
+      ]
+    },
+    {
+      "nazwa": "uzgodnienia",
+      "kolumny": [
+        {
+          "name": "tydzien",
+          "type": "string"
+        },
+        {
+          "name": "sumaBank",
+          "type": "number"
+        },
+        {
+          "name": "sumaKsiega",
+          "type": "number"
+        },
+        {
+          "name": "roznica",
+          "type": "number"
+        },
+        {
+          "name": "zielone",
+          "type": "number"
+        },
+        {
+          "name": "pomaranczowe",
+          "type": "number"
+        },
+        {
+          "name": "czerwone",
+          "type": "number"
+        },
+        {
+          "name": "ocena",
+          "type": "string"
+        }
+      ],
+      "wiersze": []
+    }
+  ],
+  "workflow": {
+    "connections": {
+      "Czekaj 24 h": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Alert brak wyciągu",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Czy jest wyciąg": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Pobierz księgę",
+              "type": "main"
+            }
+          ],
+          [
+            {
+              "index": 0,
+              "node": "Czekaj 24 h",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Harmonogram poniedziałek": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Pobierz wyciąg banku",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Pobierz księgę": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Uzgodnij i nadaj statusy",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Pobierz wyciąg banku": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Czy jest wyciąg",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Start ręczny": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Pobierz wyciąg banku",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Uzgodnij i nadaj statusy": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Zapisz uzgodnienie",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Zapisz uzgodnienie": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Mail raport",
+              "type": "main"
+            }
+          ]
+        ]
+      }
+    },
+    "name": "Uzgodnienie darowizn z księgą",
+    "nodes": [
+      {
+        "id": "1",
+        "name": "Start ręczny",
+        "parameters": {},
+        "position": [
+          0,
+          0
+        ],
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1
+      },
+      {
+        "id": "2",
+        "name": "Harmonogram poniedziałek",
+        "parameters": {
+          "rule": {
+            "interval": [
+              {
+                "field": "weeks",
+                "triggerAtDay": [
+                  1
+                ],
+                "triggerAtHour": 7
+              }
+            ]
+          }
+        },
+        "position": [
+          0,
+          160
+        ],
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1.2
+      },
+      {
+        "alwaysOutputData": true,
+        "id": "3",
+        "name": "Pobierz wyciąg banku",
+        "parameters": {
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:import_bank"
+          },
+          "operation": "get",
+          "resource": "row",
+          "returnAll": true
+        },
+        "position": [
+          240,
+          0
+        ],
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1
+      },
+      {
+        "id": "4",
+        "name": "Czy jest wyciąg",
+        "parameters": {
+          "conditions": {
+            "combinator": "and",
+            "conditions": [
+              {
+                "leftValue": "={{ $json.referencja }}",
+                "operator": {
+                  "operation": "exists",
+                  "singleValue": true,
+                  "type": "string"
+                },
+                "rightValue": ""
+              }
+            ],
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            }
+          },
+          "options": {}
+        },
+        "position": [
+          480,
+          0
+        ],
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2
+      },
+      {
+        "id": "5",
+        "name": "Czekaj 24 h",
+        "parameters": {
+          "amount": 24,
+          "resume": "timeInterval",
+          "unit": "hours"
+        },
+        "position": [
+          720,
+          160
+        ],
+        "type": "n8n-nodes-base.wait",
+        "typeVersion": 1.1
+      },
+      {
+        "id": "6",
+        "name": "Alert brak wyciągu",
+        "parameters": {
+          "jsonBody": "={{ JSON.stringify({ From: { Email: 'noc@solvon.test' }, To: [{ Email: 'ksiegowosc@firma.test' }], Subject: 'Brak wyciągu bankowego', Text: 'Brak wyciągu za ostatnie 7 dni po ponowieniach.' }) }}",
+          "method": "POST",
+          "options": {},
+          "sendBody": true,
+          "specifyBody": "json",
+          "url": "http://mailpit:8025/api/v1/send"
+        },
+        "position": [
+          960,
+          160
+        ],
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2
+      },
+      {
+        "id": "7",
+        "name": "Pobierz księgę",
+        "parameters": {
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:ksiega_darowizn"
+          },
+          "operation": "get",
+          "resource": "row",
+          "returnAll": true
+        },
+        "position": [
+          720,
+          -80
+        ],
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1
+      },
+      {
+        "id": "8",
+        "position": [
+          960,
+          -80
+        ],
+        "name": "Uzgodnij i nadaj statusy",
+        "parameters": {
+          "jsCode": "const r2=x=>Math.round(x*100)/100;\nconst num=v=>{const n=Number(String(v).replace(',','.'));return isNaN(n)?0:n;};\nconst norm=s=>String(s==null?'':s).trim().toUpperCase();\nconst uniq=(arr)=>{const seen=new Set();const out=[];for(const x of arr){const k=x.id!==undefined&&x.id!==null?'id:'+x.id:JSON.stringify(x);if(seen.has(k))continue;seen.add(k);out.push(x);}return out;};\nconst bank=uniq($('Pobierz wyciąg banku').all().map(i=>i.json)).filter(x=>x.referencja!==undefined&&x.referencja!==null&&x.referencja!=='').map(x=>({...x,kwota:num(x.kwota)}));\nconst book=uniq($input.all().map(i=>i.json)).filter(x=>x.referencja!==undefined&&x.referencja!==null&&x.referencja!=='').map(x=>({...x,kwota:num(x.kwota)}));\nconst rows=[];const dup=[];const todo=[];const incompl=[];\nconst byRef={};\nfor(const b of book){const k=norm(b.referencja);(byRef[k]=byRef[k]||[]).push(b);}\nfor(const b of bank){\n const e=byRef[norm(b.referencja)]||[];\n if(!e.length){rows.push({ref:b.referencja,kwota:b.kwota,status:'czerwony',opis:'brak wpisu w księdze'});todo.push(b.referencja+' ('+b.kwota+' €)');continue;}\n if(e.length>1){const nad=r2(e.reduce((s,x)=>s+x.kwota,0)-b.kwota);rows.push({ref:b.referencja,kwota:b.kwota,status:'czerwony',opis:'duplikat, nadwyżka '+nad+' €'});dup.push(b.referencja+' (+'+nad+' €)');}\n else{\n  const x=e[0];const diff=Math.abs(r2(x.kwota-b.kwota));\n  const days=Math.abs(Math.round((new Date(x.data)-new Date(b.data))/86400000));\n  let st='zielony',op='zgodne';\n  if(diff>0.5){st='czerwony';op='różnica '+diff+' €';}\n  else if(diff>0||days>0){st='pomaranczowy';op=diff>0?'różnica '+diff+' €':'opóźnienie księgowania '+days+' dni';if(days>5){st='czerwony';op='opóźnienie '+days+' dni';}}\n  rows.push({ref:b.referencja,kwota:b.kwota,status:st,opis:op});\n }\n}\nfor(const b of book){if(!b.danePelne||b.danePelne==='false'||b.danePelne===0)incompl.push(b.dokument);}\nconst sumB=r2(bank.reduce((s,x)=>s+x.kwota,0));\nconst sumK=r2(book.reduce((s,x)=>s+x.kwota,0));\nconst c=s=>rows.filter(r=>r.status===s).length;\nreturn [{json:{rows,dup,todo,incompl,sumB,sumK,roznica:r2(sumK-sumB),proc:sumB?r2((sumK-sumB)/sumB*100):0,z:c('zielony'),o:c('pomaranczowy'),cz:c('czerwony'),tydzien:'2026-W50'}}];"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2
+      },
+      {
+        "id": "9",
+        "name": "Zapisz uzgodnienie",
+        "onError": "continueRegularOutput",
+        "parameters": {
+          "columns": {
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false,
+            "mappingMode": "defineBelow",
+            "matchingColumns": [],
+            "schema": [],
+            "value": {
+              "czerwone": "={{ $json.cz }}",
+              "ocena": "={{ $json.cz>0?'źle':($json.o>0?'uwaga':'ok') }}",
+              "pomaranczowe": "={{ $json.o }}",
+              "roznica": "={{ $json.roznica }}",
+              "sumaBank": "={{ $json.sumB }}",
+              "sumaKsiega": "={{ $json.sumK }}",
+              "tydzien": "={{ $json.tydzien }}",
+              "zielone": "={{ $json.z }}"
+            }
+          },
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:uzgodnienia"
+          },
+          "operation": "insert",
+          "options": {},
+          "resource": "row"
+        },
+        "position": [
+          1200,
+          -80
+        ],
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1
+      },
+      {
+        "id": "10",
+        "name": "Mail raport",
+        "parameters": {
+          "jsonBody": "={{ (() => { const d=$('Uzgodnij i nadaj statusy').first().json; const col={zielony:'#e6f4ea',pomaranczowy:'#fff4e5',czerwony:'#fde7e9'}; const tr=d.rows.map(r=>'<tr><td>'+r.ref+'</td><td>'+r.kwota+' €</td><td style=background:'+col[r.status]+'>'+r.opis+'</td></tr>').join(''); const html='<h3>Uzgodnienie darowizn '+d.tydzien+'</h3><table border=1 cellpadding=6><tr><th>Suma bank</th><th>Suma księga</th><th>Różnica</th><th>🟢/🟠/🔴</th></tr><tr><td>'+d.sumB+' €</td><td>'+d.sumK+' €</td><td>'+d.roznica+' € ('+d.proc+'%)</td><td>'+d.z+'/'+d.o+'/'+d.cz+'</td></tr></table><br><table border=1 cellpadding=6><tr><th>Referencja</th><th>Kwota</th><th>Ocena</th></tr>'+tr+'</table><p>Do zaksięgowania: '+(d.todo.join(', ')||'brak')+'</p><p>Duplikaty: '+(d.dup.join(', ')||'brak')+'</p><p>Niekompletne dane darczyńców (dok.): '+(d.incompl.join(', ')||'brak')+'</p>'; return JSON.stringify({ From:{Email:'noc@solvon.test'}, To:[{Email:'ksiegowosc@firma.test'}], Subject: d.cz+' pozycji 🔴, różnica '+d.roznica+' € ('+d.tydzien+')', Text:'Uzgodnienie '+d.tydzien+': różnica '+d.roznica+' €', HTML: html }); })() }}",
+          "method": "POST",
+          "options": {},
+          "sendBody": true,
+          "specifyBody": "json",
+          "url": "http://mailpit:8025/api/v1/send"
+        },
+        "position": [
+          1440,
+          -80
+        ],
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2
+      }
+    ]
+  },
+  "oczekiwane": "Suma księgi 775,15 €, podział statusów 3 zielone / 2 pomarańczowe / 2 czerwone; duplikat tylko tam, gdzie referencja faktycznie występuje w księdze więcej niż raz. Poprawka: deduplikacja wierszy po id, normalizacja referencji (trim/wielkość liter) i kwot do liczb. Jeśli po poprawce wynik nadal się nie zgadza, przyczyną jest zwracanie przez węzeł Data Table (get) w Solvonie wierszy z innych tabel/zduplikowanych wierszy księgi — to brak po stronie Solvona."
+}

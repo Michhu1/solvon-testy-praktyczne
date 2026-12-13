@@ -1,0 +1,73 @@
+{
+  "wezly": [
+    {
+      "nazwa": "Start ręczny",
+      "plik": "zrzuty/wf-03-wezel-01.png",
+      "podpis": "Start ręczny — start ręczny"
+    },
+    {
+      "nazwa": "Harmonogram poniedziałek",
+      "plik": "zrzuty/wf-03-wezel-02.png",
+      "podpis": "Harmonogram poniedziałek — harmonogram"
+    },
+    {
+      "nazwa": "Pobierz wyciąg banku",
+      "plik": "zrzuty/wf-03-wezel-03.png",
+      "podpis": "Pobierz wyciąg banku — tabela danych"
+    },
+    {
+      "nazwa": "Czy jest wyciąg",
+      "plik": "zrzuty/wf-03-wezel-04.png",
+      "podpis": "Czy jest wyciąg — warunek"
+    },
+    {
+      "nazwa": "Czekaj 24 h",
+      "plik": "zrzuty/wf-03-wezel-05.png",
+      "podpis": "Czekaj 24 h — czekanie"
+    },
+    {
+      "nazwa": "Alert brak wyciągu",
+      "plik": "zrzuty/wf-03-wezel-06.png",
+      "podpis": "Alert brak wyciągu — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Pobierz księgę",
+      "plik": "zrzuty/wf-03-wezel-07.png",
+      "podpis": "Pobierz księgę — tabela danych"
+    },
+    {
+      "nazwa": "Uzgodnij i nadaj statusy",
+      "plik": "zrzuty/wf-03-wezel-08.png",
+      "podpis": "Uzgodnij i nadaj statusy — kod"
+    },
+    {
+      "nazwa": "Zapisz uzgodnienie",
+      "plik": "zrzuty/wf-03-wezel-09.png",
+      "podpis": "Zapisz uzgodnienie — tabela danych"
+    },
+    {
+      "nazwa": "Mail raport",
+      "plik": "zrzuty/wf-03-wezel-10.png",
+      "podpis": "Mail raport — zapytanie HTTP"
+    }
+  ],
+  "output": [
+    {
+      "plik": "zrzuty/wf-03-wezel-09.png",
+      "podpis": "Dane wyjściowe węzła „Zapisz uzgodnienie” w Solvonie"
+    }
+  ],
+  "prezes": {
+    "plik": "zrzuty/wf-03-prezes.png",
+    "zrodlo": "mail"
+  },
+  "plotno": {
+    "solvon": "zrzuty/wf-03-plotno-solvon.png",
+    "n8n": "zrzuty/wf-03-plotno-n8n.png"
+  },
+  "zloty": {
+    "wejscie": "węzeł „Pobierz wyciąg banku”: data: 2026-12-07; kwota: 50; nadawca: Darczyńca A; tytul: Spende; referencja: R001",
+    "solvon": "węzeł „Zapisz uzgodnienie”: tydzien: 2026-W50; sumaBank: 1025.2; sumaKsiega: 1275.15; roznica: 249.95; zielone: 3",
+    "n8n": "węzeł „Zapisz uzgodnienie”: tydzien: 2026-W50; sumaBank: 1025.2; sumaKsiega: 1275.15; roznica: 249.95; zielone: 3"
+  }
+}
