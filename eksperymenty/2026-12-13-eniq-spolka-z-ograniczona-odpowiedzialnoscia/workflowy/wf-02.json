@@ -1,45 +1,73 @@
 {
   "atrapy": [
     {
-      "zestaw": "obrot",
-      "opis": "Dzienne nominacje wolumenu MWh (dane testowe) - udaje system obrotu",
       "endpointy": [
         {
           "metoda": "GET",
-          "sciezka": "/nominacje",
-          "status": 200,
-          "odpowiedz": [
-            {
-              "idKontraktu": "K-001",
-              "nominacjaMWh": 120
-            },
-            {
-              "idKontraktu": "K-002",
-              "nominacjaMWh": 80
-            },
-            {
-              "idKontraktu": "K-003",
-              "nominacjaMWh": 50
-            },
-            {
-              "idKontraktu": "K-004",
-              "nominacjaMWh": 0
-            }
-          ]
+          "odpowiedz": {
+            "ceny": [
+              {
+                "cenaPlnMwh": 412,
+                "wskaznik": "RCE"
+              },
+              {
+                "cenaPlnMwh": 455,
+                "wskaznik": "RCE_PEAK"
+              }
+            ],
+            "dzien": "2026-12-11"
+          },
+          "sciezka": "/ceny",
+          "status": 200
         }
-      ]
+      ],
+      "opis": "Udaje publiczne ceny rozliczeniowe PSE (RCE) za dzień dostawy",
+      "zestaw": "pse"
     }
   ],
   "tabele": [
     {
       "nazwa": "kontrakty_testowe",
-      "kolumny": []
+      "kolumny": [
+        {
+          "name": "kontrakt",
+          "type": "string"
+        },
+        {
+          "name": "odbiorca",
+          "type": "string"
+        },
+        {
+          "name": "wolumen_mwh",
+          "type": "number"
+        },
+        {
+          "name": "cena_kontraktowa_pln",
+          "type": "number"
+        },
+        {
+          "name": "cena_kontraktowa_eur",
+          "type": "number"
+        },
+        {
+          "name": "waluta",
+          "type": "string"
+        },
+        {
+          "name": "data_dostawy",
+          "type": "string"
+        }
+      ]
     },
     {
       "nazwa": "wyniki_dzienne",
       "kolumny": [
         {
-          "name": "data",
+          "name": "dzien",
+          "type": "string"
+        },
+        {
+          "name": "ekspozycjaPln",
           "type": "string"
         },
         {
@@ -51,10 +79,6 @@
           "type": "string"
         },
         {
-          "name": "ekspozycjaPln",
-          "type": "string"
-        },
-        {
           "name": "status",
           "type": "string"
         }
@@ -62,424 +86,14 @@
     }
   ],
   "workflow": {
-    "name": "Dzienna kontrola cen i kosztów energii względem rynku (PSE + ECB)",
-    "nodes": [
-      {
-        "id": "n1",
-        "name": "Start ręczny",
-        "type": "n8n-nodes-base.manualTrigger",
-        "typeVersion": 1,
-        "position": [
-          0,
-          300
-        ],
-        "parameters": {}
-      },
-      {
-        "id": "n2",
-        "name": "Codziennie rano",
-        "type": "n8n-nodes-base.scheduleTrigger",
-        "typeVersion": 1.2,
-        "position": [
-          0,
-          500
-        ],
-        "parameters": {
-          "rule": {
-            "interval": [
-              {
-                "field": "days",
-                "daysInterval": 1,
-                "triggerAtHour": 7
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "n3",
-        "name": "Odczyt kontraktów",
-        "type": "n8n-nodes-base.dataTable",
-        "typeVersion": 1,
-        "position": [
-          260,
-          400
-        ],
-        "parameters": {
-          "resource": "row",
-          "operation": "get",
-          "dataTableId": {
-            "__rl": true,
-            "mode": "id",
-            "value": "TABELA:kontrakty_testowe"
-          },
-          "returnAll": true
-        }
-      },
-      {
-        "id": "n4",
-        "name": "Ustal dzień dostawy",
-        "type": "n8n-nodes-base.code",
-        "typeVersion": 2,
-        "position": [
-          520,
-          400
-        ],
-        "parameters": {
-          "jsCode": "const d = new Date(Date.now() - 86400000);\nconst dzien = d.toISOString().slice(0,10);\nconst items = $input.all();\nconst maEur = items.some(i => i.json.waluta === 'EUR');\nreturn items.map(i => ({ json: { ...i.json, dzienDostawy: dzien, maEur } }));"
-        }
-      },
-      {
-        "id": "n5",
-        "name": "Pobierz ceny PSE",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.2,
-        "position": [
-          780,
-          300
-        ],
-        "onError": "continueRegularOutput",
-        "parameters": {
-          "method": "GET",
-          "url": "=https://api.raporty.pse.pl/api/rce-pln?$filter=doba eq '{{ $('Ustal dzień dostawy').first().json.dzienDostawy }}'",
-          "options": {}
-        }
-      },
-      {
-        "id": "n6",
-        "name": "Czy jest kontrakt EUR",
-        "type": "n8n-nodes-base.if",
-        "typeVersion": 2.2,
-        "position": [
-          780,
-          500
-        ],
-        "parameters": {
-          "conditions": {
-            "options": {
-              "caseSensitive": true,
-              "leftValue": "",
-              "typeValidation": "loose",
-              "version": 2
-            },
-            "conditions": [
-              {
-                "leftValue": "={{ $('Ustal dzień dostawy').first().json.maEur }}",
-                "rightValue": true,
-                "operator": {
-                  "type": "boolean",
-                  "operation": "true",
-                  "singleValue": true
-                }
-              }
-            ],
-            "combinator": "and"
-          },
-          "options": {}
-        }
-      },
-      {
-        "id": "n7",
-        "name": "Pobierz kurs ECB",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.2,
-        "position": [
-          1040,
-          440
-        ],
-        "onError": "continueRegularOutput",
-        "parameters": {
-          "method": "GET",
-          "url": "https://data-api.ecb.europa.eu/service/data/EXR/D.PLN.EUR.SP00.A?lastNObservations=5&format=jsondata",
-          "options": {}
-        }
-      },
-      {
-        "id": "n8",
-        "name": "Brak EUR - kurs pusty",
-        "type": "n8n-nodes-base.set",
-        "typeVersion": 3.4,
-        "position": [
-          1040,
-          620
-        ],
-        "parameters": {
-          "assignments": {
-            "assignments": [
-              {
-                "name": "kursBrak",
-                "value": true,
-                "type": "boolean"
-              }
-            ]
-          },
-          "options": {}
-        }
-      },
-      {
-        "id": "n9",
-        "name": "Pobierz nominacje",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.2,
-        "position": [
-          1040,
-          200
-        ],
-        "onError": "continueRegularOutput",
-        "parameters": {
-          "method": "GET",
-          "url": "http://pomocnik:5785/atrapy/obrot/nominacje",
-          "options": {}
-        }
-      },
-      {
-        "id": "n10",
-        "name": "Połącz dane",
-        "type": "n8n-nodes-base.code",
-        "typeVersion": 2,
-        "position": [
-          1300,
-          400
-        ],
-        "parameters": {
-          "jsCode": "const kontrakty = $('Ustal dzień dostawy').all().map(i => i.json);\nconst nom = {};\nlet nomItems = [];\ntry { nomItems = $('Pobierz nominacje').all().map(i => i.json); } catch (e) {}\nfor (const n of nomItems) { if (n.idKontraktu) nom[n.idKontraktu] = n.nominacjaMWh; else if (Array.isArray(n.data)) n.data.forEach(x => nom[x.idKontraktu] = x.nominacjaMWh); }\n\n// cena rynkowa PSE (PLN/MWh) - defensywnie\nlet rynek = null; let rynekInfo = 'brak';\ntry {\n  const r = $('Pobierz ceny PSE').first().json;\n  const rows = Array.isArray(r.value) ? r.value : (Array.isArray(r) ? r : []);\n  const ceny = rows.map(x => Number(x.rce_pln ?? x.RCE ?? x.cena)).filter(x => !isNaN(x) && x > 0);\n  if (ceny.length) { rynek = ceny.reduce((a,b)=>a+b,0)/ceny.length; rynekInfo = 'PSE RCE średnia dobowa'; }\n} catch (e) {}\n\n// kurs ECB - ostatni dostępny\nlet kurs = null; let kursData = null;\ntry {\n  const e = $('Pobierz kurs ECB').first().json;\n  const serie = e.dataSets[0].series['0:0:0:0:0'].observations;\n  const daty = e.structure.dimensions.observation[0].values;\n  const klucze = Object.keys(serie).map(Number).sort((a,b)=>a-b);\n  const k = klucze[klucze.length-1];\n  kurs = Number(serie[String(k)][0]); kursData = daty[k].id;\n} catch (e) {}\n\nconst prog = { standardowy: [3, 8], wrazliwy: [1.5, 4] };\nconst wynik = kontrakty.map(k => {\n  const nomin = nom[k.id];\n  const wolumen = (nomin !== undefined && nomin !== null) ? Number(nomin) : Number(k.wolumenMWh);\n  const baza = { id: k.id, kontrahent: k.kontrahent, wskaznik: k.wskaznik || '', waluta: k.waluta, profil: k.profil, wolumenMWh: wolumen, cenaKontraktu: k.cena, dzien: k.dzienDostawy, kursData: k.waluta === 'EUR' ? kursData : null };\n  if (!k.wskaznik) return { json: { ...baza, status: 'brak danych', uwagaDanych: 'brak przypisanego wskaźnika - do poprawy danych', odchylenieProc: null, odchyleniePln: null, ekspozycjaPln: 0 } };\n  if (!wolumen || wolumen <= 0 || !k.cena) return { json: { ...baza, status: 'brak danych', uwagaDanych: 'wolumen 0 lub brak ceny - do poprawy danych', odchylenieProc: null, odchyleniePln: null, ekspozycjaPln: 0 } };\n  if (rynek === null) return { json: { ...baza, status: 'brak danych', uwagaDanych: 'brak ceny rynkowej', odchylenieProc: null, odchyleniePln: null, ekspozycjaPln: 0 } };\n  let cenaPln = Number(k.cena);\n  if (k.waluta === 'EUR') {\n    if (kurs === null) return { json: { ...baza, status: 'brak danych', uwagaDanych: 'brak kursu EUR/PLN', odchylenieProc: null, odchyleniePln: null, ekspozycjaPln: 0 } };\n    cenaPln = cenaPln * kurs;\n  }\n  const odchPln = cenaPln - rynek;\n  const odchProc = odchPln / rynek * 100;\n  const ekspozycja = Math.abs(odchPln) * wolumen;\n  const p = prog[k.profil] || prog.standardowy;\n  const a = Math.abs(odchProc);\n  const status = a <= p[0] ? 'ok' : (a <= p[1] ? 'uwaga' : 'źle');\n  return { json: { ...baza, cenaKontraktuPln: Math.round(cenaPln*100)/100, cenaRynkowaPln: Math.round(rynek*100)/100, zrodloRynku: rynekInfo, odchylenieProc: Math.round(odchProc*100)/100, odchyleniePln: Math.round(odchPln*100)/100, ekspozycjaPln: Math.round(ekspozycja), status, uwagaDanych: '' } };\n});\nreturn wynik;"
-        }
-      },
-      {
-        "id": "n11",
-        "name": "Podział wg statusu",
-        "type": "n8n-nodes-base.switch",
-        "typeVersion": 3.2,
-        "position": [
-          1560,
-          400
-        ],
-        "parameters": {
-          "rules": {
-            "values": [
-              {
-                "outputKey": "ok",
-                "conditions": {
-                  "options": {
-                    "caseSensitive": true,
-                    "leftValue": "",
-                    "typeValidation": "strict",
-                    "version": 2
-                  },
-                  "conditions": [
-                    {
-                      "leftValue": "={{ $json.status }}",
-                      "rightValue": "ok",
-                      "operator": {
-                        "type": "string",
-                        "operation": "equals"
-                      }
-                    }
-                  ],
-                  "combinator": "and"
-                }
-              },
-              {
-                "outputKey": "uwaga",
-                "conditions": {
-                  "options": {
-                    "caseSensitive": true,
-                    "leftValue": "",
-                    "typeValidation": "strict",
-                    "version": 2
-                  },
-                  "conditions": [
-                    {
-                      "leftValue": "={{ $json.status }}",
-                      "rightValue": "uwaga",
-                      "operator": {
-                        "type": "string",
-                        "operation": "equals"
-                      }
-                    }
-                  ],
-                  "combinator": "and"
-                }
-              },
-              {
-                "outputKey": "źle",
-                "conditions": {
-                  "options": {
-                    "caseSensitive": true,
-                    "leftValue": "",
-                    "typeValidation": "strict",
-                    "version": 2
-                  },
-                  "conditions": [
-                    {
-                      "leftValue": "={{ $json.status }}",
-                      "rightValue": "źle",
-                      "operator": {
-                        "type": "string",
-                        "operation": "equals"
-                      }
-                    }
-                  ],
-                  "combinator": "and"
-                }
-              },
-              {
-                "outputKey": "brak danych",
-                "conditions": {
-                  "options": {
-                    "caseSensitive": true,
-                    "leftValue": "",
-                    "typeValidation": "strict",
-                    "version": 2
-                  },
-                  "conditions": [
-                    {
-                      "leftValue": "={{ $json.status }}",
-                      "rightValue": "brak danych",
-                      "operator": {
-                        "type": "string",
-                        "operation": "equals"
-                      }
-                    }
-                  ],
-                  "combinator": "and"
-                }
-              }
-            ]
-          },
-          "options": {}
-        }
-      },
-      {
-        "id": "n12",
-        "name": "Scal statusy",
-        "type": "n8n-nodes-base.merge",
-        "typeVersion": 3,
-        "position": [
-          1820,
-          400
-        ],
-        "parameters": {
-          "numberInputs": 4
-        }
-      },
-      {
-        "id": "n13",
-        "name": "Sumy per status",
-        "type": "n8n-nodes-base.summarize",
-        "typeVersion": 1.1,
-        "position": [
-          2080,
-          300
-        ],
-        "parameters": {
-          "fieldsToSummarize": {
-            "values": [
-              {
-                "aggregation": "sum",
-                "field": "ekspozycjaPln"
-              },
-              {
-                "aggregation": "count",
-                "field": "id"
-              }
-            ]
-          },
-          "fieldsToSplitBy": "status",
-          "options": {}
-        }
-      },
-      {
-        "id": "n14",
-        "name": "Zapis wyniku dnia",
-        "type": "n8n-nodes-base.dataTable",
-        "typeVersion": 1,
-        "position": [
-          2080,
-          500
-        ],
-        "parameters": {
-          "resource": "row",
-          "operation": "insert",
-          "dataTableId": {
-            "__rl": true,
-            "mode": "id",
-            "value": "TABELA:wyniki_dzienne"
-          },
-          "columns": {
-            "mappingMode": "defineBelow",
-            "value": {
-              "data": "={{ $json.dzien }}",
-              "idKontraktu": "={{ $json.id }}",
-              "odchylenieProc": "={{ $json.odchylenieProc }}",
-              "ekspozycjaPln": "={{ $json.ekspozycjaPln }}",
-              "status": "={{ $json.status }}"
-            },
-            "matchingColumns": [],
-            "schema": []
-          }
-        }
-      },
-      {
-        "id": "n15",
-        "name": "Odczyt historii",
-        "type": "n8n-nodes-base.dataTable",
-        "typeVersion": 1,
-        "position": [
-          2340,
-          500
-        ],
-        "parameters": {
-          "resource": "row",
-          "operation": "get",
-          "dataTableId": {
-            "__rl": true,
-            "mode": "id",
-            "value": "TABELA:wyniki_dzienne"
-          },
-          "returnAll": true
-        }
-      },
-      {
-        "id": "n16",
-        "name": "Raport HTML i trend",
-        "type": "n8n-nodes-base.code",
-        "typeVersion": 2,
-        "position": [
-          2600,
-          400
-        ],
-        "parameters": {
-          "jsCode": "const poz = $('Scal statusy').all().map(i => i.json);\nconst hist = $input.all().map(i => i.json).filter(h => h.odchylenieProc !== null && h.odchylenieProc !== undefined && h.odchylenieProc !== '');\nconst dzis = poz.length ? poz[0].dzien : new Date().toISOString().slice(0,10);\nconst dt = s => new Date(s + 'T00:00:00Z').getTime();\nconst t0 = dt(dzis);\nconst sr = arr => arr.length ? arr.reduce((a,b)=>a+Number(b.odchylenieProc),0)/arr.length : null;\nconst ost = hist.filter(h => { const d=(t0-dt(h.data))/86400000; return d>=0 && d<7; });\nconst poprz = hist.filter(h => { const d=(t0-dt(h.data))/86400000; return d>=7 && d<14; });\nconst sOst = sr(ost), sPop = sr(poprz);\nconst f = x => x === null ? 'brak danych' : (Math.round(x*100)/100) + '%';\nconst zmiana = (sOst !== null && sPop !== null) ? (Math.round((sOst - sPop)*100)/100) + ' p.p.' : 'brak poprzedniego tygodnia';\nconst kol = { 'ok': '#e6f4ea', 'uwaga': '#fff4e5', 'źle': '#fde7e9', 'brak danych': '#fff4e5' };\nconst sumy = {};\nlet doPoprawy = [];\nfor (const p of poz) {\n  sumy[p.status] = sumy[p.status] || { n: 0, s: 0 };\n  sumy[p.status].n++; sumy[p.status].s += p.ekspozycjaPln || 0;\n  if (p.status === 'brak danych') doPoprawy.push(p.id + ': ' + p.uwagaDanych);\n}\nconst wiersze = poz.map(p => `<tr><td>${p.id}</td><td>${p.kontrahent}</td><td>${p.profil}</td><td>${p.odchylenieProc === null ? '-' : p.odchylenieProc + '%'}</td><td>${p.odchyleniePln === null ? '-' : p.odchyleniePln}</td><td>${p.ekspozycjaPln}</td><td>${p.kursData || '-'}</td><td style=\"background:${kol[p.status]}\">${p.status}</td></tr>`).join('');\nconst sumaHtml = Object.keys(sumy).map(k => `<tr><td style=\"background:${kol[k]}\">${k}</td><td>${sumy[k].n}</td><td>${sumy[k].s} PLN</td></tr>`).join('');\nconst html = `<h2 style=\"color:#b00020\">DANE KONTRAKTÓW TESTOWE</h2><p>Dzień dostawy: ${dzis}</p><table border=1 cellpadding=6><tr><th>ID</th><th>Kontrahent</th><th>Profil</th><th>Odch. %</th><th>Odch. PLN/MWh</th><th>Ekspozycja PLN</th><th>Data kursu EUR</th><th>Ocena</th></tr>${wiersze}</table><h3>Suma ekspozycji per status</h3><table border=1 cellpadding=6><tr><th>Status</th><th>Liczba</th><th>Ekspozycja</th></tr>${sumaHtml}</table><h3>Do poprawy danych</h3><p>${doPoprawy.length ? doPoprawy.join('<br>') : 'brak'}</p><h3>Trend tygodniowy</h3><p>Średnie odchylenie 7 dni: ${f(sOst)}; poprzedni tydzień: ${f(sPop)}; zmiana: ${zmiana}</p>`;\nconst text = 'DANE KONTRAKTÓW TESTOWE. ' + poz.map(p => p.id + ' ' + p.status).join('; ');\nconst lacznie = poz.filter(p => p.status === 'uwaga' || p.status === 'źle').length;\nconst suma = poz.filter(p => p.status !== 'brak danych').reduce((a,b)=>a+(b.ekspozycjaPln||0),0);\nreturn [{ json: { temat: `${lacznie} kontrakty do sprawdzenia, ekspozycja ${suma} PLN (dane testowe)`, html, text } }];"
-        }
-      },
-      {
-        "id": "n17",
-        "name": "Wyślij raport mailem",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.2,
-        "position": [
-          2860,
-          400
-        ],
-        "parameters": {
-          "method": "POST",
-          "url": "http://mailpit:8025/api/v1/send",
-          "sendBody": true,
-          "specifyBody": "json",
-          "jsonBody": "={{ JSON.stringify({ From: { Email: 'noc@solvon.test' }, To: [{ Email: 'obrot@firma.test' }], Subject: $json.temat, Text: $json.text, HTML: $json.html }) }}",
-          "options": {}
-        }
-      }
-    ],
     "connections": {
-      "Start ręczny": {
+      "Ceny PSE": {
         "main": [
           [
             {
-              "node": "Odczyt kontraktów",
-              "type": "main",
-              "index": 0
+              "index": 0,
+              "node": "Kurs EUR z ECB",
+              "type": "main"
             }
           ]
         ]
@@ -488,9 +102,31 @@
         "main": [
           [
             {
+              "index": 0,
               "node": "Odczyt kontraktów",
-              "type": "main",
-              "index": 0
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Historia 14 dni": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Raport HTML",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Kurs EUR z ECB": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Przygotuj dane",
+              "type": "main"
             }
           ]
         ]
@@ -499,93 +135,9 @@
         "main": [
           [
             {
-              "node": "Ustal dzień dostawy",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Ustal dzień dostawy": {
-        "main": [
-          [
-            {
-              "node": "Pobierz ceny PSE",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Pobierz ceny PSE": {
-        "main": [
-          [
-            {
-              "node": "Czy jest kontrakt EUR",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Czy jest kontrakt EUR": {
-        "main": [
-          [
-            {
-              "node": "Pobierz kurs ECB",
-              "type": "main",
-              "index": 0
-            }
-          ],
-          [
-            {
-              "node": "Brak EUR - kurs pusty",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Pobierz kurs ECB": {
-        "main": [
-          [
-            {
-              "node": "Pobierz nominacje",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Brak EUR - kurs pusty": {
-        "main": [
-          [
-            {
-              "node": "Pobierz nominacje",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Pobierz nominacje": {
-        "main": [
-          [
-            {
-              "node": "Połącz dane",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Połącz dane": {
-        "main": [
-          [
-            {
-              "node": "Podział wg statusu",
-              "type": "main",
-              "index": 0
+              "index": 0,
+              "node": "Ceny PSE",
+              "type": "main"
             }
           ]
         ]
@@ -594,30 +146,52 @@
         "main": [
           [
             {
-              "node": "Scal statusy",
-              "type": "main",
-              "index": 0
+              "index": 0,
+              "node": "Zbierz ok",
+              "type": "main"
             }
           ],
           [
             {
-              "node": "Scal statusy",
-              "type": "main",
-              "index": 1
+              "index": 0,
+              "node": "Zbierz uwaga",
+              "type": "main"
             }
           ],
           [
             {
-              "node": "Scal statusy",
-              "type": "main",
-              "index": 2
+              "index": 0,
+              "node": "Zbierz źle",
+              "type": "main"
             }
           ],
           [
             {
-              "node": "Scal statusy",
-              "type": "main",
-              "index": 3
+              "index": 0,
+              "node": "Zbierz brak danych",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Przygotuj dane": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Podział wg statusu",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Raport HTML": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Wyślij raport mailem",
+              "type": "main"
             }
           ]
         ]
@@ -626,14 +200,20 @@
         "main": [
           [
             {
-              "node": "Sumy per status",
-              "type": "main",
-              "index": 0
-            },
-            {
+              "index": 0,
               "node": "Zapis wyniku dnia",
-              "type": "main",
-              "index": 0
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Start ręczny": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Odczyt kontraktów",
+              "type": "main"
             }
           ]
         ]
@@ -642,39 +222,412 @@
         "main": [
           [
             {
-              "node": "Odczyt historii",
-              "type": "main",
-              "index": 0
+              "index": 0,
+              "node": "Historia 14 dni",
+              "type": "main"
             }
           ]
         ]
       },
-      "Odczyt historii": {
+      "Zbierz brak danych": {
         "main": [
           [
             {
-              "node": "Raport HTML i trend",
-              "type": "main",
-              "index": 0
+              "index": 3,
+              "node": "Scal statusy",
+              "type": "main"
             }
           ]
         ]
       },
-      "Raport HTML i trend": {
+      "Zbierz ok": {
         "main": [
           [
             {
-              "node": "Wyślij raport mailem",
-              "type": "main",
-              "index": 0
+              "index": 0,
+              "node": "Scal statusy",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Zbierz uwaga": {
+        "main": [
+          [
+            {
+              "index": 1,
+              "node": "Scal statusy",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Zbierz źle": {
+        "main": [
+          [
+            {
+              "index": 2,
+              "node": "Scal statusy",
+              "type": "main"
             }
           ]
         ]
       }
     },
+    "name": "Dzienna kontrola cen i kosztów energii względem rynku (PSE + ECB)",
+    "nodes": [
+      {
+        "id": "n1",
+        "name": "Start ręczny",
+        "parameters": {},
+        "position": [
+          0,
+          0
+        ],
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1
+      },
+      {
+        "id": "n2",
+        "name": "Codziennie rano",
+        "parameters": {
+          "rule": {
+            "interval": [
+              {
+                "field": "days",
+                "triggerAtHour": 7
+              }
+            ]
+          }
+        },
+        "position": [
+          0,
+          200
+        ],
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1.2
+      },
+      {
+        "id": "n3",
+        "position": [
+          240,
+          0
+        ],
+        "alwaysOutputData": true,
+        "name": "Odczyt kontraktów",
+        "onError": "continueRegularOutput",
+        "parameters": {
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:kontrakty_testowe"
+          },
+          "operation": "get",
+          "resource": "row",
+          "returnAll": true
+        },
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1
+      },
+      {
+        "id": "n4",
+        "name": "Ceny PSE",
+        "onError": "continueRegularOutput",
+        "parameters": {
+          "method": "GET",
+          "options": {},
+          "url": "http://pomocnik:5785/atrapy/pse/ceny"
+        },
+        "position": [
+          480,
+          0
+        ],
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2
+      },
+      {
+        "id": "n5",
+        "name": "Kurs EUR z ECB",
+        "onError": "continueRegularOutput",
+        "parameters": {
+          "method": "GET",
+          "options": {},
+          "url": "https://data-api.ecb.europa.eu/service/data/EXR/D.PLN.EUR.SP00.A?lastNObservations=1&format=jsondata"
+        },
+        "position": [
+          720,
+          0
+        ],
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2
+      },
+      {
+        "id": "n6",
+        "name": "Przygotuj dane",
+        "parameters": {
+          "jsCode": "const kontrakty = $('Odczyt kontraktów').all().map(i=>i.json);\nconst pse = $('Ceny PSE').first().json || {};\nconst ceny = {};\nfor (const c of (pse.ceny||[])) ceny[c.wskaznik]=c.cenaPlnMwh;\nlet kurs=null, kursData=null;\ntry { const e=$input.first().json; const ser=e.dataSets[0].series['0:0:0:0:0']; const k=Object.keys(ser.observations).pop(); kurs=ser.observations[k][0]; kursData=e.structure.dimensions.observation[0].values[+k].id; } catch(err) {}\nconst out = kontrakty.map(k=>{\n const r={...k,dzienDostawy:pse.dzien||null,kursEur:kurs,kursData};\n const cena=Number(k.cena);\n if(!k.wskaznik||!(Number(k.wolumenMwh)>0)||!(cena>0)){r.status='brak danych';r.powod='do poprawy danych';return {json:r};}\n const rynek=ceny[k.wskaznik];\n if(rynek===undefined||rynek===null){r.status='brak danych';r.powod='brak ceny rynkowej';return {json:r};}\n let cenaPln=cena;\n if(k.waluta==='EUR'){ if(!kurs){r.status='brak danych';r.powod='brak kursu EUR';return {json:r};} cenaPln=cena*kurs; }\n const odch=(cenaPln-rynek)/rynek*100;\n const a=Math.abs(odch);\n const prog=k.profil==='wrazliwy'?[1.5,4]:[3,8];\n r.cenaPln=Math.round(cenaPln*100)/100;r.cenaRynkowa=rynek;\n r.odchylenieProc=Math.round(odch*100)/100;\n r.odchyleniePln=Math.round((cenaPln-rynek)*100)/100;\n r.ekspozycjaPln=Math.round((cenaPln-rynek)*k.wolumenMwh*100)/100;\n r.status=a<=prog[0]?'ok':(a<=prog[1]?'uwaga':'źle');\n return {json:r};\n});\nreturn out;"
+        },
+        "position": [
+          960,
+          0
+        ],
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2
+      },
+      {
+        "id": "n7",
+        "name": "Podział wg statusu",
+        "parameters": {
+          "mode": "rules",
+          "options": {},
+          "rules": {
+            "values": [
+              {
+                "conditions": {
+                  "combinator": "and",
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.status }}",
+                      "operator": {
+                        "operation": "equals",
+                        "type": "string"
+                      },
+                      "rightValue": "ok"
+                    }
+                  ],
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  }
+                },
+                "outputKey": "ok",
+                "renameOutput": true
+              },
+              {
+                "conditions": {
+                  "combinator": "and",
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.status }}",
+                      "operator": {
+                        "operation": "equals",
+                        "type": "string"
+                      },
+                      "rightValue": "uwaga"
+                    }
+                  ],
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  }
+                },
+                "outputKey": "uwaga",
+                "renameOutput": true
+              },
+              {
+                "conditions": {
+                  "combinator": "and",
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.status }}",
+                      "operator": {
+                        "operation": "equals",
+                        "type": "string"
+                      },
+                      "rightValue": "źle"
+                    }
+                  ],
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  }
+                },
+                "outputKey": "źle",
+                "renameOutput": true
+              },
+              {
+                "conditions": {
+                  "combinator": "and",
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.status }}",
+                      "operator": {
+                        "operation": "equals",
+                        "type": "string"
+                      },
+                      "rightValue": "brak danych"
+                    }
+                  ],
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  }
+                },
+                "outputKey": "brak danych",
+                "renameOutput": true
+              }
+            ]
+          }
+        },
+        "position": [
+          1200,
+          0
+        ],
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3.2
+      },
+      {
+        "id": "n8",
+        "name": "Zbierz ok",
+        "parameters": {},
+        "position": [
+          1440,
+          -150
+        ],
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1
+      },
+      {
+        "id": "n9",
+        "name": "Zbierz uwaga",
+        "parameters": {},
+        "position": [
+          1440,
+          -50
+        ],
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1
+      },
+      {
+        "id": "n10",
+        "name": "Zbierz źle",
+        "parameters": {},
+        "position": [
+          1440,
+          50
+        ],
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1
+      },
+      {
+        "id": "n11",
+        "name": "Zbierz brak danych",
+        "parameters": {},
+        "position": [
+          1440,
+          150
+        ],
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1
+      },
+      {
+        "id": "n12",
+        "name": "Scal statusy",
+        "parameters": {
+          "numberInputs": 4
+        },
+        "position": [
+          1680,
+          0
+        ],
+        "type": "n8n-nodes-base.merge",
+        "typeVersion": 3
+      },
+      {
+        "id": "n13",
+        "position": [
+          1900,
+          0
+        ],
+        "name": "Zapis wyniku dnia",
+        "parameters": {
+          "columns": {
+            "mappingMode": "defineBelow",
+            "matchingColumns": [],
+            "schema": [],
+            "value": {
+              "dzien": "={{ String($json.dzienDostawy).slice(0,10) }}",
+              "ekspozycjaPln": "={{ Number($json.ekspozycjaPln) || 0 }}",
+              "idKontraktu": "={{ $json.id }}",
+              "odchylenieProc": "={{ Number($json.odchylenieProc) || 0 }}",
+              "status": "={{ $json.status }}"
+            }
+          },
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:wyniki_dzienne"
+          },
+          "operation": "insert",
+          "resource": "row"
+        },
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1
+      },
+      {
+        "id": "n14",
+        "position": [
+          2120,
+          0
+        ],
+        "alwaysOutputData": true,
+        "name": "Historia 14 dni",
+        "parameters": {
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:wyniki_dzienne"
+          },
+          "operation": "get",
+          "resource": "row",
+          "returnAll": true
+        },
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1
+      },
+      {
+        "id": "n15",
+        "position": [
+          2340,
+          0
+        ],
+        "name": "Raport HTML",
+        "parameters": {
+          "jsCode": "const poz=$('Scal statusy').all().map(i=>i.json);\nconst hist=$input.all().map(i=>i.json).filter(x=>x&&x.dzien!==undefined);\nconst nd=(d)=>{const s=String(d||'').slice(0,10);return s;};\nconst dzien=nd(poz[0]?poz[0].dzienDostawy:'')||'?';\nconst kol={ok:'#e6f4ea',uwaga:'#fff4e5','źle':'#fde7e9','brak danych':'#fff4e5'};\nconst num=(v)=>{const n=Number(v);return isFinite(n)?n:0;};\nconst sumy={};\nfor(const p of poz){ if(p.status==='brak danych')continue; sumy[p.status]=(sumy[p.status]||0)+num(p.ekspozycjaPln);}\nconst d0=new Date(dzien);\nconst dni=(d)=> Math.round((d0-new Date(nd(d)))/86400000);\nconst avg=(a)=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;\nconst h=hist.filter(x=>nd(x.dzien)!==dzien&&x.status!=='brak danych'&&!isNaN(dni(x.dzien)));\nconst ost=h.filter(x=>dni(x.dzien)>=0&&dni(x.dzien)<7).map(x=>Math.abs(num(x.odchylenieProc)));\nconst poprz=h.filter(x=>dni(x.dzien)>=7&&dni(x.dzien)<14).map(x=>Math.abs(num(x.odchylenieProc)));\nconst a1=avg(ost),a0=avg(poprz);\nconst trend='Trend tygodniowy: średnie |odchylenie| 7 dni = '+(a1===null?'brak danych':a1.toFixed(2)+'%')+(a1!==null&&a0!==null?', zmiana vs poprzedni tydzień '+(a1-a0).toFixed(2)+' p.p.':', brak tygodnia porównawczego');\nconst wiersze=poz.map(p=>'<tr><td>'+(p.id??'-')+'</td><td>'+(p.kontrahent??'-')+'</td><td>'+(p.odchylenieProc!==undefined&&p.odchylenieProc!==null?p.odchylenieProc+'%':'-')+'</td><td>'+(p.ekspozycjaPln!==undefined&&p.ekspozycjaPln!==null?p.ekspozycjaPln:'-')+'</td><td style=\"background:'+(kol[p.status]||'#fff4e5')+'\">'+(p.status||'brak danych')+(p.powod?' ('+p.powod+')':'')+'</td></tr>').join('');\nconst sumHtml=Object.entries(sumy).map(([k,v])=>'<li>'+k+': '+v.toFixed(2)+' PLN</li>').join('');\nconst popr=poz.filter(p=>p.powod).map(p=>'<li>'+p.id+' – '+p.powod+'</li>').join('');\nconst pk=poz.find(p=>p.kursEur);\nconst kursInfo=pk?'Kurs EUR/PLN '+pk.kursEur+' z dnia '+pk.kursData:'Kurs EUR/PLN niedostępny';\nconst html='<h3>DANE KONTRAKTÓW TESTOWE – dzień dostawy '+dzien+'</h3><table border=1 cellpadding=6><tr><th>ID</th><th>Kontrahent</th><th>Odchylenie</th><th>Ekspozycja PLN</th><th>Ocena</th></tr>'+wiersze+'</table><h4>Suma ekspozycji per status</h4><ul>'+sumHtml+'</ul><h4>Do poprawy danych / brak ceny</h4><ul>'+popr+'</ul><p>'+trend+'</p><p>'+kursInfo+'</p>';\nconst zle=poz.filter(p=>p.status==='źle').length;\nconst tot=Object.values(sumy).reduce((x,y)=>x+y,0);\nreturn [{json:{temat:zle+' kontrakty \"źle\", ekspozycja '+tot.toFixed(0)+' PLN (dane testowe)',html,text:'Raport testowy '+dzien+'. '+trend}}];"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2
+      },
+      {
+        "id": "n16",
+        "name": "Wyślij raport mailem",
+        "parameters": {
+          "jsonBody": "={{ JSON.stringify({ From: { Email: 'noc@solvon.test' }, To: [{ Email: 'obrot@firma.test' }], Subject: $json.temat, Text: $json.text, HTML: $json.html }) }}",
+          "method": "POST",
+          "options": {},
+          "sendBody": true,
+          "specifyBody": "json",
+          "url": "http://mailpit:8025/api/v1/send"
+        },
+        "position": [
+          2580,
+          0
+        ],
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2
+      }
+    ],
     "settings": {
       "executionOrder": "v1"
     }
   },
-  "oczekiwane": "Przed uruchomieniem tabele z sekcji 'tabele' muszą zostać utworzone w projekcie, a węzły Data Table muszą wskazywać je przez mode 'list' i nazwę, nie przez mode 'id' z wartością 'TABELA:<nazwa>'. Zmianę trzeba zastosować także w węzłach 'Zapis wyniku dnia' i 'Odczyt historii', jeśli używają tego samego wzorca. Jeśli Solvon po imporcie nadal nie utworzy tabel z definicji, to jest brak po stronie Solvona: pełne parametry i kolumny tabel nie zostały mi przekazane i nie mogę ich dopisać bez zgadywania."
+  "oczekiwane": "Węzeł \"Raport HTML\" ma zwracać prawdziwy HTML (tabela kontraktów, sumy per status, trend, kurs EUR) zamiast wartości zastępczej. Poprawki: bezpieczny odczyt pól (num(), ?? i domyślny kolor dla nieznanego statusu), normalizacja dat do YYYY-MM-DD przy porównaniu z historią, kurs EUR brany z pierwszego rekordu, który go ma, a nie tylko z poz[0]. \"Historia 14 dni\" ma alwaysOutputData, by Raport HTML uruchomił się także przy pustej tabeli historii. Jeśli HTML nadal jest zastępczy, przyczyną może być to, że Solvon nie przekazuje wejścia 'Scal statusy' (merge v3, 4 wejścia) do $('Scal statusy').all() po węźle Data Table. Wymaga to wtedy poprawki po stronie Solvona."
 }

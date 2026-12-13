@@ -13,7 +13,7 @@
     {
       "nazwa": "Rozdziel faktury",
       "plik": "zrzuty/wf-01-wezel-03.png",
-      "podpis": "Rozdziel faktury — podział na elementy"
+      "podpis": "Rozdziel faktury — kod"
     },
     {
       "nazwa": "Normalizuj numer",
@@ -93,13 +93,13 @@
   ],
   "output": [
     {
-      "plik": "zrzuty/wf-01-wezel-02.png",
-      "podpis": "Dane wyjściowe węzła „Pobierz faktury z ERP” w Solvonie"
+      "plik": "zrzuty/wf-01-wezel-17.png",
+      "podpis": "Dane wyjściowe węzła „Zbuduj raport” w Solvonie"
     }
   ],
   "prezes": {
     "plik": "zrzuty/wf-01-prezes.png",
-    "zrodlo": "wynik"
+    "zrodlo": "mail"
   },
   "plotno": {
     "solvon": "zrzuty/wf-01-plotno-solvon.png",
@@ -107,7 +107,7 @@
   },
   "zloty": {
     "wejscie": "węzeł „Pobierz faktury z ERP”: kontrakt: K-2026-014; kraj: PL; kwota: 184000; nip: 5260250995; numerFaktury: FZ/2026/12/001",
-    "solvon": "węzeł „Pobierz faktury z ERP”: kontrakt: K-2026-014; kraj: PL; kwota: 184000; nip: 5260250995; numerFaktury: FZ/2026/12/001",
-    "n8n": "węzeł „Pobierz faktury z ERP”: kontrakt: K-2026-014; kraj: PL; kwota: 184000; nip: 5260250995; numerFaktury: FZ/2026/12/001"
+    "solvon": "węzeł „Zbuduj raport”: temat: 2 faktur do zablokowania, 282000 zł",
+    "n8n": "węzeł „Zbuduj raport”: "
   }
 }

@@ -6,83 +6,68 @@
       "podpis": "Start ręczny — start ręczny"
     },
     {
-      "nazwa": "Harmonogram nocny",
+      "nazwa": "Faktury ERP",
       "plik": "zrzuty/wf-03-wezel-02.png",
-      "podpis": "Harmonogram nocny — harmonogram"
+      "podpis": "Faktury ERP — tabela danych"
     },
     {
-      "nazwa": "Pobierz faktury z ERP",
+      "nazwa": "Rozliczenia wolumenów",
       "plik": "zrzuty/wf-03-wezel-03.png",
-      "podpis": "Pobierz faktury z ERP — zapytanie HTTP"
+      "podpis": "Rozliczenia wolumenów — tabela danych"
     },
     {
-      "nazwa": "Rozbij faktury",
+      "nazwa": "Płatności bank",
       "plik": "zrzuty/wf-03-wezel-04.png",
-      "podpis": "Rozbij faktury — podział na elementy"
+      "podpis": "Płatności bank — tabela danych"
     },
     {
-      "nazwa": "Pobierz wolumeny",
+      "nazwa": "Uzgodnij i oceń",
       "plik": "zrzuty/wf-03-wezel-05.png",
-      "podpis": "Pobierz wolumeny — zapytanie HTTP"
-    },
-    {
-      "nazwa": "Pobierz płatności z banku",
-      "plik": "zrzuty/wf-03-wezel-06.png",
-      "podpis": "Pobierz płatności z banku — zapytanie HTTP"
-    },
-    {
-      "nazwa": "Uzgodnij i klasyfikuj",
-      "plik": "zrzuty/wf-03-wezel-07.png",
-      "podpis": "Uzgodnij i klasyfikuj — kod"
+      "podpis": "Uzgodnij i oceń — kod"
     },
     {
       "nazwa": "Czy wyjątek",
-      "plik": "zrzuty/wf-03-wezel-08.png",
+      "plik": "zrzuty/wf-03-wezel-06.png",
       "podpis": "Czy wyjątek — warunek"
     },
     {
-      "nazwa": "Brak wyjątków",
-      "plik": "zrzuty/wf-03-wezel-09.png",
-      "podpis": "Brak wyjątków — koniec ścieżki"
-    },
-    {
-      "nazwa": "Zapisz wyjątki do tabeli",
-      "plik": "zrzuty/wf-03-wezel-10.png",
-      "podpis": "Zapisz wyjątki do tabeli — tabela danych"
-    },
-    {
       "nazwa": "Zbierz wyjątki",
-      "plik": "zrzuty/wf-03-wezel-11.png",
+      "plik": "zrzuty/wf-03-wezel-07.png",
       "podpis": "Zbierz wyjątki — zebranie w całość"
     },
     {
-      "nazwa": "Zbuduj raport HTML",
-      "plik": "zrzuty/wf-03-wezel-12.png",
-      "podpis": "Zbuduj raport HTML — kod"
+      "nazwa": "Buduj raport HTML",
+      "plik": "zrzuty/wf-03-wezel-08.png",
+      "podpis": "Buduj raport HTML — kod"
     },
     {
-      "nazwa": "Wyślij raport do księgowości",
-      "plik": "zrzuty/wf-03-wezel-13.png",
-      "podpis": "Wyślij raport do księgowości — zapytanie HTTP"
+      "nazwa": "Wyślij mail do księgowości",
+      "plik": "zrzuty/wf-03-wezel-09.png",
+      "podpis": "Wyślij mail do księgowości — zapytanie HTTP"
+    },
+    {
+      "nazwa": "Brak wyjątków",
+      "plik": "zrzuty/wf-03-wezel-10.png",
+      "podpis": "Brak wyjątków — koniec ścieżki"
     }
   ],
   "output": [
     {
-      "plik": "zrzuty/wf-03-wezel-03.png",
-      "podpis": "Dane wyjściowe węzła „Pobierz faktury z ERP” w Solvonie"
+      "plik": "zrzuty/wf-03-wezel-08.png",
+      "podpis": "Dane wyjściowe węzła „Buduj raport HTML” w Solvonie"
     }
   ],
   "prezes": {
     "plik": "zrzuty/wf-03-prezes.png",
-    "zrodlo": "wynik"
+    "zrodlo": "mail"
   },
   "plotno": {
     "solvon": "zrzuty/wf-03-plotno-solvon.png",
     "n8n": "zrzuty/wf-03-plotno-n8n.png"
   },
   "zloty": {
-    "wejscie": "węzeł „Pobierz faktury z ERP”: numer: FV/2026/11/001; kontrahent: Kontrahent A Sp. z o.o.; kontrakt: K-001; okres: 2026-11; netto: 10000",
-    "solvon": "węzeł „Pobierz faktury z ERP”: numer: FV/2026/11/001; kontrahent: Kontrahent A Sp. z o.o.; kontrakt: K-001; okres: 2026-11; netto: 10000",
-    "n8n": "węzeł „Pobierz faktury z ERP”: numer: FV/2026/11/001; kontrahent: Kontrahent A Sp. z o.o.; kontrakt: K-001; okres: 2026-11; netto: 10000"
+    "wejscie": "węzeł „Faktury ERP”: numer: FV/1; kontrahent: Alfa Energia; kontrakt: K1; brutto: 123000; termin: 2026-11-30",
+    "solvon": "węzeł „Buduj raport HTML”: temat: 3 wyjątków do sprawdzenia, 38745.00 zł; text: FV/2 kwota źle\nFV/3 brak płatności źle\nFV/4 duplikat źle",
+    "n8n": "węzeł „Buduj raport HTML”: temat: 3 wyjątków do sprawdzenia, 38745.00 zł; text: FV/2 kwota źle\nFV/3 brak płatności źle\nFV/4 duplikat źle"
   }
 }

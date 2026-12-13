@@ -1,44 +1,49 @@
 {
   "atrapy": [
     {
-      "metoda": "GET",
-      "sciezka": "/atrapy/erp/faktury",
-      "status": 200,
-      "zestaw": "erp",
-      "opis": "Lista faktur z ERP (zawiera zdublowany numer FV/2026/001 do testu duplikatów)",
-      "odpowiedz": {
-        "data": [
-          {
-            "numer": "FV/2026/001",
-            "nip": "5260250995",
-            "kontrahent": "Kontrahent A",
-            "kwotaBrutto": 1230,
-            "kraj": "PL"
-          },
-          {
-            "numer": "FV/2026/001",
-            "nip": "5260250995",
-            "kontrahent": "Kontrahent A",
-            "kwotaBrutto": 1230,
-            "kraj": "PL"
-          },
-          {
-            "numer": "FV/2026/002",
-            "nip": "DE811128135",
-            "kontrahent": "Kontrahent B",
-            "kwotaBrutto": 8400,
-            "kraj": "DE"
-          }
-        ]
-      },
       "endpointy": [
         {
           "metoda": "GET",
-          "sciezka": "/atrapy/erp/faktury",
-          "status": 200,
-          "odpowiedz": null
+          "odpowiedz": [
+            {
+              "kontrakt": "K-2026-014",
+              "kraj": "PL",
+              "kwota": 184000,
+              "nip": "5260250995",
+              "numerFaktury": "FZ/2026/12/001",
+              "rachunek": "[konto]"
+            },
+            {
+              "kontrakt": "K-2026-014",
+              "kraj": "PL",
+              "kwota": 98000,
+              "nip": "5260250995",
+              "numerFaktury": "FZ/2026/12/002",
+              "rachunek": "[konto]"
+            },
+            {
+              "kontrakt": "K-2026-014",
+              "kraj": "PL",
+              "kwota": 184000,
+              "nip": "5260250995",
+              "numerFaktury": "FZ/2026/12/001",
+              "rachunek": "[konto]"
+            },
+            {
+              "kontrakt": "K-2026-020",
+              "kraj": "DE",
+              "kwota": 52000,
+              "nip": "DE811128135",
+              "numerFaktury": "FZ/2026/12/003",
+              "rachunek": "[IBAN]"
+            }
+          ],
+          "sciezka": "/faktury",
+          "status": 200
         }
-      ]
+      ],
+      "opis": "ERP: faktury zakupowe i rejestr kontraktów",
+      "zestaw": "erp"
     }
   ],
   "tabele": [
@@ -329,17 +334,18 @@
       },
       {
         "id": "3",
-        "name": "Rozdziel faktury",
-        "parameters": {
-          "fieldToSplitOut": "data",
-          "options": {}
-        },
         "position": [
           440,
           0
         ],
-        "type": "n8n-nodes-base.splitOut",
-        "typeVersion": 1
+        "name": "Rozdziel faktury",
+        "parameters": {
+          "jsCode": "const out = [];\nfor (const it of $input.all()) {\n  const j = it.json;\n  let lista;\n  if (Array.isArray(j)) lista = j;\n  else if (Array.isArray(j.data)) lista = j.data;\n  else if (Array.isArray(j.faktury)) lista = j.faktury;\n  else if (Array.isArray(j.items)) lista = j.items;\n  else lista = [j];\n  for (const f of lista) out.push({ json: f });\n}\nreturn out;",
+          "language": "javaScript",
+          "mode": "runOnceForAllItems"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2
       },
       {
         "id": "4",
@@ -724,5 +730,5 @@
       }
     ]
   },
-  "oczekiwane": "Brak pełnego workflowa i atrap w zgłoszeniu, więc łatka jest minimalna: Pobierz faktury z ERP zwraca obiekt z polem data (tablica faktur), Split Out rozdziela je na osobne elementy, a następnie połączenie prowadzi do Normalizuj numer. Węzły Normalizuj numer, Czy duplikat, Czy Polska, Biała lista VAT, VIES, Merge, zapis do tabeli audytu i Wyślij raport nie zostały zmienione, bo ich definicji nie przekazano; trzeba zweryfikować, że ich wyrażenia odczytują pola numer, nip, kraj i kwotaBrutto oraz że obie ścieżki duplikatu i weryfikacji wracają do Zbierz wyniki."
+  "oczekiwane": "Węzeł 'Rozdziel faktury' zamieniony na Code, który rozdziela faktury niezależnie od kształtu odpowiedzi atrapy ERP (tablica, data, faktury, items lub pojedynczy obiekt). Dzięki temu wszystkie faktury przechodzą dalej (normalizacja, duplikaty, Biała Lista, VIES, tabela audytu, mail). Nie widziałem treści atrapy ani pozostałych węzłów, więc to poprawka odporna, nie potwierdzona na danych."
 }

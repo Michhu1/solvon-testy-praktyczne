@@ -1,26 +1,26 @@
-# Eniq Spółka Z Ograniczoną Odpowiedzialnością — nocny eksperyment: zbudowane 3 z 8 zaprojektowanych workflowów
+# Eniq Spółka Z Ograniczoną Odpowiedzialnością — nocny eksperyment: zbudowane 3 z 4 zaprojektowanych workflowów
 
-> noc (automat) · 13 grudnia 2026 · ⏭️ 8
+> noc (automat) · 13 grudnia 2026 · ❌ 1 · ⏭️ 3
 
 | | |
 |---|---|
 | Firma | Eniq Spółka Z Ograniczoną Odpowiedzialnością — Polska · handel · nieznana |
 | Tryb | noc (automat) |
 | Data | 13 grudnia 2026 |
-| Wersje | Solvon stan z 2026-12-13 (34c9b80117) · n8n 2.45.4 · model AI claude-sonnet-5-5 |
-| Koszt automatu testów | 4 545 228 tokenów salda (model AI automatu testów) |
+| Wersje | Solvon stan z 2026-12-13 (a6fc3c0b4b) · n8n 2.45.4 · model AI claude-sonnet-5-5 |
+| Koszt automatu testów | 2 808 975 tokenów salda (model AI automatu testów) |
 
-**Spis treści:** [W 5 zdaniach](#w-5-zdaniach) · [Firma i problem](#firma-i-problem) · [Rozwiązanie](#rozwiązanie-w-jej-skali) · [1. Co zmienia w pracy firmy](#1-co-zmienia-w-pracy-firmy) · [2. Czemu nie prostsze narzędzie](#2-czemu-nie-prostsze-narzędzie) · [3. Wariant tani vs pełny](#3-wariant-tani-vs-pełny) · [4. Ograniczenia](#4-ograniczenia) · [5. Kontrola kontrahenta UE/PL przed rozliczeniem (Biała lista + VIES + KRS)](#5-kontrola-kontrahenta-uepl-przed-rozliczeniem-biała-lista--vies--krs) · [6. Dzienna kontrola cen i kosztów energii względem rynku (PSE + ECB)](#6-dzienna-kontrola-cen-i-kosztów-energii-względem-rynku-pse--ecb) · [7. Uzgadnianie faktur, kontraktów i płatności z kolejką wyjątków](#7-uzgadnianie-faktur-kontraktów-i-płatności-z-kolejką-wyjątków) · [8. Agent AI do przeglądu dokumentów kontraktowych z zatwierdzeniem człowieka (turbo)](#8-agent-ai-do-przeglądu-dokumentów-kontraktowych-z-zatwierdzeniem-człowieka-turbo) · [Wnioski](#wnioski)
+**Spis treści:** [W 5 zdaniach](#w-5-zdaniach) · [Firma i problem](#firma-i-problem) · [Rozwiązanie](#rozwiązanie-w-jej-skali) · [1. Kontrola kontrahenta UE/PL przed rozliczeniem (Biała lista + VIES + KRS)](#1-kontrola-kontrahenta-uepl-przed-rozliczeniem-biała-lista--vies--krs) · [2. Dzienna kontrola cen i kosztów energii względem rynku (PSE + ECB)](#2-dzienna-kontrola-cen-i-kosztów-energii-względem-rynku-pse--ecb) · [3. Uzgadnianie faktur, kontraktów i płatności z kolejką wyjątków](#3-uzgadnianie-faktur-kontraktów-i-płatności-z-kolejką-wyjątków) · [4. Agent AI do przeglądu dokumentów kontraktowych z zatwierdzeniem człowieka (turbo)](#4-agent-ai-do-przeglądu-dokumentów-kontraktowych-z-zatwierdzeniem-człowieka-turbo) · [Wnioski](#wnioski)
 
 Legenda: ✅ działa 1:1 jak w n8n · ⚠️ działa z obejściem · ❌ błąd albo brak w Solvonie · ⏭️ automat nie zbudował (to błąd automatu testów, nie Solvona).
 
 ## W 5 zdaniach
 
 1. **Czego firma potrzebowała:** Przypuszczenie: możliwym obszarem do sprawdzenia są ręczne uzgodnienia między kontraktami, danymi rozliczeniowymi, fakturami i płatnościami.
-2. **Co zbudowaliśmy:** z 8 zaprojektowanych workflowów w skali firmy zbudowaliśmy 4 — „Kontrola kontrahenta UE/PL przed rozliczeniem (Biała lista + VIES + KRS)” i „Dzienna kontrola cen i kosztów energii względem rynku (PSE + ECB)” i „Uzgadnianie faktur, kontraktów i płatności z kolejką wyjątków” i „Agent AI do przeglądu dokumentów kontraktowych z zatwierdzeniem człowieka”.
-3. **Co działa:** 3 z 4 uruchamia się bez błędu w Solvonie i 3 z 4 w n8n 2.45.4, z takim samym wynikiem węzeł po węźle. Ale 2 z nich nie robi tego, co miał: „Kontrola kontrahenta UE/PL przed rozliczeniem (Biała lista + VIES + KRS)” — wynik inny niż oczekiwany; „Dzienna kontrola cen i kosztów energii względem rynku (PSE + ECB)” — wynik inny niż oczekiwany (błąd w zbudowanym workflowie, ten sam w obu programach).
-4. **Czego Solvonowi zabrakło:** spoza n8n: Brak wbudowanej, jawnej kontroli kompletności grafu przy budowie.
-5. **Wniosek:** Pakiet „Kontrola kontrahenta PL/UE” (grupa 1, praca: mało) — dla kogo: Firmy handlowe i księgowe z płatnościami do kontrahentów krajowych i zagranicznych (w tym handel energią); dlaczego przyciągnie: Gotowy szablon Biała lista + VIES + KRS z obsługą niedostępności VIES i zapisem audytu.
+2. **Co zbudowaliśmy:** z 5 zaprojektowanych workflowów w skali firmy zbudowaliśmy 4 — „Kontrola kontrahenta UE/PL przed rozliczeniem (Biała lista + VIES + KRS)” i „Dzienna kontrola cen i kosztów energii względem rynku (PSE + ECB)” i „Uzgadnianie faktur, kontraktów i płatności z kolejką wyjątków” i „Agent AI do przeglądu dokumentów kontraktowych z zatwierdzeniem człowieka”.
+3. **Co działa:** 3 z 4 uruchamia się bez błędu w Solvonie i 3 z 4 w n8n 2.45.4, z 4 różnicami w wynikach. Ale jeden z nich nie robi tego, co miał: „Dzienna kontrola cen i kosztów energii względem rynku (PSE + ECB)” — w wyniku zgubione dane (wartość zastępcza zamiast prawdziwej w węźle „Raport HTML”) (błąd w zbudowanym workflowie, ten sam w obu programach).
+4. **Czego Solvonowi zabrakło:** w zbudowanych workflowach niczego — wszystko, czego użyliśmy, działa tak jak w n8n.
+5. **Wniosek:** Gotowy węzeł kontroli kontrahenta (Biała lista VAT + VIES + KRS) z ponowieniami i statusem „nie sprawdzono” (grupa 1, praca: średnio) — dla kogo: Działy księgowości i rozliczeń w firmach handlowych z kontrahentami z PL i UE; dlaczego przyciągnie: Zastępuje składanie trzech wywołań HTTP i obsługi błędów VIES gotowym, audytowalnym blokiem.
 
 ## Firma i problem
 
@@ -63,28 +63,37 @@ _Mało informacji publicznych — dalsze punkty opierają się głównie na bran
 
 | # | Workflow | Werdykt | Co daje | Przed → po |
 |---|---|---|---|---|
-| 1 | [Co zmienia w pracy firmy](#1-co-zmienia-w-pracy-firmy) | ⏭️ |  |  |
-| 2 | [Czemu nie prostsze narzędzie](#2-czemu-nie-prostsze-narzędzie) | ⏭️ |  |  |
-| 3 | [Wariant tani vs pełny](#3-wariant-tani-vs-pełny) | ⏭️ |  |  |
-| 4 | [Ograniczenia](#4-ograniczenia) | ⏭️ |  |  |
-| 5 | [Kontrola kontrahenta UE/PL przed rozliczeniem (Biała lista + VIES + KRS)](#5-kontrola-kontrahenta-uepl-przed-rozliczeniem-biała-lista--vies--krs) | ⏭️ | Rozliczenia za energię to duże kwoty na pojedynczą fakturę, więc błędny kontrahent lub rachunek jest kosztowny. | Przy założeniu 30 nowych lub zmienionych kontrahentów miesięcznie i 10 min ręcznej kontroli to około 5 h miesięcznie; główna korzyść to uniknięcie przelewu na niewłaściwy rachunek. |
-| 6 | [Dzienna kontrola cen i kosztów energii względem rynku (PSE + ECB)](#6-dzienna-kontrola-cen-i-kosztów-energii-względem-rynku-pse--ecb) | ⏭️ | Jeśli ENIQ ma kontrakty indeksowane do cen rynkowych, rano dostaje jedną listę pozycji odbiegających od rynku wraz z kwotą w PLN, zamiast zestawiać ceny z kilku stron. | Założenie do weryfikacji: 45 min dziennie ręcznego zestawiania × ok. 21 dni roboczych, czyli ok. 15 h miesięcznie; realna wartość zależy od liczby kontraktów i trzeba ją potwierdzić z działem obrotu. |
-| 7 | [Uzgadnianie faktur, kontraktów i płatności z kolejką wyjątków](#7-uzgadnianie-faktur-kontraktów-i-płatności-z-kolejką-wyjątków) | ⏭️ | Zamiast przeglądać rozliczenia ręcznie, księgowość dostaje tylko rozbieżności z kwotą i priorytetem. | Przy założeniu 200 faktur miesięcznie i 5 min ręcznego sprawdzania to około 16 h miesięcznie. |
-| 8 | [Agent AI do przeglądu dokumentów kontraktowych z zatwierdzeniem człowieka (turbo)](#8-agent-ai-do-przeglądu-dokumentów-kontraktowych-z-zatwierdzeniem-człowieka-turbo) | ⏭️ | Jeśli ENIQ zawiera umowy z kontrahentami, skraca pierwszy przegląd do sprawdzenia trzech kluczowych warunków i zostawia ślad, kto zaakceptował odstępstwo. | Założenie do weryfikacji: 20 umów miesięcznie × 45 min pierwszego przeglądu = ok. 15 h miesięcznie; przy mniejszej liczbie umów proporcjonalnie mniej. |
+| 1 | [Kontrola kontrahenta UE/PL przed rozliczeniem (Biała lista + VIES + KRS)](#1-kontrola-kontrahenta-uepl-przed-rozliczeniem-biała-lista--vies--krs) | ❌ | Rozliczenia za energię to duże kwoty na pojedynczą fakturę, więc błędny kontrahent lub rachunek jest kosztowny. | Przy założeniu 30 nowych lub zmienionych kontrahentów miesięcznie i 10 min ręcznej kontroli to około 5 h miesięcznie; główna korzyść to uniknięcie przelewu na niewłaściwy rachunek. |
+| 2 | [Dzienna kontrola cen i kosztów energii względem rynku (PSE + ECB)](#2-dzienna-kontrola-cen-i-kosztów-energii-względem-rynku-pse--ecb) | ⏭️ | Jeśli ENIQ ma kontrakty indeksowane do cen rynkowych, rano dostaje jedną listę pozycji odbiegających od rynku wraz z kwotą w PLN, zamiast zestawiać ceny z kilku stron. | Założenie do weryfikacji: 45 min dziennie ręcznego zestawiania × ok. 21 dni roboczych, czyli ok. 15 h miesięcznie; realna wartość zależy od liczby kontraktów i trzeba ją potwierdzić z działem obrotu. |
+| 3 | [Uzgadnianie faktur, kontraktów i płatności z kolejką wyjątków](#3-uzgadnianie-faktur-kontraktów-i-płatności-z-kolejką-wyjątków) | ⏭️ | Zamiast przeglądać rozliczenia ręcznie, księgowość dostaje tylko rozbieżności z kwotą i priorytetem. | Przy założeniu 200 faktur miesięcznie i 5 min ręcznego sprawdzania to około 16 h miesięcznie. |
+| 4 | [Agent AI do przeglądu dokumentów kontraktowych z zatwierdzeniem człowieka (turbo)](#4-agent-ai-do-przeglądu-dokumentów-kontraktowych-z-zatwierdzeniem-człowieka-turbo) | ⏭️ | Jeśli ENIQ zawiera umowy z kontrahentami, skraca pierwszy przegląd do sprawdzenia trzech kluczowych warunków i zostawia ślad, kto zaakceptował odstępstwo. | Założenie do weryfikacji: 20 umów miesięcznie × 45 min pierwszego przeglądu = ok. 15 h miesięcznie; przy mniejszej liczbie umów proporcjonalnie mniej. |
 
-### 1. Co zmienia w pracy firmy
+### 1. Kontrola kontrahenta UE/PL przed rozliczeniem (Biała lista + VIES + KRS)
 
-**⏭️ automat nie zbudował (błąd automatu, nie Solvona)** — automat nie zbudował działającego workflowu
+**❌ błąd albo brak w Solvonie** — 4 różnic w wynikach Solvona i n8n
 
-<a href="zrzuty/wf-01-prezes.png"><img src="zrzuty/wf-01-prezes.png" width="900" alt="Wynik workflowu (wizualizacja wyniku ostatniego węzła)"></a>
+**Co daje:** Rozliczenia za energię to duże kwoty na pojedynczą fakturę, więc błędny kontrahent lub rachunek jest kosztowny.
 
-*Wynik workflowu (wizualizacja wyniku ostatniego węzła)*
+**Przed → po:** Przy założeniu 30 nowych lub zmienionych kontrahentów miesięcznie i 10 min ręcznej kontroli to około 5 h miesięcznie; główna korzyść to uniknięcie przelewu na niewłaściwy rachunek.
+
+<a href="zrzuty/wf-01-prezes.png"><img src="zrzuty/wf-01-prezes.png" width="900" alt="Mail wysłany przez workflow (skrzynka testowa)"></a>
+
+*Mail wysłany przez workflow (skrzynka testowa)*
+
+**Co robi:**
+
+1. Start — start ręczny
+2. Pobierz faktury z ERP — zapytanie HTTP
+3. Rozdziel faktury — kod
+4. Normalizuj numer — kod
+5. Czy duplikat — warunek
+6. Oznacz duplikat — ustawienie pól
 
 **Złoty przykład** (jeden rekord z prawdziwego wykonania):
 
 | Wejście | Wynik w Solvonie | Wynik w n8n |
 |---|---|---|
-| węzeł „Pobierz faktury z ERP”: kontrakt: K-2026-014; kraj: PL; kwota: 184000; nip: 5260250995; numerFaktury: FZ/2026/12/001 | węzeł „Pobierz faktury z ERP”: kontrakt: K-2026-014; kraj: PL; kwota: 184000; nip: 5260250995; numerFaktury: FZ/2026/12/001 | węzeł „Pobierz faktury z ERP”: kontrakt: K-2026-014; kraj: PL; kwota: 184000; nip: 5260250995; numerFaktury: FZ/2026/12/001 |
+| węzeł „Pobierz faktury z ERP”: kontrakt: K-2026-014; kraj: PL; kwota: 184000; nip: 5260250995; numerFaktury: FZ/2026/12/001 | węzeł „Zbuduj raport”: temat: 2 faktur do zablokowania, 282000 zł | węzeł „Zbuduj raport”:  |
 
 **Jak wygląda** (po wykonaniu):
 
@@ -102,7 +111,7 @@ _Mało informacji publicznych — dalsze punkty opierają się głównie na bran
 
 <a href="zrzuty/wf-01-wezel-02.png"><img src="zrzuty/wf-01-wezel-02.png" width="760" alt="Ustawienia: Pobierz faktury z ERP"></a>
 
-*Rozdziel faktury — podział na elementy*
+*Rozdziel faktury — kod*
 
 <a href="zrzuty/wf-01-wezel-03.png"><img src="zrzuty/wf-01-wezel-03.png" width="760" alt="Ustawienia: Rozdziel faktury"></a>
 
@@ -170,15 +179,142 @@ _Mało informacji publicznych — dalsze punkty opierają się głównie na bran
 
 </details>
 
+**Od kodu — „Rozdziel faktury”:**
+
+<a href="zrzuty/wf-01-wezel-03.png"><img src="zrzuty/wf-01-wezel-03.png" width="760" alt="Kod: Rozdziel faktury"></a>
+
+```js
+const out = [];
+for (const it of $input.all()) {
+  const j = it.json;
+  let lista;
+  if (Array.isArray(j)) lista = j;
+  else if (Array.isArray(j.data)) lista = j.data;
+  else if (Array.isArray(j.faktury)) lista = j.faktury;
+  else if (Array.isArray(j.items)) lista = j.items;
+  else lista = [j];
+  for (const f of lista) out.push({ json: f });
+}
+return out;
+```
+
+**Od kodu — „Normalizuj numer”:**
+
+<a href="zrzuty/wf-01-wezel-04.png"><img src="zrzuty/wf-01-wezel-04.png" width="760" alt="Kod: Normalizuj numer"></a>
+
+```js
+const seen = new Set();
+return $input.all().map(i => {
+  const j = i.json;
+  let nip = String(j.nip || '').replace(/[\s\-]/g, '').toUpperCase();
+  let kraj = String(j.kraj || '').toUpperCase();
+  if (nip.startsWith(kraj)) nip = nip.slice(kraj.length);
+  const klucz = nip + '|' + j.numerFaktury;
+  const duplikat = seen.has(klucz);
+  seen.add(klucz);
+  return { json: { ...j, nip, kraj, klucz, duplikat, dataKontroli: new Date().toISOString().slice(0,10) } };
+});
+```
+
+**Od kodu — „Złóż wynik PL”:**
+
+<a href="zrzuty/wf-01-wezel-09.png"><img src="zrzuty/wf-01-wezel-09.png" width="760" alt="Kod: Złóż wynik PL"></a>
+
+```js
+const src = $('Czy Polska').all();
+return $input.all().map((i, idx) => {
+  const f = src[idx].json;
+  const sub = (i.json.result && i.json.result.subject) || null;
+  const rach = sub && sub.accountNumbers ? sub.accountNumbers : [];
+  return { json: { ...f, zrodlo: 'BIALA_LISTA', statusVat: sub ? (sub.statusVat || 'brak') : 'nie sprawdzono', krs: sub && sub.krs ? 'numer KRS: ' + sub.krs : 'brak', rachunekNaBialejLiscie: sub ? (rach.includes(f.rachunek) ? 'tak' : 'nie') : 'nie sprawdzono' } };
+});
+```
+
+**Od kodu — „Złóż wynik UE”:**
+
+<a href="zrzuty/wf-01-wezel-11.png"><img src="zrzuty/wf-01-wezel-11.png" width="760" alt="Kod: Złóż wynik UE"></a>
+
+```js
+const src = $('Czy Polska').all();
+return $input.all().map((i, idx) => {
+  const f = src[idx].json;
+  const v = i.json;
+  let status = 'nie sprawdzono';
+  if (v && v.isValid === true) status = 'czynny';
+  else if (v && v.isValid === false) status = 'nieaktywny';
+  return { json: { ...f, zrodlo: 'VIES', statusVat: status, krs: 'nie dotyczy', rachunekNaBialejLiscie: 'nie sprawdzono' } };
+});
+```
+
+**Od kodu — „Oceń ryzyko”:**
+
+<a href="zrzuty/wf-01-wezel-13.png"><img src="zrzuty/wf-01-wezel-13.png" width="760" alt="Kod: Oceń ryzyko"></a>
+
+```js
+const PROG = 15000;
+return $input.all().map(i => {
+  const j = i.json;
+  let ocena = 'ZIELONY', powody = [];
+  if (j.statusVat === 'nieaktywny' || j.statusVat === 'brak' || j.statusVat === 'Zwolniony' ) { ocena = 'CZERWONY'; powody.push('podmiot nie jest czynnym podatnikiem VAT'); }
+  if (j.rachunekNaBialejLiscie === 'nie' && j.kwota > PROG) { ocena = 'CZERWONY'; powody.push('rachunek poza białą listą przy kwocie ' + j.kwota + ' zł – blokada płatności'); }
+  if (ocena !== 'CZERWONY') {
+    if (j.statusVat === 'nie sprawdzono') { ocena = 'ŻÓŁTY'; powody.push('brak potwierdzenia statusu VAT (usługa niedostępna)'); }
+    if (j.rachunekNaBialejLiscie === 'nie sprawdzono') { ocena = 'ŻÓŁTY'; powody.push('rachunek nieweryfikowalny'); }
+  }
+  if (!powody.length) powody.push('wszystko zgodne');
+  return { json: { ...j, ocena, uzasadnienie: powody.join('; ') } };
+});
+```
+
+**Od kodu — „Zbuduj raport”:**
+
+<a href="zrzuty/wf-01-wezel-17.png"><img src="zrzuty/wf-01-wezel-17.png" width="760" alt="Kod: Zbuduj raport"></a>
+
+```js
+const rows = $('Zbierz wyniki').all().map(i => i.json);
+const kol = {ZIELONY:'#e6f4ea','ŻÓŁTY':'#fff4e5',CZERWONY:'#fde7e9',DUPLIKAT:'#fff4e5'};
+const czerw = rows.filter(r => r.ocena === 'CZERWONY');
+const suma = czerw.reduce((s,r)=>s+(Number(r.kwota)||0),0);
+const tr = rows.map(r => `<tr><td>${r.nip}</td><td>${r.numerFaktury}</td><td>${r.kwota}</td><td>${r.statusVat}</td><td>${r.rachunekNaBialejLiscie}</td><td style="background:${kol[r.ocena]||'#fff'}">${r.ocena}</td><td>${r.uzasadnienie}</td></tr>`).join('');
+const html = `<table border=1 cellpadding=6><tr><th>NIP</th><th>Faktura</th><th>Kwota</th><th>Status VAT</th><th>Rachunek na białej liście</th><th>Ocena</th><th>Uzasadnienie</th></tr>${tr}</table><p>Do blokady: ${czerw.length} faktur, ${suma} zł.</p>`;
+const text = rows.map(r => `${r.nip} ${r.numerFaktury}: ${r.ocena} – ${r.uzasadnienie}`).join('\n');
+return [{ json: { temat: `${czerw.length} faktur do zablokowania, ${suma} zł`, html, text } }];
+```
+
 **Output:**
 
-*Dane wyjściowe węzła „Pobierz faktury z ERP” w Solvonie*
+*Dane wyjściowe węzła „Zbuduj raport” w Solvonie*
 
-<a href="zrzuty/wf-01-wezel-02.png"><img src="zrzuty/wf-01-wezel-02.png" width="760" alt="Dane wyjściowe węzła „Pobierz faktury z ERP” w Solvonie"></a>
+<a href="zrzuty/wf-01-wezel-17.png"><img src="zrzuty/wf-01-wezel-17.png" width="760" alt="Dane wyjściowe węzła „Zbuduj raport” w Solvonie"></a>
 
-### 2. Czemu nie prostsze narzędzie
+**Pliki:** [wf-01.json](workflowy/wf-01.json) (import w Solvonie i n8n)
 
-**⏭️ automat nie zbudował (błąd automatu, nie Solvona)** — automat nie zbudował działającego workflowu
+### 2. Dzienna kontrola cen i kosztów energii względem rynku (PSE + ECB)
+
+**⏭️ automat nie zbudował (błąd automatu, nie Solvona)** — działa tak samo w Solvonie i n8n (16 węzłów, 0 różnic), ale automat zbudował go źle: w wyniku zgubione dane (wartość zastępcza zamiast prawdziwej w węźle „Raport HTML”)
+
+**Co daje:** Jeśli ENIQ ma kontrakty indeksowane do cen rynkowych, rano dostaje jedną listę pozycji odbiegających od rynku wraz z kwotą w PLN, zamiast zestawiać ceny z kilku stron.
+
+**Przed → po:** Założenie do weryfikacji: 45 min dziennie ręcznego zestawiania × ok. 21 dni roboczych, czyli ok. 15 h miesięcznie; realna wartość zależy od liczby kontraktów i trzeba ją potwierdzić z działem obrotu.
+
+<a href="zrzuty/wf-02-prezes.png"><img src="zrzuty/wf-02-prezes.png" width="900" alt="Mail wysłany przez workflow (skrzynka testowa)"></a>
+
+*Mail wysłany przez workflow (skrzynka testowa)*
+
+**Co robi:**
+
+1. Start ręczny — start ręczny
+2. Odczyt kontraktów — tabela danych
+3. Ceny PSE — zapytanie HTTP
+4. Kurs EUR z ECB — zapytanie HTTP
+5. Przygotuj dane — kod
+6. Podział wg statusu — rozdzielenie na ścieżki
+
+**Złoty przykład** (jeden rekord z prawdziwego wykonania):
+
+| Wejście | Wynik w Solvonie | Wynik w n8n |
+|---|---|---|
+| węzeł „Ceny PSE”: ceny: [{"cenaPlnMwh":412,"wskaznik":"RCE"},{"cenaPlnMwh":455,"wskaznik":"RCE_PEAK"}]; dzien: 2026-12-11 | węzeł „Raport HTML”: temat: 0 kontrakty "źle", ekspozycja 0 PLN (dane testowe); text: Raport testowy 2026-12-11. Trend tygodniowy: średnie \|odchylenie\| 7 dni = brak danych, brak tygodnia porównawczego | węzeł „Raport HTML”: temat: 0 kontrakty "źle", ekspozycja 0 PLN (dane testowe); text: Raport testowy 2026-12-11. Trend tygodniowy: średnie \|odchylenie\| 7 dni = brak danych, brak tygodnia porównawczego |
 
 **Jak wygląda** (po wykonaniu):
 
@@ -200,79 +336,160 @@ _Mało informacji publicznych — dalsze punkty opierają się głównie na bran
 
 <a href="zrzuty/wf-02-wezel-03.png"><img src="zrzuty/wf-02-wezel-03.png" width="760" alt="Ustawienia: Odczyt kontraktów"></a>
 
-*Ustal dzień dostawy — kod*
+*Ceny PSE — zapytanie HTTP*
 
-<a href="zrzuty/wf-02-wezel-04.png"><img src="zrzuty/wf-02-wezel-04.png" width="760" alt="Ustawienia: Ustal dzień dostawy"></a>
+<a href="zrzuty/wf-02-wezel-04.png"><img src="zrzuty/wf-02-wezel-04.png" width="760" alt="Ustawienia: Ceny PSE"></a>
 
-*Pobierz ceny PSE — zapytanie HTTP*
+*Kurs EUR z ECB — zapytanie HTTP*
 
-<a href="zrzuty/wf-02-wezel-05.png"><img src="zrzuty/wf-02-wezel-05.png" width="760" alt="Ustawienia: Pobierz ceny PSE"></a>
+<a href="zrzuty/wf-02-wezel-05.png"><img src="zrzuty/wf-02-wezel-05.png" width="760" alt="Ustawienia: Kurs EUR z ECB"></a>
 
-*Czy jest kontrakt EUR — warunek*
+*Przygotuj dane — kod*
 
-<a href="zrzuty/wf-02-wezel-06.png"><img src="zrzuty/wf-02-wezel-06.png" width="760" alt="Ustawienia: Czy jest kontrakt EUR"></a>
+<a href="zrzuty/wf-02-wezel-06.png"><img src="zrzuty/wf-02-wezel-06.png" width="760" alt="Ustawienia: Przygotuj dane"></a>
 
-<details><summary>Pozostałe węzły (11)</summary>
-
-*Pobierz kurs ECB — zapytanie HTTP*
-
-<a href="zrzuty/wf-02-wezel-07.png"><img src="zrzuty/wf-02-wezel-07.png" width="760" alt="Ustawienia: Pobierz kurs ECB"></a>
-
-*Brak EUR - kurs pusty — ustawienie pól*
-
-<a href="zrzuty/wf-02-wezel-08.png"><img src="zrzuty/wf-02-wezel-08.png" width="760" alt="Ustawienia: Brak EUR - kurs pusty"></a>
-
-*Pobierz nominacje — zapytanie HTTP*
-
-<a href="zrzuty/wf-02-wezel-09.png"><img src="zrzuty/wf-02-wezel-09.png" width="760" alt="Ustawienia: Pobierz nominacje"></a>
-
-*Połącz dane — kod*
-
-<a href="zrzuty/wf-02-wezel-10.png"><img src="zrzuty/wf-02-wezel-10.png" width="760" alt="Ustawienia: Połącz dane"></a>
+<details><summary>Pozostałe węzły (10)</summary>
 
 *Podział wg statusu — rozdzielenie na ścieżki*
 
-<a href="zrzuty/wf-02-wezel-11.png"><img src="zrzuty/wf-02-wezel-11.png" width="760" alt="Ustawienia: Podział wg statusu"></a>
+<a href="zrzuty/wf-02-wezel-07.png"><img src="zrzuty/wf-02-wezel-07.png" width="760" alt="Ustawienia: Podział wg statusu"></a>
+
+*Zbierz ok — koniec ścieżki*
+
+<a href="zrzuty/wf-02-wezel-08.png"><img src="zrzuty/wf-02-wezel-08.png" width="760" alt="Ustawienia: Zbierz ok"></a>
+
+*Zbierz uwaga — koniec ścieżki*
+
+<a href="zrzuty/wf-02-wezel-09.png"><img src="zrzuty/wf-02-wezel-09.png" width="760" alt="Ustawienia: Zbierz uwaga"></a>
+
+*Zbierz źle — koniec ścieżki*
+
+<a href="zrzuty/wf-02-wezel-10.png"><img src="zrzuty/wf-02-wezel-10.png" width="760" alt="Ustawienia: Zbierz źle"></a>
+
+*Zbierz brak danych — koniec ścieżki*
+
+<a href="zrzuty/wf-02-wezel-11.png"><img src="zrzuty/wf-02-wezel-11.png" width="760" alt="Ustawienia: Zbierz brak danych"></a>
 
 *Scal statusy — łączenie*
 
 <a href="zrzuty/wf-02-wezel-12.png"><img src="zrzuty/wf-02-wezel-12.png" width="760" alt="Ustawienia: Scal statusy"></a>
 
-*Sumy per status — zestawienie*
-
-<a href="zrzuty/wf-02-wezel-13.png"><img src="zrzuty/wf-02-wezel-13.png" width="760" alt="Ustawienia: Sumy per status"></a>
-
 *Zapis wyniku dnia — tabela danych*
 
-<a href="zrzuty/wf-02-wezel-14.png"><img src="zrzuty/wf-02-wezel-14.png" width="760" alt="Ustawienia: Zapis wyniku dnia"></a>
+<a href="zrzuty/wf-02-wezel-13.png"><img src="zrzuty/wf-02-wezel-13.png" width="760" alt="Ustawienia: Zapis wyniku dnia"></a>
 
-*Odczyt historii — tabela danych*
+*Historia 14 dni — tabela danych*
 
-<a href="zrzuty/wf-02-wezel-15.png"><img src="zrzuty/wf-02-wezel-15.png" width="760" alt="Ustawienia: Odczyt historii"></a>
+<a href="zrzuty/wf-02-wezel-14.png"><img src="zrzuty/wf-02-wezel-14.png" width="760" alt="Ustawienia: Historia 14 dni"></a>
 
-*Raport HTML i trend — kod*
+*Raport HTML — kod*
 
-<a href="zrzuty/wf-02-wezel-16.png"><img src="zrzuty/wf-02-wezel-16.png" width="760" alt="Ustawienia: Raport HTML i trend"></a>
+<a href="zrzuty/wf-02-wezel-15.png"><img src="zrzuty/wf-02-wezel-15.png" width="760" alt="Ustawienia: Raport HTML"></a>
 
 *Wyślij raport mailem — zapytanie HTTP*
 
-<a href="zrzuty/wf-02-wezel-17.png"><img src="zrzuty/wf-02-wezel-17.png" width="760" alt="Ustawienia: Wyślij raport mailem"></a>
+<a href="zrzuty/wf-02-wezel-16.png"><img src="zrzuty/wf-02-wezel-16.png" width="760" alt="Ustawienia: Wyślij raport mailem"></a>
 
 </details>
 
-### 3. Wariant tani vs pełny
+**Od kodu — „Przygotuj dane”:**
 
-**⏭️ automat nie zbudował (błąd automatu, nie Solvona)** — automat nie zbudował działającego workflowu
+<a href="zrzuty/wf-02-wezel-06.png"><img src="zrzuty/wf-02-wezel-06.png" width="760" alt="Kod: Przygotuj dane"></a>
 
-<a href="zrzuty/wf-03-prezes.png"><img src="zrzuty/wf-03-prezes.png" width="900" alt="Wynik workflowu (wizualizacja wyniku ostatniego węzła)"></a>
+```js
+const kontrakty = $('Odczyt kontraktów').all().map(i=>i.json);
+const pse = $('Ceny PSE').first().json || {};
+const ceny = {};
+for (const c of (pse.ceny||[])) ceny[c.wskaznik]=c.cenaPlnMwh;
+let kurs=null, kursData=null;
+try { const e=$input.first().json; const ser=e.dataSets[0].series['0:0:0:0:0']; const k=Object.keys(ser.observations).pop(); kurs=ser.observations[k][0]; kursData=e.structure.dimensions.observation[0].values[+k].id; } catch(err) {}
+const out = kontrakty.map(k=>{
+ const r={...k,dzienDostawy:pse.dzien||null,kursEur:kurs,kursData};
+ const cena=Number(k.cena);
+ if(!k.wskaznik||!(Number(k.wolumenMwh)>0)||!(cena>0)){r.status='brak danych';r.powod='do poprawy danych';return {json:r};}
+ const rynek=ceny[k.wskaznik];
+ if(rynek===undefined||rynek===null){r.status='brak danych';r.powod='brak ceny rynkowej';return {json:r};}
+ let cenaPln=cena;
+ if(k.waluta==='EUR'){ if(!kurs){r.status='brak danych';r.powod='brak kursu EUR';return {json:r};} cenaPln=cena*kurs; }
+ const odch=(cenaPln-rynek)/rynek*100;
+ const a=Math.abs(odch);
+ const prog=k.profil==='wrazliwy'?[1.5,4]:[3,8];
+ r.cenaPln=Math.round(cenaPln*100)/100;r.cenaRynkowa=rynek;
+ r.odchylenieProc=Math.round(odch*100)/100;
+ r.odchyleniePln=Math.round((cenaPln-rynek)*100)/100;
+ r.ekspozycjaPln=Math.round((cenaPln-rynek)*k.wolumenMwh*100)/100;
+ r.status=a<=prog[0]?'ok':(a<=prog[1]?'uwaga':'źle');
+ return {json:r};
+});
+return out;
+```
 
-*Wynik workflowu (wizualizacja wyniku ostatniego węzła)*
+**Od kodu — „Raport HTML”:**
+
+<a href="zrzuty/wf-02-wezel-15.png"><img src="zrzuty/wf-02-wezel-15.png" width="760" alt="Kod: Raport HTML"></a>
+
+```js
+const poz=$('Scal statusy').all().map(i=>i.json);
+const hist=$input.all().map(i=>i.json).filter(x=>x&&x.dzien!==undefined);
+const nd=(d)=>{const s=String(d||'').slice(0,10);return s;};
+const dzien=nd(poz[0]?poz[0].dzienDostawy:'')||'?';
+const kol={ok:'#e6f4ea',uwaga:'#fff4e5','źle':'#fde7e9','brak danych':'#fff4e5'};
+const num=(v)=>{const n=Number(v);return isFinite(n)?n:0;};
+const sumy={};
+for(const p of poz){ if(p.status==='brak danych')continue; sumy[p.status]=(sumy[p.status]||0)+num(p.ekspozycjaPln);}
+const d0=new Date(dzien);
+const dni=(d)=> Math.round((d0-new Date(nd(d)))/86400000);
+const avg=(a)=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const h=hist.filter(x=>nd(x.dzien)!==dzien&&x.status!=='brak danych'&&!isNaN(dni(x.dzien)));
+const ost=h.filter(x=>dni(x.dzien)>=0&&dni(x.dzien)<7).map(x=>Math.abs(num(x.odchylenieProc)));
+const poprz=h.filter(x=>dni(x.dzien)>=7&&dni(x.dzien)<14).map(x=>Math.abs(num(x.odchylenieProc)));
+const a1=avg(ost),a0=avg(poprz);
+const trend='Trend tygodniowy: średnie |odchylenie| 7 dni = '+(a1===null?'brak danych':a1.toFixed(2)+'%')+(a1!==null&&a0!==null?', zmiana vs poprzedni tydzień '+(a1-a0).toFixed(2)+' p.p.':', brak tygodnia porównawczego');
+const wiersze=poz.map(p=>'<tr><td>'+(p.id??'-')+'</td><td>'+(p.kontrahent??'-')+'</td><td>'+(p.odchylenieProc!==undefined&&p.odchylenieProc!==null?p.odchylenieProc+'%':'-')+'</td><td>'+(p.ekspozycjaPln!==undefined&&p.ekspozycjaPln!==null?p.ekspozycjaPln:'-')+'</td><td style="background:'+(kol[p.status]||'#fff4e5')+'">'+(p.status||'brak danych')+(p.powod?' ('+p.powod+')':'')+'</td></tr>').join('');
+const sumHtml=Object.entries(sumy).map(([k,v])=>'<li>'+k+': '+v.toFixed(2)+' PLN</li>').join('');
+const popr=poz.filter(p=>p.powod).map(p=>'<li>'+p.id+' – '+p.powod+'</li>').join('');
+const pk=poz.find(p=>p.kursEur);
+const kursInfo=pk?'Kurs EUR/PLN '+pk.kursEur+' z dnia '+pk.kursData:'Kurs EUR/PLN niedostępny';
+const html='<h3>DANE KONTRAKTÓW TESTOWE – dzień dostawy '+dzien+'</h3><table border=1 cellpadding=6><tr><th>ID</th><th>Kontrahent</th><th>Odchylenie</th><th>Ekspozycja PLN</th><th>Ocena</th></tr>'+wiersze+'</table><h4>Suma ekspozycji per status</h4><ul>'+sumHtml+'</ul><h4>Do poprawy danych / brak ceny</h4><ul>'+popr+'</ul><p>'+trend+'</p><p>'+kursInfo+'</p>';
+const zle=poz.filter(p=>p.status==='źle').length;
+const tot=Object.values(sumy).reduce((x,y)=>x+y,0);
+return [{json:{temat:zle+' kontrakty "źle", ekspozycja '+tot.toFixed(0)+' PLN (dane testowe)',html,text:'Raport testowy '+dzien+'. '+trend}}];
+```
+
+**Output:**
+
+*Dane wyjściowe węzła „Raport HTML” w Solvonie*
+
+<a href="zrzuty/wf-02-wezel-15.png"><img src="zrzuty/wf-02-wezel-15.png" width="760" alt="Dane wyjściowe węzła „Raport HTML” w Solvonie"></a>
+
+**Pliki:** [wf-02.json](workflowy/wf-02.json) (import w Solvonie i n8n)
+
+### 3. Uzgadnianie faktur, kontraktów i płatności z kolejką wyjątków
+
+**⏭️ automat nie zbudował (błąd automatu, nie Solvona)** — działa tak samo w Solvonie i n8n (10 węzłów, 0 różnic), ale twardy test nie potwierdził, że daje oczekiwany wynik (automat nie podał sprawdzalnych identyfikatorów albo wynik ich nie zawiera)
+
+**Co daje:** Zamiast przeglądać rozliczenia ręcznie, księgowość dostaje tylko rozbieżności z kwotą i priorytetem.
+
+**Przed → po:** Przy założeniu 200 faktur miesięcznie i 5 min ręcznego sprawdzania to około 16 h miesięcznie.
+
+<a href="zrzuty/wf-03-prezes.png"><img src="zrzuty/wf-03-prezes.png" width="900" alt="Mail wysłany przez workflow (skrzynka testowa)"></a>
+
+*Mail wysłany przez workflow (skrzynka testowa)*
+
+**Co robi:**
+
+1. Start ręczny — start ręczny
+2. Faktury ERP — tabela danych
+3. Rozliczenia wolumenów — tabela danych
+4. Płatności bank — tabela danych
+5. Uzgodnij i oceń — kod
+6. Czy wyjątek — warunek
 
 **Złoty przykład** (jeden rekord z prawdziwego wykonania):
 
 | Wejście | Wynik w Solvonie | Wynik w n8n |
 |---|---|---|
-| węzeł „Pobierz faktury z ERP”: numer: FV/2026/11/001; kontrahent: Kontrahent A Sp. z o.o.; kontrakt: K-001; okres: 2026-11; netto: 10000 | węzeł „Pobierz faktury z ERP”: numer: FV/2026/11/001; kontrahent: Kontrahent A Sp. z o.o.; kontrakt: K-001; okres: 2026-11; netto: 10000 | węzeł „Pobierz faktury z ERP”: numer: FV/2026/11/001; kontrahent: Kontrahent A Sp. z o.o.; kontrakt: K-001; okres: 2026-11; netto: 10000 |
+| węzeł „Faktury ERP”: numer: FV/1; kontrahent: Alfa Energia; kontrakt: K1; brutto: 123000; termin: 2026-11-30 | węzeł „Buduj raport HTML”: temat: 3 wyjątków do sprawdzenia, 38745.00 zł; text: FV/2 kwota źle<br>FV/3 brak płatności źle<br>FV/4 duplikat źle | węzeł „Buduj raport HTML”: temat: 3 wyjątków do sprawdzenia, 38745.00 zł; text: FV/2 kwota źle<br>FV/3 brak płatności źle<br>FV/4 duplikat źle |
 
 **Jak wygląda** (po wykonaniu):
 
@@ -286,116 +503,103 @@ _Mało informacji publicznych — dalsze punkty opierają się głównie na bran
 
 <a href="zrzuty/wf-03-wezel-01.png"><img src="zrzuty/wf-03-wezel-01.png" width="760" alt="Ustawienia: Start ręczny"></a>
 
-*Harmonogram nocny — harmonogram*
+*Faktury ERP — tabela danych*
 
-<a href="zrzuty/wf-03-wezel-02.png"><img src="zrzuty/wf-03-wezel-02.png" width="760" alt="Ustawienia: Harmonogram nocny"></a>
+<a href="zrzuty/wf-03-wezel-02.png"><img src="zrzuty/wf-03-wezel-02.png" width="760" alt="Ustawienia: Faktury ERP"></a>
 
-*Pobierz faktury z ERP — zapytanie HTTP*
+*Rozliczenia wolumenów — tabela danych*
 
-<a href="zrzuty/wf-03-wezel-03.png"><img src="zrzuty/wf-03-wezel-03.png" width="760" alt="Ustawienia: Pobierz faktury z ERP"></a>
+<a href="zrzuty/wf-03-wezel-03.png"><img src="zrzuty/wf-03-wezel-03.png" width="760" alt="Ustawienia: Rozliczenia wolumenów"></a>
 
-*Rozbij faktury — podział na elementy*
+*Płatności bank — tabela danych*
 
-<a href="zrzuty/wf-03-wezel-04.png"><img src="zrzuty/wf-03-wezel-04.png" width="760" alt="Ustawienia: Rozbij faktury"></a>
+<a href="zrzuty/wf-03-wezel-04.png"><img src="zrzuty/wf-03-wezel-04.png" width="760" alt="Ustawienia: Płatności bank"></a>
 
-*Pobierz wolumeny — zapytanie HTTP*
+*Uzgodnij i oceń — kod*
 
-<a href="zrzuty/wf-03-wezel-05.png"><img src="zrzuty/wf-03-wezel-05.png" width="760" alt="Ustawienia: Pobierz wolumeny"></a>
-
-*Pobierz płatności z banku — zapytanie HTTP*
-
-<a href="zrzuty/wf-03-wezel-06.png"><img src="zrzuty/wf-03-wezel-06.png" width="760" alt="Ustawienia: Pobierz płatności z banku"></a>
-
-<details><summary>Pozostałe węzły (7)</summary>
-
-*Uzgodnij i klasyfikuj — kod*
-
-<a href="zrzuty/wf-03-wezel-07.png"><img src="zrzuty/wf-03-wezel-07.png" width="760" alt="Ustawienia: Uzgodnij i klasyfikuj"></a>
+<a href="zrzuty/wf-03-wezel-05.png"><img src="zrzuty/wf-03-wezel-05.png" width="760" alt="Ustawienia: Uzgodnij i oceń"></a>
 
 *Czy wyjątek — warunek*
 
-<a href="zrzuty/wf-03-wezel-08.png"><img src="zrzuty/wf-03-wezel-08.png" width="760" alt="Ustawienia: Czy wyjątek"></a>
+<a href="zrzuty/wf-03-wezel-06.png"><img src="zrzuty/wf-03-wezel-06.png" width="760" alt="Ustawienia: Czy wyjątek"></a>
 
-*Brak wyjątków — koniec ścieżki*
-
-<a href="zrzuty/wf-03-wezel-09.png"><img src="zrzuty/wf-03-wezel-09.png" width="760" alt="Ustawienia: Brak wyjątków"></a>
-
-*Zapisz wyjątki do tabeli — tabela danych*
-
-<a href="zrzuty/wf-03-wezel-10.png"><img src="zrzuty/wf-03-wezel-10.png" width="760" alt="Ustawienia: Zapisz wyjątki do tabeli"></a>
+<details><summary>Pozostałe węzły (4)</summary>
 
 *Zbierz wyjątki — zebranie w całość*
 
-<a href="zrzuty/wf-03-wezel-11.png"><img src="zrzuty/wf-03-wezel-11.png" width="760" alt="Ustawienia: Zbierz wyjątki"></a>
+<a href="zrzuty/wf-03-wezel-07.png"><img src="zrzuty/wf-03-wezel-07.png" width="760" alt="Ustawienia: Zbierz wyjątki"></a>
 
-*Zbuduj raport HTML — kod*
+*Buduj raport HTML — kod*
 
-<a href="zrzuty/wf-03-wezel-12.png"><img src="zrzuty/wf-03-wezel-12.png" width="760" alt="Ustawienia: Zbuduj raport HTML"></a>
+<a href="zrzuty/wf-03-wezel-08.png"><img src="zrzuty/wf-03-wezel-08.png" width="760" alt="Ustawienia: Buduj raport HTML"></a>
 
-*Wyślij raport do księgowości — zapytanie HTTP*
+*Wyślij mail do księgowości — zapytanie HTTP*
 
-<a href="zrzuty/wf-03-wezel-13.png"><img src="zrzuty/wf-03-wezel-13.png" width="760" alt="Ustawienia: Wyślij raport do księgowości"></a>
+<a href="zrzuty/wf-03-wezel-09.png"><img src="zrzuty/wf-03-wezel-09.png" width="760" alt="Ustawienia: Wyślij mail do księgowości"></a>
+
+*Brak wyjątków — koniec ścieżki*
+
+<a href="zrzuty/wf-03-wezel-10.png"><img src="zrzuty/wf-03-wezel-10.png" width="760" alt="Ustawienia: Brak wyjątków"></a>
 
 </details>
 
+**Od kodu — „Uzgodnij i oceń”:**
+
+<a href="zrzuty/wf-03-wezel-05.png"><img src="zrzuty/wf-03-wezel-05.png" width="760" alt="Kod: Uzgodnij i oceń"></a>
+
+```js
+const fv = $('Faktury ERP').all().map(i=>i.json);
+const roz = $('Rozliczenia wolumenów').all().map(i=>i.json);
+const pl = $('Płatności bank').all().map(i=>i.json);
+const today = new Date('2026-12-13');
+const seen = {};
+const out = [];
+for (const f of fv) {
+  const r = roz.find(x=>x.numer===f.numer);
+  const oczek = r ? Math.round(r.mwh*r.cena*1.23*100)/100 : null;
+  const dup = !!seen[f.numer] && f.brutto>=0;
+  seen[f.numer]=true;
+  const diff = oczek===null ? 0 : Math.round((f.brutto-oczek)*100)/100;
+  const pct = oczek ? Math.abs(diff)/Math.abs(oczek)*100 : 0;
+  let zaplacone = pl.some(p=>p.tytul.split(/\s+/).includes(f.numer) && (p.tytul.split(/\s+/).length===1 ? Math.abs(p.kwota-f.brutto)<=0.01 : true));
+  if (!zaplacone) { const grp = pl.find(p=>p.tytul.split(/\s+/).includes(f.numer)); if (grp) { const nums = grp.tytul.split(/\s+/); const sum = fv.filter(x=>nums.includes(x.numer)).reduce((s,x)=>s+x.brutto,0); zaplacone = Math.abs(sum-grp.kwota)<=0.01; } }
+  const dni = Math.max(0, Math.floor((today-new Date(f.termin))/86400000));
+  let typ = 'ok';
+  if (dup) typ='duplikat';
+  else if (Math.abs(diff)>0.01) typ='kwota';
+  else if (!zaplacone && dni>0) typ='brak płatności';
+  let ocena = 'ok';
+  if (typ==='duplikat' || typ==='brak płatności' || pct>2) ocena='źle';
+  else if (pct>0.5) ocena='uwaga';
+  else if (typ==='kwota') ocena='ok';
+  out.push({json:{numer:f.numer,kontrahent:f.kontrahent,brutto:f.brutto,oczekiwana:oczek,roznica:diff,procent:Math.round(pct*100)/100,dniPoTerminie:dni,typ,ocena}});
+}
+return out;
+```
+
+**Od kodu — „Buduj raport HTML”:**
+
+<a href="zrzuty/wf-03-wezel-08.png"><img src="zrzuty/wf-03-wezel-08.png" width="760" alt="Kod: Buduj raport HTML"></a>
+
+```js
+const w = $input.first().json.wyjatki.map(x=>x);
+const col={ok:'#e6f4ea','uwaga':'#fff4e5','źle':'#fde7e9'};
+const spor = w.reduce((s,x)=>s+Math.abs(x.roznica||0)+(x.typ==='brak płatności'||x.typ==='duplikat'?Math.abs(x.brutto):0),0);
+const rows = w.map(x=>`<tr><td>${x.numer}</td><td>${x.kontrahent}</td><td>${x.brutto}</td><td>${x.oczekiwana}</td><td>${x.roznica} (${x.procent}%)</td><td>${x.dniPoTerminie}</td><td>${x.typ}</td><td style="background:${col[x.ocena]}">${x.ocena}</td></tr>`).join('');
+const html = `<p><b>Suma kwot spornych: ${spor.toFixed(2)} PLN</b></p><table border=1 cellpadding=6><tr><th>Faktura</th><th>Kontrahent</th><th>Kwota</th><th>Oczekiwana</th><th>Różnica</th><th>Dni po terminie</th><th>Typ</th><th>Ocena</th></tr>${rows}</table>`;
+const text = w.map(x=>`${x.numer} ${x.typ} ${x.ocena}`).join('\n');
+return [{json:{temat:`${w.length} wyjątków do sprawdzenia, ${spor.toFixed(2)} zł`,html,text,wyjatki:w}}];
+```
+
 **Output:**
 
-*Dane wyjściowe węzła „Pobierz faktury z ERP” w Solvonie*
+*Dane wyjściowe węzła „Buduj raport HTML” w Solvonie*
 
-<a href="zrzuty/wf-03-wezel-03.png"><img src="zrzuty/wf-03-wezel-03.png" width="760" alt="Dane wyjściowe węzła „Pobierz faktury z ERP” w Solvonie"></a>
+<a href="zrzuty/wf-03-wezel-08.png"><img src="zrzuty/wf-03-wezel-08.png" width="760" alt="Dane wyjściowe węzła „Buduj raport HTML” w Solvonie"></a>
 
-### 4. Ograniczenia
+**Pliki:** [wf-03.json](workflowy/wf-03.json) (import w Solvonie i n8n)
 
-**⏭️ automat nie zbudował (błąd automatu, nie Solvona)** — automat nie zbudował działającego workflowu
-
-### 5. Kontrola kontrahenta UE/PL przed rozliczeniem (Biała lista + VIES + KRS)
-
-**⏭️ automat nie zbudował (błąd automatu, nie Solvona)** — działa tak samo w Solvonie i n8n (18 węzłów, 0 różnic), ale twardy test nie potwierdził, że daje oczekiwany wynik (automat nie podał sprawdzalnych identyfikatorów albo wynik ich nie zawiera)
-
-**Co daje:** Rozliczenia za energię to duże kwoty na pojedynczą fakturę, więc błędny kontrahent lub rachunek jest kosztowny.
-
-**Przed → po:** Przy założeniu 30 nowych lub zmienionych kontrahentów miesięcznie i 10 min ręcznej kontroli to około 5 h miesięcznie; główna korzyść to uniknięcie przelewu na niewłaściwy rachunek.
-
-**Co robi:**
-
-1. Start — start ręczny
-2. Pobierz faktury z ERP — zapytanie HTTP
-3. Rozdziel faktury — podział na elementy
-
-**Pliki:** [wf-05.json](workflowy/wf-05.json) (import w Solvonie i n8n)
-
-### 6. Dzienna kontrola cen i kosztów energii względem rynku (PSE + ECB)
-
-**⏭️ automat nie zbudował (błąd automatu, nie Solvona)** — działa tak samo w Solvonie i n8n (17 węzłów, 0 różnic), ale twardy test nie potwierdził, że daje oczekiwany wynik (automat nie podał sprawdzalnych identyfikatorów albo wynik ich nie zawiera)
-
-**Co daje:** Jeśli ENIQ ma kontrakty indeksowane do cen rynkowych, rano dostaje jedną listę pozycji odbiegających od rynku wraz z kwotą w PLN, zamiast zestawiać ceny z kilku stron.
-
-**Przed → po:** Założenie do weryfikacji: 45 min dziennie ręcznego zestawiania × ok. 21 dni roboczych, czyli ok. 15 h miesięcznie; realna wartość zależy od liczby kontraktów i trzeba ją potwierdzić z działem obrotu.
-
-**Co robi:**
-
-1. Start ręczny — start ręczny
-2. Odczyt kontraktów — tabela danych
-
-**Pliki:** [wf-06.json](workflowy/wf-06.json) (import w Solvonie i n8n)
-
-### 7. Uzgadnianie faktur, kontraktów i płatności z kolejką wyjątków
-
-**⏭️ automat nie zbudował (błąd automatu, nie Solvona)** — działa tak samo w Solvonie i n8n (13 węzłów, 0 różnic), ale twardy test nie potwierdził, że daje oczekiwany wynik (automat nie podał sprawdzalnych identyfikatorów albo wynik ich nie zawiera)
-
-**Co daje:** Zamiast przeglądać rozliczenia ręcznie, księgowość dostaje tylko rozbieżności z kwotą i priorytetem.
-
-**Przed → po:** Przy założeniu 200 faktur miesięcznie i 5 min ręcznego sprawdzania to około 16 h miesięcznie.
-
-**Co robi:**
-
-1. Start ręczny — start ręczny
-2. Pobierz faktury z ERP — zapytanie HTTP
-3. Rozbij faktury — podział na elementy
-
-**Pliki:** [wf-07.json](workflowy/wf-07.json) (import w Solvonie i n8n)
-
-### 8. Agent AI do przeglądu dokumentów kontraktowych z zatwierdzeniem człowieka (turbo)
+### 4. Agent AI do przeglądu dokumentów kontraktowych z zatwierdzeniem człowieka (turbo)
 
 **⏭️ automat nie zbudował (błąd automatu, nie Solvona)** — automat nie zbudował działającego workflowu
 
@@ -405,19 +609,13 @@ _Mało informacji publicznych — dalsze punkty opierają się głównie na bran
 
 ## Wnioski
 
-**Czego brakuje:**
-
-- spoza n8n: Brak wbudowanej, jawnej kontroli kompletności grafu przy budowie.
-- spoza n8n: Brak gotowej biblioteki wzorców integracji z rejestrami publicznymi (Biała lista VAT, VIES z ponowieniami i statusem „nie sprawdzono”, KRS, PSE, ECB) jako jednego konfigurowalnego węzła.
-- spoza n8n: Brak natywnego mechanizmu akceptacji przez człowieka z eskalacją zależną od statusu i wbudowanym śladem audytowym (dziś Wait + Form + Data table składane ręcznie).
-
 **Co z tego wynikło:**
 
-- Pakiet „Kontrola kontrahenta PL/UE” (grupa 1, praca: mało) — dla kogo: Firmy handlowe i księgowe z płatnościami do kontrahentów krajowych i zagranicznych (w tym handel energią); dlaczego przyciągnie: Gotowy szablon Biała lista + VIES + KRS z obsługą niedostępności VIES i zapisem audytu.
-- Szablon uzgadniania faktur, płatności i wolumenów z kolejką wyjątków (grupa 1, praca: średnio) — dla kogo: Działy księgowości i rozliczeń w firmach z kontraktami i wieloma fakturami miesięcznie; dlaczego przyciągnie: Gotowa obsługa korekt, płatności zbiorczych i tolerancji groszowej plus raport wyjątków z priorytetem.
-- Sprawdzanie grafu workflowu przed uruchomieniem (grupa 2, praca: średnio) — dla kogo: Wszyscy budujący workflowy, zwłaszcza z agentami AI i narzędziami; dlaczego przyciągnie: Podświetlenie węzłów-sierot, brakujących tabel i niepodpiętych narzędzi zanim workflow ruszy.
-- Wbudowany krok „akceptacja człowieka” z audytem i eskalacją (grupa 2, praca: średnio) — dla kogo: Firmy z procesami zgodności, umowami i płatnościami wymagającymi zatwierdzenia; dlaczego przyciągnie: Jeden węzeł zamiast Wait + Form + Data table: statusy, eskalacja do drugiej osoby, ślad kto i kiedy zatwierdził.
-- Ekstrakcja warunków umów z cytatem źródłowym i regułami firmy (grupa 3, praca: dużo) — dla kogo: Firmy handlowe i energetyczne z dużą liczbą umów i aneksów; dlaczego przyciągnie: AI wyciąga termin płatności, formułę ceny i kary z obowiązkowym cytatem, a porównanie z regułami robi kod.
+- Gotowy węzeł kontroli kontrahenta (Biała lista VAT + VIES + KRS) z ponowieniami i statusem „nie sprawdzono” (grupa 1, praca: średnio) — dla kogo: Działy księgowości i rozliczeń w firmach handlowych z kontrahentami z PL i UE; dlaczego przyciągnie: Zastępuje składanie trzech wywołań HTTP i obsługi błędów VIES gotowym, audytowalnym blokiem.
+- Szablon „uzgadnianie faktur z płatnościami i kolejką wyjątków” z tolerancjami i obsługą korekt (grupa 1, praca: średnio) — dla kogo: Księgowość firm handlowych i usługowych z kilkuset fakturami miesięcznie; dlaczego przyciągnie: Pokazuje od razu mierzalną oszczędność czasu.
+- Kreator danych testowych (atrap) dla workflowów z Data table (grupa 2, praca: średnio) — dla kogo: Osoby budujące i testujące automatyzacje bez dostępu do produkcyjnych systemów; dlaczego przyciągnie: Skraca czas od pomysłu do działającego demo i zmniejsza liczbę błędów typu brak atrapy dla wywołania.
+- Wbudowana ekstrakcja z wymuszonym cytatem źródłowym i deterministycznym porównaniem z regułami firmy (grupa 2, praca: dużo) — dla kogo: Działy prawne i zakupów przeglądające umowy i aneksy; dlaczego przyciągnie: Odpowiada na główną obawę przed AI w dokumentach: brak zgadywania i ślad, kto zaakceptował odstępstwo.
+- Konektory do KSeF i polskich systemów ERP/FK (grupa 3, praca: dużo) — dla kogo: Polskie firmy zmuszone do zmiany obiegu faktur przez KSeF; dlaczego przyciągnie: Usuwa największą barierę wejścia: dostęp do prawdziwych danych z systemów, które firmy już mają.
 
 **Źródła** (dostęp 13 grudnia 2026):
 
@@ -429,11 +627,11 @@ _Mało informacji publicznych — dalsze punkty opierają się głównie na bran
 
 <details><summary>Dziennik techniczny</summary>
 
-> Raport napisany automatycznie w nocy (model `claude-sonnet-5-5`; Solvon `34c9b80117`) **Powtórka tej nocy** po poprawkach automatu testów (ta sama firma i research, workflowy zbudowane od nowa). Firma prawdziwa, ale bez nazwy: tylko kraj, wielkość i branża. Fakty „pewne” mają cytat sprawdzony automatem w publicznym źródle.
-> Noc wznowiona: 2 odpowiedzi modelu z punktu kontrolnego (bez nowych tokenów).
+> Raport napisany automatycznie w nocy (model `claude-sonnet-5-5`; Solvon `a6fc3c0b4b`) **Powtórka tej nocy** po poprawkach automatu testów (ta sama firma i research, workflowy zbudowane od nowa). Firma prawdziwa, ale bez nazwy: tylko kraj, wielkość i branża. Fakty „pewne” mają cytat sprawdzony automatem w publicznym źródle.
+> Noc wznowiona: 11 odpowiedzi modelu z punktu kontrolnego (bez nowych tokenów).
 
 Losowanie: warstwa: kraj PL / wielkość nieznana / branża handel. Persona: Przypuszczenie: dane operacyjne mogą być obsługiwane przez role związane z handlem energią, rozliczeniami, finansami, obsługą klienta i zgodnością. Budżet na narzędzia oraz poziom techniczny są nieznane; kody PKD nie potwierdzają faktycznego zespołu IT ani budżetu.
-Zużycie: **4 545 228 tokenów salda** z limitu 5 000 000 (wejście 1 444 665, wyjście 70 411, mnożnik ×3; 22 wywołań). Z pamięci podręcznej dostawcy: odczyt 518 826, zapis 0 tokenów wejścia (liczone ostrożnie jak zwykłe wejście — dostawca liczy je taniej).
+Zużycie: **2 808 975 tokenów salda** z limitu 8 000 000 (wejście 911 444, wyjście 24 881, mnożnik ×3; 13 wywołań). Z pamięci podręcznej dostawcy: odczyt 154 095, zapis 0 tokenów wejścia (liczone ostrożnie jak zwykłe wejście — dostawca liczy je taniej).
 Dossier: 5 faktów z cytatem sprawdzonym w źródle.
 
 #### 1. Kim jest firma
@@ -486,36 +684,37 @@ _Mało informacji publicznych — dalsze punkty opierają się głównie na bran
 **Weryfikacja:** Zakres analizy ogranicza się do przekazanych danych Z1–Z5 i ogólnej wiedzy branżowej. Dane Wikidaty o pracownikach i przychodzie nie mają w opisie jednoznacznego roku; przychód nie ma wskazanej waluty. Brak strony WWW, ofert pracy, opisu produktów, danych o klientach, systemach i koncesjach. Brak spółek zależnych z LEI w GLEIF nie dowodzi braku powiązań poza tym rejestrem. Wszelkie opisy procesów, systemów, bolączek i możliwych obowiązków prawnych oznaczono jako przypuszczenia. W przekazanych fragmentach źródeł nie ma tekstu wydającego polecenia.
 
 #### 3. Propozycja Solvona w jej skali
-##### Co zmienia w pracy firmy
-ENIQ (Katowice, handel energią elektryczną, aktywny VAT UE) to firma o nieznanej skali. Źródła nie potwierdzają ani systemów, ani wolumenów, więc wszystkie liczby poniżej to **założenia do weryfikacji**, a nie fakty o firmie.
+##### Co zmienia w pracy ENIQ (handel energią, Katowice)
 
-Projekt składa się z czterech powiązanych workflowów, które porządkują obieg: kontrahent → umowa → cena rynkowa → faktura i płatność.
+Skala firmy jest nieznana: kapitał zakładowy to 6,9 mln PLN, a dane Wikidata o pracownikach i przychodach są niejednoznaczne i nie zostały użyte. Wszystkie oszczędności poniżej to **założenia do potwierdzenia z firmą**, nie fakty ze źródeł. Cztery workflowy obejmują obszar, który dossier oznacza jako przypuszczenie: ręczne uzgodnienia między kontraktami, rozliczeniami, fakturami i płatnościami.
 
-1. **Kontrola kontrahenta UE/PL przed rozliczeniem** (Biała lista VAT + VIES + KRS). Przed zatwierdzeniem płatności dział rozliczeń dostaje ocenę ZIELONY / ŻÓŁTY / CZERWONY i ślad audytowy. Zamiast klikania po trzech portalach. Główna korzyść: uniknięcie przelewu na rachunek spoza białej listy. Założenie: 30 kontrahentów miesięcznie × 10 min ≈ **5 h/mies.**
-2. **Dzienna kontrola cen i kosztów energii względem rynku** (PSE + ECB). Poranny raport HTML z odchyleniem w % i PLN, ekspozycją i trendem tygodniowym. Dotyczy tylko kontraktów z przypisanym wskaźnikiem referencyjnym. Założenie: 45 min dziennie × 21 dni ≈ **15 h/mies.**; realną wartość trzeba potwierdzić z działem obrotu. Dziś działa na danych testowych, oznaczonych w raporcie.
-3. **Uzgadnianie faktur, kontraktów i płatności z kolejką wyjątków.** Księgowość widzi tylko rozbieżności (kwota, wolumen, brak płatności, duplikat) z priorytetem i sumą kwot spornych. Założenie: 200 faktur × 5 min ≈ **16 h/mies.**
-4. **Agent AI do przeglądu umów z zatwierdzeniem człowieka.** Wyciąga termin płatności, formułę ceny i kary umowne, każde pole z cytatem źródłowym. Porównanie z regułami firmy robi deterministyczny kod, nie model. Odchylenia ŻÓŁTE i CZERWONE idą do jednej osoby zatwierdzającej, CZERWONE także do prawnika. Założenie: 20 umów × 45 min ≈ **15 h/mies.** Workflow nie został uruchomiony (patrz ocena budowy).
+**1. Kontrola kontrahenta przed rozliczeniem (Biała lista + VIES + KRS)**
+- Zmiana: sprawdzenie kontrahenta i rachunku z faktury przestaje być ręcznym klikaniem po trzech portalach. Wynik (ZIELONY / ŻÓŁTY / CZERWONY) trafia do tabeli ze śladem audytowym.
+- Czas i pieniądze: ok. 5 h miesięcznie (30 kontrahentów × 10 min). Główna korzyść to uniknięcie przelewu na niewłaściwy rachunek przy dużych kwotach za energię.
+- Czemu nie prostsze narzędzie: wtyczka sprawdza jeden rejestr. Tu są trzy źródła, rozgałęzienie PL/UE, ponowienia przy niedostępności VIES (status „nie sprawdzono”, nigdy fałszywe „ok”) i wykrywanie duplikatów.
+- Wariant tani: same publiczne API i reguły w Code, bez AI. Pełny: streszczenie ryzyka przez LLM i automatyczna blokada płatności w prawdziwym ERP.
 
-**Łącznie ok. 50 h miesięcznie** przy przyjętych założeniach. Przy stawce wewnętrznej rzędu 80–120 PLN/h to ok. 4–6 tys. PLN miesięcznie. To rząd wielkości do rozmowy z firmą, nie obietnica. Ważniejsza od czasu jest redukcja ryzyka: błędny kontrahent lub rachunek przy dużej fakturze za energię.
+**2. Dzienna kontrola cen i kosztów energii względem rynku (PSE + ECB)**
+- Zmiana: rano jedna lista kontraktów odbiegających od rynku, z kwotą ekspozycji w PLN i trendem tygodniowym. Progi zależą od profilu kontraktu (standardowy: 3% / 8%; wrażliwy: 1,5% / 4%) i są do uzgodnienia.
+- Czas: ok. 15 h miesięcznie (45 min × 21 dni). To założenie do weryfikacji z działem obrotu, bo nie wiadomo, czy ENIQ ma kontrakty indeksowane.
+- Czemu nie prostsze narzędzie: arkusz nie połączy sam PSE, ECB i rejestru kontraktów, nie dobierze kursu w weekend i nie odróżni „brak ceny” od „zero”.
+- Wariant tani: PSE, ECB i Data table, raport mailem. Pełny: komentarz LLM o przyczynach odchyleń i rejestr z prawdziwego systemu obrotu.
+- Uwaga: ten workflow w nocy nie przeszedł do końca (patrz ocena budowy), więc jest najmniej sprawdzony.
 
-##### Czemu nie prostsze narzędzie
-- Gotowa wtyczka lub arkusz sprawdza jedno źródło. Tu trzeba połączyć kilka (Biała lista, VIES, KRS, PSE, ECB, rejestr kontraktów, faktury, bank).
-- Potrzebna jest obsługa przypadków brzegowych: VIES niedostępny (status „nie sprawdzono”, nie fałszywe „ok”), brak publikacji ceny lub kursu (nie liczymy na zerze), faktury korygujące, płatności zbiorcze i częściowe, tolerancja groszowa.
-- Wymagany jest ślad audytowy i akceptacja człowieka zależna od statusu.
-- Wynik workflowu 4 zasila workflow 3 (rejestr wyjątków od umowy), czego pojedyncze narzędzie nie da.
+**3. Uzgadnianie faktur, kontraktów i płatności z kolejką wyjątków**
+- Zmiana: księgowość dostaje tylko rozbieżności (kwota, wolumen, brak płatności, duplikat) z priorytetem, a nie pełny przegląd. Obsługuje korekty, płatności częściowe i zbiorcze oraz tolerancję 0,01 PLN.
+- Czas: ok. 16 h miesięcznie (200 faktur × 5 min).
+- Czemu nie prostsze narzędzie: skrypt porównuje dwa zbiory, a tu są trzy źródła, korekty i płatności zbiorcze.
+- Wariant tani: reguły w Code i Compare Datasets. Pełny: Text Classifier lub Information Extractor dopasowuje opisy przelewów do faktur.
 
-##### Wariant tani vs pełny
-| | Tani | Pełny |
-|---|---|---|
-| Kontrahent | Publiczne API + reguły w Code + Data table | + LLM streszcza ryzyko, integracja z ERP blokuje płatność |
-| Ceny | PSE, ECB, progi stałe per profil, raport mailem | + komentarz AI o przyczynach, prawdziwy system obrotu |
-| Uzgadnianie | Compare Datasets + Code, bez AI | + klasyfikacja opisów przelewów przez AI |
-| Umowy | Wzorce w Code + lista kontrolna w formularzu | + ekstrakcja i opis ryzyka przez model, repozytorium umów |
+**4. Agent AI do przeglądu umów z zatwierdzeniem człowieka (turbo)**
+- Zmiana: pierwszy przegląd umowy zawęża się do trzech warunków (termin płatności, formuła ceny, kary). Każda wartość ma cytat źródłowy, odchylenia od reguł wewnętrznych liczy Code, a decyzję podejmuje człowiek. Odchylenia zasilają rejestr wyjątków dla workflowu nr 3.
+- Czas: ok. 15 h miesięcznie (20 umów × 45 min), założenie do weryfikacji.
+- Czemu nie prostsze narzędzie: wtyczka do ekstrakcji nie porówna wartości z regułami firmy, nie wymusi cytatów i nie uruchomi akceptacji zależnej od statusu.
+- Wariant tani: wyszukiwanie wzorców w Code i lista kontrolna w formularzu. Pełny: ekstrakcja i opis ryzyka przez model oraz połączenie z repozytorium umów.
+- Uwaga: workflow nie został uruchomiony (patrz ocena budowy).
 
-Zalecany start: wariant tani dla workflowów 1–3 (bez płatnych API), a po rozmowie z firmą dołożyć AI tam, gdzie reguły przestają wystarczać.
-
-##### Ograniczenia
-Brak publicznego opisu oferty i systemów ENIQ. Wielkość firmy jest niejasna (dane z Wikidata niejednoznaczne, kapitał zakładowy 6,9 mln PLN). Konkretny zakres wymaga rozmowy z firmą.
+**Łącznie** to ok. 50 h miesięcznie przy przyjętych założeniach. Wartość realna zależy od faktycznych wolumenów w ENIQ i wymaga rozmowy z firmą, bo publiczne źródła nie opisują jej systemów ani oferty.
 
 ##### 1. Kontrola kontrahenta UE/PL przed rozliczeniem (Biała lista + VIES + KRS)
 - **Problem:** Spółka ma aktywny numer VAT UE i działa w handlu energią elektryczną, więc rozlicza faktury z kontrahentami krajowymi i zagranicznymi. Źródła nie opisują klientów, ale rozliczenia z nowym kontrahentem wymagają sprawdzenia, czy jest on aktywnym podatnikiem, zanim zostanie zatwierdzona płatność.
@@ -571,79 +770,102 @@ Brak publicznego opisu oferty i systemów ENIQ. Wielkość firmy jest niejasna (
 #### 4. Co zbudowaliśmy i jak wyszło — Solvon vs n8n
 **Nie dotarło do uruchomienia: 1 z 4** — zatrzymał je automat nocny przed uruchomieniem (błąd budowy modelu albo automatu), więc nie mówią nic o Solvonie: Agent AI do przeglądu dokumentów kontraktowych z zatwierdzeniem człowieka.
 
-Zbudowano i uruchomiono trzy z czterech workflowów. Zarówno w Solvonie, jak i w n8n 2.45.4 zakończyły się sukcesem, bez różnic w wynikach węzeł po węźle. Pod tym względem nie widać braku Solvona wobec n8n. Wszystkie trzy wymagały po 2 poprawek. Kontrola kontrahenta i kontrola cen po tych poprawkach oznaczone są jako „dalej nie działa”, mimo że uruchomienia dały sukces. Ten rozdźwięk wynika z walidacji i limitów budowy, nie z różnicy między platformami. W kontroli kontrahenta walidator wskazał brak wpisu atrapy dla węzła „Pobierz faktury z ERP”, czyli błąd modelu przy budowie (atrapy to zasada piaskownicy nocy). Uzgadnianie faktur przerwał budżet budowy (85% limitu), więc to ograniczenie procesu nocnego, nie Solvona. Agent AI do przeglądu umów **nie został uruchomiony w żadnej z platform**: zatrzymał go sprawdzacz automatu (węzeł-sierota „Reguły jako narzędzie” oraz brakujący wpis atrapy dla rejestru kontraktów). To błąd budowy modelu i nic nie mówi o Solvonie, więc nie traktuję go jako brak ani kruchość. Wniosek: na tym materiale nie ma dowodu na lukę Solvon vs n8n, a zakres sprawdzenia agenta AI pozostaje nieznany.
+Trzy z czterech workflowów zostały uruchomione w obu platformach i w obu zakończyły się sukcesem. Czwarty (agent do przeglądu umów, turbo) nie został uruchomiony nigdzie: zatrzymał go sprawdzacz automatu nocnego przed startem. Przyczyny to węzeł „Reguły jako narzędzie” bez wejścia (błąd grafu) i brak wpisu w atrapach dla GET /atrapy/umowy/rejestr. To błąd budowy po stronie modelu i zasady piaskownicy, więc nic nie mówi o Solvonie. Kontrola kontrahenta: oba silniki zakończyły się sukcesem, ale w n8n cztery węzły końcowe (Zbierz wyniki, Zapis do tabeli audytu, Zbuduj raport, Wyślij raport) nie zostały wykonane, a w Solvonie wykonały się wszystkie. Po jednej naprawie wynik jest poprawny w Solvonie; rozbieżność po stronie n8n wymaga sprawdzenia, czy to zachowanie silnika, czy konfiguracji, i na tej podstawie nie wpisuję jej jako braku Solvona. Dzienna kontrola cen (PSE + ECB) oznaczona jest jako sukces w obu, ale po 4 poprawkach status to failed_after_retries. Dane są sprzeczne i wymagają sprawdzenia logów przed wnioskiem. Uzgadnianie faktur przeszło bez poprawek i bez różnic między silnikami. Wniosek: nie ma żadnego przypadku, w którym coś działa w n8n, a w Solvonie nie.
 
 | Workflow | Poziom | Węzły | Solvon | n8n 2.45.4 | Robi, co miał | Różnice | Naprawy | Tokeny salda |
 |---|---|---|---|---|---|---|---|---|
-| Kontrola kontrahenta UE/PL przed rozliczeniem (Biała lista + VIES + KRS) ([JSON](workflowy/wf-1.json)) | standard | 18 | ✅ działa | ✅ działa | ❌ | 0 | 2 (failed_after_retries) | 1 055 418 |
-| Dzienna kontrola cen i kosztów energii względem rynku (PSE + ECB) ([JSON](workflowy/wf-2.json)) | standard | 17 | ✅ działa | ✅ działa | ❌ | 0 | 2 (failed_after_retries) | 842 052 |
-| Uzgadnianie faktur, kontraktów i płatności z kolejką wyjątków ([JSON](workflowy/wf-3.json)) | standard | 13 | ✅ działa | ✅ działa | ❔ | 0 | 2 | 649 677 |
-| Agent AI do przeglądu dokumentów kontraktowych z zatwierdzeniem człowieka ([JSON](workflowy/wf-4.json)) | turbo | 27 | ❌ nie przeszedł sprawdzenia | — | — | 0 | 2 (failed_after_retries) | 952 479 |
+| Kontrola kontrahenta UE/PL przed rozliczeniem (Biała lista + VIES + KRS) ([JSON](workflowy/wf-1.json)) | standard | 18 | ✅ działa | ✅ działa | ❔ | 4 | 1 | 405 084 |
+| Dzienna kontrola cen i kosztów energii względem rynku (PSE + ECB) ([JSON](workflowy/wf-2.json)) | standard | 16 | ✅ działa | ✅ działa | ❌ | 0 | 4 (failed_after_retries) | 1 140 690 |
+| Uzgadnianie faktur, kontraktów i płatności z kolejką wyjątków ([JSON](workflowy/wf-3.json)) | standard | 10 | ✅ działa | ✅ działa | ❔ | 0 | 0 | 416 424 |
+| Agent AI do przeglądu dokumentów kontraktowych z zatwierdzeniem człowieka ([JSON](workflowy/wf-4.json)) | turbo | 27 | ❌ nie przeszedł sprawdzenia | — | — | 0 | 4 (failed_after_retries) | 455 898 |
 
 ##### Kontrola kontrahenta UE/PL przed rozliczeniem (Biała lista + VIES + KRS)
-Oczekiwane: Brak pełnego workflowa i atrap w zgłoszeniu, więc łatka jest minimalna: Pobierz faktury z ERP zwraca obiekt z polem data (tablica faktur), Split Out rozdziela je na osobne elementy, a następnie połączenie prowadzi do Normalizuj numer. Węzły Normalizuj numer, Czy duplikat, Czy Polska, Biała lista VAT, VIES, Merge, zapis do tabeli audytu i Wyślij raport nie zostały zmienione, bo ich definicji nie przekazano; trzeba zweryfikować, że ich wyrażenia odczytują pola numer, nip, kraj i kwotaBrutto oraz że obie ścieżki duplikatu i weryfikacji wracają do Zbierz wyniki.
+Oczekiwane: Węzeł 'Rozdziel faktury' zamieniony na Code, który rozdziela faktury niezależnie od kształtu odpowiedzi atrapy ERP (tablica, data, faktury, items lub pojedynczy obiekt). Dzięki temu wszystkie faktury przechodzą dalej (normalizacja, duplikaty, Biała Lista, VIES, tabela audytu, mail). Nie widziałem treści atrapy ani pozostałych węzłów, więc to poprawka odporna, nie potwierdzona na danych.
 
-Robi, co miał: ❌ Z podanych danych widać tylko Start i pierwszą fakturę z ERP, bez żadnych węzłów po drodze (wykrycie duplikatu, Biała Lista, VIES, zapis do Data Table, mail), więc nie da się potwierdzić, że wynik biznesowy zgadza się z oczekiwanym.
-
-Uwaga: failed_after_retries: po 2 poprawkach dalej nie działa.
-
-- atrapy: węzeł „Pobierz faktury z ERP”: GET /atrapy/erp/faktury nie ma wpisu w "atrapy"
 
 | Węzeł | Solvon | n8n 2.45.4 |
 |---|---|---|
 | Start | ✅ 1 el. | ✅ 1 el. |
 | Pobierz faktury z ERP | ✅ 4 el. | ✅ 4 el. |
-| Rozdziel faktury | ✅ 0 el. | ✅ 0 el. |
+| Rozdziel faktury | ✅ 4 el. | ✅ 4 el. |
+| Normalizuj numer | ✅ 4 el. | ✅ 4 el. |
+| Czy duplikat | ✅ 4 el. | ✅ 4 el. |
+| Oznacz duplikat | ✅ 1 el. | ✅ 1 el. |
+| Czy Polska | ✅ 3 el. | ✅ 3 el. |
+| Biała lista VAT | ✅ 2 el. | ✅ 2 el. |
+| VIES | ✅ 1 el. | ✅ 1 el. |
+| Złóż wynik PL | ✅ 2 el. | ✅ 2 el. |
+| Złóż wynik UE | ✅ 1 el. | ✅ 1 el. |
+| Połącz wyniki | ✅ 3 el. | ✅ 3 el. |
+| Oceń ryzyko | ✅ 3 el. | ✅ 3 el. |
+| Podział wg oceny | ✅ 3 el. | ✅ 3 el. |
+| Zbierz wyniki | ✅ 4 el. | — |
+| Zapis do tabeli audytu | ✅ 4 el. | — |
+| Zbuduj raport | ✅ 1 el. | — |
+| Wyślij raport | ✅ 1 el. | — |
 
 ##### Dzienna kontrola cen i kosztów energii względem rynku (PSE + ECB)
-Oczekiwane: Przed uruchomieniem tabele z sekcji 'tabele' muszą zostać utworzone w projekcie, a węzły Data Table muszą wskazywać je przez mode 'list' i nazwę, nie przez mode 'id' z wartością 'TABELA:<nazwa>'. Zmianę trzeba zastosować także w węzłach 'Zapis wyniku dnia' i 'Odczyt historii', jeśli używają tego samego wzorca. Jeśli Solvon po imporcie nadal nie utworzy tabel z definicji, to jest brak po stronie Solvona: pełne parametry i kolumny tabel nie zostały mi przekazane i nie mogę ich dopisać bez zgadywania.
+Oczekiwane: Węzeł "Raport HTML" ma zwracać prawdziwy HTML (tabela kontraktów, sumy per status, trend, kurs EUR) zamiast wartości zastępczej. Poprawki: bezpieczny odczyt pól (num(), ?? i domyślny kolor dla nieznanego statusu), normalizacja dat do YYYY-MM-DD przy porównaniu z historią, kurs EUR brany z pierwszego rekordu, który go ma, a nie tylko z poz[0]. "Historia 14 dni" ma alwaysOutputData, by Raport HTML uruchomił się także przy pustej tabeli historii. Jeśli HTML nadal jest zastępczy, przyczyną może być to, że Solvon nie przekazuje wejścia 'Scal statusy' (merge v3, 4 wejścia) do $('Scal statusy').all() po węźle Data Table. Wymaga to wtedy poprawki po stronie Solvona.
 
-Robi, co miał: ❌ Jedyny dostępny wynik to pusty 'Start ręczny' ({}), więc nie ma dowodu, że tabele zostały utworzone ani że węzły Data Table ('Zapis wyniku dnia', 'Odczyt historii') używają mode 'list' z nazwą zamiast mode 'id' z 'TABELA:<nazwa>', a brak błędu uruchomienia tego nie potwierdza.
+Robi, co miał: ❌ w wyniku zgubione dane (wartość zastępcza zamiast prawdziwej w węźle „Raport HTML”)
 
-Uwaga: failed_after_retries: po 2 poprawkach dalej nie działa.
+Uwaga: failed_after_retries: po 4 poprawkach dalej nie działa.
 
 
 | Węzeł | Solvon | n8n 2.45.4 |
 |---|---|---|
 | Start ręczny | ✅ 1 el. | ✅ 1 el. |
-| Odczyt kontraktów | ✅ 0 el. | ✅ 0 el. |
+| Odczyt kontraktów | ✅ 1 el. | ✅ 1 el. |
+| Ceny PSE | ✅ 1 el. | ✅ 1 el. |
+| Kurs EUR z ECB | ✅ 1 el. | ✅ 1 el. |
+| Przygotuj dane | ✅ 1 el. | ✅ 1 el. |
+| Podział wg statusu | ✅ 1 el. | ✅ 1 el. |
+| Zbierz brak danych | ✅ 1 el. | ✅ 1 el. |
+| Scal statusy | ✅ 1 el. | ✅ 1 el. |
+| Zapis wyniku dnia | ✅ 1 el. | ✅ 1 el. |
+| Historia 14 dni | ✅ 1 el. | ✅ 1 el. |
+| Raport HTML | ✅ 1 el. | ✅ 1 el. |
+| Wyślij raport mailem | ✅ 1 el. | ✅ 1 el. |
 
 ##### Uzgadnianie faktur, kontraktów i płatności z kolejką wyjątków
-Oczekiwane: Brak błędu po stronie Solvona. Był to błąd grafu: węzeł Rozbij faktury był sierotą. Po podpięciu ma wejście z Pobierz faktury z ERP i wyjście do Pobierz wolumeny.
-
-Uwaga: przerwane: budżet budowy (85 % limitu; reszta to rezerwa na wnioski)
+Oczekiwane: Z 8 faktur wyjątki: FV/2 (kwota: 63345 vs oczekiwane 61500, +1845 PLN, 3% → źle), FV/3 (brak płatności, 23 dni po terminie → źle), drugie FV/4 (duplikat → źle). OK: FV/1, pierwsze FV/4, KOR/1 (korekta ujemna, nie duplikat, zapłacona), FV/5 i FV/6 (płatność zbiorcza 12300 = suma). Mail do ksiegowosc@firma.test z tematem „3 wyjątków do sprawdzenia…" i tabelą HTML z sumą spornych na górze.
 
 
 | Węzeł | Solvon | n8n 2.45.4 |
 |---|---|---|
 | Start ręczny | ✅ 1 el. | ✅ 1 el. |
-| Pobierz faktury z ERP | ✅ 8 el. | ✅ 8 el. |
-| Rozbij faktury | ✅ 0 el. | ✅ 0 el. |
+| Faktury ERP | ✅ 8 el. | ✅ 8 el. |
+| Rozliczenia wolumenów | ✅ 56 el. | ✅ 56 el. |
+| Płatności bank | ✅ 280 el. | ✅ 280 el. |
+| Uzgodnij i oceń | ✅ 8 el. | ✅ 8 el. |
+| Czy wyjątek | ✅ 8 el. | ✅ 8 el. |
+| Zbierz wyjątki | ✅ 1 el. | ✅ 1 el. |
+| Brak wyjątków | ✅ 5 el. | ✅ 5 el. |
+| Buduj raport HTML | ✅ 1 el. | ✅ 1 el. |
+| Wyślij mail do księgowości | ✅ 1 el. | ✅ 1 el. |
 
 ##### Agent AI do przeglądu dokumentów kontraktowych z zatwierdzeniem człowieka
-Oczekiwane: Sierota: węzeł dataTableTool 'Reguły jako narzędzie' ma już połączenie ai_tool → 'Opis ryzyka' w connections; jeśli walidator nadal zgłasza brak wejścia, to ograniczenie po stronie Solvona (walidator nie rozpoznaje połączenia ai_tool z dataTableTool jako wejścia) — n8n akceptuje takie połączenie. Atrapa: wpis GET /atrapy/umowy/rejestr (zestaw 'umowy') został przesłany ponownie z uzupełnionym opisem i pustą listą endpointów; jeśli walidator nadal go nie znajduje, błąd leży w dopasowaniu ścieżki z zapytaniem ?numer=… po stronie Solvona.
+Oczekiwane: Węzeł "Reguły jako narzędzie" jest podłączony połączeniem ai_tool do "Opis ryzyka" (poprawnie wg n8n: narzędzia nie mają wejścia main) — jeśli walidator Solvona nadal zgłasza sierotę, to brak po stronie Solvona (n8n działa), nie obchodzę go. Atrapa GET /atrapy/umowy/rejestr zostaje jako jeden wpis (usunięto zdublowany); jeśli walidator dalej nie widzi wpisu, wymaga on dopasowania zapytania ?numer=… i to też jest ograniczenie Solvona.
 
-Uwaga: failed_after_retries: po 2 poprawkach dalej nie działa.
+Uwaga: failed_after_retries: po 4 poprawkach dalej nie działa.
 
 - graf: węzeł „Reguły jako narzędzie” nie ma wejścia (sierota)
 - atrapy: węzeł „Rejestr kontraktów”: GET /atrapy/umowy/rejestr nie ma wpisu w "atrapy"
 
 #### 5. Czego Solvonowi zabrakło
-- **spoza n8n**: Brak wbudowanej, jawnej kontroli kompletności grafu przy budowie. Węzeł-narzędzie bez wejścia (sierota) wykrywa dopiero zewnętrzny sprawdzacz, a nie edytor. Do ujawnienia dopiero po stronie nocnego automatu, nie jest to potwierdzona różnica wobec n8n.
-- **spoza n8n**: Brak gotowej biblioteki wzorców integracji z rejestrami publicznymi (Biała lista VAT, VIES z ponowieniami i statusem „nie sprawdzono”, KRS, PSE, ECB) jako jednego konfigurowalnego węzła. Obie platformy wymagają ręcznego składania z HTTP Request.
-- **spoza n8n**: Brak natywnego mechanizmu akceptacji przez człowieka z eskalacją zależną od statusu i wbudowanym śladem audytowym (dziś Wait + Form + Data table składane ręcznie). Brakuje go w obu platformach.
+_Nic nie wyszło w tej nocy._
 
 #### 6. Wnioski → pomysły
-**Dla właściciela:** Dla ENIQ zaprojektowano cztery workflowy (kontrola kontrahenta, ceny energii vs rynek, uzgadnianie faktur, przegląd umów z AI). Przy założeniach do weryfikacji dają ok. 50 h oszczędności miesięcznie i mniejsze ryzyko błędnego przelewu.
-Trzy workflowy uruchomiły się z sukcesem zarówno w Solvonie, jak i w n8n, bez różnic w wynikach. Nie ma więc dowodu na lukę Solvona względem n8n.
-Czwarty (agent AI do umów) nie został uruchomiony, bo zatrzymał go sprawdzacz nocy przez błąd budowy. To nie świadczy o Solvonie.
-Wielkość i systemy ENIQ są nieznane, więc dalsze kroki wymagają rozmowy z firmą.
+**Dla właściciela:** Z czterech pomysłów trzy zostały zbudowane i uruchomione w Solvonie i n8n; czwarty (agent do umów) zatrzymał się na błędzie budowy modelu i zasadach piaskownicy, więc nie świadczy o Solvonie.
+Nie znaleziono żadnego przypadku, w którym coś działa w n8n, a w Solvonie nie.
+Do sprawdzenia: wynik workflowu cen (PSE + ECB), który mimo sukcesu ma status błędu po 4 poprawkach, oraz cztery węzły końcowe niewykonane w n8n przy kontroli kontrahenta.
+Oszczędności (łącznie ok. 50 h miesięcznie) to założenia; skala ENIQ jest nieznana i wymaga rozmowy z firmą.
 
-- **Pakiet „Kontrola kontrahenta PL/UE”** (grupa 1, praca: mało) — dla kogo: Firmy handlowe i księgowe z płatnościami do kontrahentów krajowych i zagranicznych (w tym handel energią); dlaczego przyciągnie: Gotowy szablon Biała lista + VIES + KRS z obsługą niedostępności VIES i zapisem audytu. Działa od razu na publicznych API, bez płatnych usług, i odpowiada na realne ryzyko przelewu na zły rachunek.
-- **Szablon uzgadniania faktur, płatności i wolumenów z kolejką wyjątków** (grupa 1, praca: średnio) — dla kogo: Działy księgowości i rozliczeń w firmach z kontraktami i wieloma fakturami miesięcznie; dlaczego przyciągnie: Gotowa obsługa korekt, płatności zbiorczych i tolerancji groszowej plus raport wyjątków z priorytetem. Oszczędza kilkanaście godzin miesięcznie bez AI.
-- **Sprawdzanie grafu workflowu przed uruchomieniem** (grupa 2, praca: średnio) — dla kogo: Wszyscy budujący workflowy, zwłaszcza z agentami AI i narzędziami; dlaczego przyciągnie: Podświetlenie węzłów-sierot, brakujących tabel i niepodpiętych narzędzi zanim workflow ruszy. Mniej nieudanych uruchomień i poprawek.
-- **Wbudowany krok „akceptacja człowieka” z audytem i eskalacją** (grupa 2, praca: średnio) — dla kogo: Firmy z procesami zgodności, umowami i płatnościami wymagającymi zatwierdzenia; dlaczego przyciągnie: Jeden węzeł zamiast Wait + Form + Data table: statusy, eskalacja do drugiej osoby, ślad kto i kiedy zatwierdził.
-- **Ekstrakcja warunków umów z cytatem źródłowym i regułami firmy** (grupa 3, praca: dużo) — dla kogo: Firmy handlowe i energetyczne z dużą liczbą umów i aneksów; dlaczego przyciągnie: AI wyciąga termin płatności, formułę ceny i kary z obowiązkowym cytatem, a porównanie z regułami robi kod. Ogranicza ryzyko zgadywania modelu.
+- **Gotowy węzeł kontroli kontrahenta (Biała lista VAT + VIES + KRS) z ponowieniami i statusem „nie sprawdzono”** (grupa 1, praca: średnio) — dla kogo: Działy księgowości i rozliczeń w firmach handlowych z kontrahentami z PL i UE; dlaczego przyciągnie: Zastępuje składanie trzech wywołań HTTP i obsługi błędów VIES gotowym, audytowalnym blokiem. Daje wartość od pierwszego dnia, bez programowania.
+- **Szablon „uzgadnianie faktur z płatnościami i kolejką wyjątków” z tolerancjami i obsługą korekt** (grupa 1, praca: średnio) — dla kogo: Księgowość firm handlowych i usługowych z kilkuset fakturami miesięcznie; dlaczego przyciągnie: Pokazuje od razu mierzalną oszczędność czasu. Gotowa logika korekt, płatności zbiorczych i zaokrągleń to część, którą firmy najczęściej budują źle.
+- **Kreator danych testowych (atrap) dla workflowów z Data table** (grupa 2, praca: średnio) — dla kogo: Osoby budujące i testujące automatyzacje bez dostępu do produkcyjnych systemów; dlaczego przyciągnie: Skraca czas od pomysłu do działającego demo i zmniejsza liczbę błędów typu brak atrapy dla wywołania.
+- **Wbudowana ekstrakcja z wymuszonym cytatem źródłowym i deterministycznym porównaniem z regułami firmy** (grupa 2, praca: dużo) — dla kogo: Działy prawne i zakupów przeglądające umowy i aneksy; dlaczego przyciągnie: Odpowiada na główną obawę przed AI w dokumentach: brak zgadywania i ślad, kto zaakceptował odstępstwo.
+- **Konektory do KSeF i polskich systemów ERP/FK** (grupa 3, praca: dużo) — dla kogo: Polskie firmy zmuszone do zmiany obiegu faktur przez KSeF; dlaczego przyciągnie: Usuwa największą barierę wejścia: dostęp do prawdziwych danych z systemów, które firmy już mają.
 
 #### 7. Źródła
 - [Z1] GLEIF (LEI) (dostęp 2026-12-12; ok)

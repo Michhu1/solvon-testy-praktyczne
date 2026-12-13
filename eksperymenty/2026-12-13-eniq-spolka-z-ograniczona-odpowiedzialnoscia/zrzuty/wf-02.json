@@ -16,44 +16,44 @@
       "podpis": "Odczyt kontraktów — tabela danych"
     },
     {
-      "nazwa": "Ustal dzień dostawy",
+      "nazwa": "Ceny PSE",
       "plik": "zrzuty/wf-02-wezel-04.png",
-      "podpis": "Ustal dzień dostawy — kod"
+      "podpis": "Ceny PSE — zapytanie HTTP"
     },
     {
-      "nazwa": "Pobierz ceny PSE",
+      "nazwa": "Kurs EUR z ECB",
       "plik": "zrzuty/wf-02-wezel-05.png",
-      "podpis": "Pobierz ceny PSE — zapytanie HTTP"
+      "podpis": "Kurs EUR z ECB — zapytanie HTTP"
     },
     {
-      "nazwa": "Czy jest kontrakt EUR",
+      "nazwa": "Przygotuj dane",
       "plik": "zrzuty/wf-02-wezel-06.png",
-      "podpis": "Czy jest kontrakt EUR — warunek"
-    },
-    {
-      "nazwa": "Pobierz kurs ECB",
-      "plik": "zrzuty/wf-02-wezel-07.png",
-      "podpis": "Pobierz kurs ECB — zapytanie HTTP"
-    },
-    {
-      "nazwa": "Brak EUR - kurs pusty",
-      "plik": "zrzuty/wf-02-wezel-08.png",
-      "podpis": "Brak EUR - kurs pusty — ustawienie pól"
-    },
-    {
-      "nazwa": "Pobierz nominacje",
-      "plik": "zrzuty/wf-02-wezel-09.png",
-      "podpis": "Pobierz nominacje — zapytanie HTTP"
-    },
-    {
-      "nazwa": "Połącz dane",
-      "plik": "zrzuty/wf-02-wezel-10.png",
-      "podpis": "Połącz dane — kod"
+      "podpis": "Przygotuj dane — kod"
     },
     {
       "nazwa": "Podział wg statusu",
-      "plik": "zrzuty/wf-02-wezel-11.png",
+      "plik": "zrzuty/wf-02-wezel-07.png",
       "podpis": "Podział wg statusu — rozdzielenie na ścieżki"
+    },
+    {
+      "nazwa": "Zbierz ok",
+      "plik": "zrzuty/wf-02-wezel-08.png",
+      "podpis": "Zbierz ok — koniec ścieżki"
+    },
+    {
+      "nazwa": "Zbierz uwaga",
+      "plik": "zrzuty/wf-02-wezel-09.png",
+      "podpis": "Zbierz uwaga — koniec ścieżki"
+    },
+    {
+      "nazwa": "Zbierz źle",
+      "plik": "zrzuty/wf-02-wezel-10.png",
+      "podpis": "Zbierz źle — koniec ścieżki"
+    },
+    {
+      "nazwa": "Zbierz brak danych",
+      "plik": "zrzuty/wf-02-wezel-11.png",
+      "podpis": "Zbierz brak danych — koniec ścieżki"
     },
     {
       "nazwa": "Scal statusy",
@@ -61,34 +61,43 @@
       "podpis": "Scal statusy — łączenie"
     },
     {
-      "nazwa": "Sumy per status",
-      "plik": "zrzuty/wf-02-wezel-13.png",
-      "podpis": "Sumy per status — zestawienie"
-    },
-    {
       "nazwa": "Zapis wyniku dnia",
-      "plik": "zrzuty/wf-02-wezel-14.png",
+      "plik": "zrzuty/wf-02-wezel-13.png",
       "podpis": "Zapis wyniku dnia — tabela danych"
     },
     {
-      "nazwa": "Odczyt historii",
-      "plik": "zrzuty/wf-02-wezel-15.png",
-      "podpis": "Odczyt historii — tabela danych"
+      "nazwa": "Historia 14 dni",
+      "plik": "zrzuty/wf-02-wezel-14.png",
+      "podpis": "Historia 14 dni — tabela danych"
     },
     {
-      "nazwa": "Raport HTML i trend",
-      "plik": "zrzuty/wf-02-wezel-16.png",
-      "podpis": "Raport HTML i trend — kod"
+      "nazwa": "Raport HTML",
+      "plik": "zrzuty/wf-02-wezel-15.png",
+      "podpis": "Raport HTML — kod"
     },
     {
       "nazwa": "Wyślij raport mailem",
-      "plik": "zrzuty/wf-02-wezel-17.png",
+      "plik": "zrzuty/wf-02-wezel-16.png",
       "podpis": "Wyślij raport mailem — zapytanie HTTP"
     }
   ],
-  "output": [],
+  "output": [
+    {
+      "plik": "zrzuty/wf-02-wezel-15.png",
+      "podpis": "Dane wyjściowe węzła „Raport HTML” w Solvonie"
+    }
+  ],
+  "prezes": {
+    "plik": "zrzuty/wf-02-prezes.png",
+    "zrodlo": "mail"
+  },
   "plotno": {
     "solvon": "zrzuty/wf-02-plotno-solvon.png",
     "n8n": "zrzuty/wf-02-plotno-n8n.png"
+  },
+  "zloty": {
+    "wejscie": "węzeł „Ceny PSE”: ceny: [{\"cenaPlnMwh\":412,\"wskaznik\":\"RCE\"},{\"cenaPlnMwh\":455,\"wskaznik\":\"RCE_PEAK\"}]; dzien: 2026-12-11",
+    "solvon": "węzeł „Raport HTML”: temat: 0 kontrakty \"źle\", ekspozycja 0 PLN (dane testowe); text: Raport testowy 2026-12-11. Trend tygodniowy: średnie |odchylenie| 7 dni = brak danych, brak tygodnia porównawczego",
+    "n8n": "węzeł „Raport HTML”: temat: 0 kontrakty \"źle\", ekspozycja 0 PLN (dane testowe); text: Raport testowy 2026-12-11. Trend tygodniowy: średnie |odchylenie| 7 dni = brak danych, brak tygodnia porównawczego"
   }
 }

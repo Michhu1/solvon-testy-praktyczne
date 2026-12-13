@@ -1,189 +1,8 @@
 {
-  "atrapy": [
-    {
-      "zestaw": "erp",
-      "opis": "Udaje ERP/FK (faktury) oraz dane rozliczeniowe wolumenów MWh i ceny kontraktów",
-      "endpointy": [
-        {
-          "metoda": "GET",
-          "sciezka": "/faktury",
-          "status": 200,
-          "odpowiedz": [
-            {
-              "numer": "FV/2026/11/001",
-              "kontrahent": "Kontrahent A Sp. z o.o.",
-              "kontrakt": "K-001",
-              "okres": "2026-11",
-              "netto": 10000,
-              "brutto": 12300,
-              "termin": "2026-12-05",
-              "koryguje": null
-            },
-            {
-              "numer": "FV/2026/11/002",
-              "kontrahent": "Kontrahent B S.A.",
-              "kontrakt": "K-002",
-              "okres": "2026-11",
-              "netto": 20000,
-              "brutto": 24600,
-              "termin": "2026-12-01",
-              "koryguje": null
-            },
-            {
-              "numer": "FV/2026/11/003",
-              "kontrahent": "Kontrahent C Sp. z o.o.",
-              "kontrakt": "K-003",
-              "okres": "2026-11",
-              "netto": 8000,
-              "brutto": 9840,
-              "termin": "2026-11-28",
-              "koryguje": null
-            },
-            {
-              "numer": "FV/2026/11/004",
-              "kontrahent": "Kontrahent D Sp. z o.o.",
-              "kontrakt": "K-004",
-              "okres": "2026-11",
-              "netto": 15000,
-              "brutto": 18450,
-              "termin": "2026-12-10",
-              "koryguje": null
-            },
-            {
-              "numer": "FV/2026/11/004",
-              "kontrahent": "Kontrahent D Sp. z o.o.",
-              "kontrakt": "K-004",
-              "okres": "2026-11",
-              "netto": 15000,
-              "brutto": 18450,
-              "termin": "2026-12-10",
-              "koryguje": null
-            },
-            {
-              "numer": "FK/2026/11/001",
-              "kontrahent": "Kontrahent A Sp. z o.o.",
-              "kontrakt": "K-001",
-              "okres": "2026-11",
-              "netto": -1000,
-              "brutto": -1230,
-              "termin": "2026-12-05",
-              "koryguje": "FV/2026/11/001"
-            },
-            {
-              "numer": "FV/2026/11/005",
-              "kontrahent": "Kontrahent E Sp. z o.o.",
-              "kontrakt": "K-005",
-              "okres": "2026-11",
-              "netto": 5000,
-              "brutto": 6150,
-              "termin": "2026-12-12",
-              "koryguje": null
-            },
-            {
-              "numer": "FV/2026/11/006",
-              "kontrahent": "Kontrahent F Sp. z o.o.",
-              "kontrakt": "K-006",
-              "okres": "2026-11",
-              "netto": 3333.33,
-              "brutto": 4100,
-              "termin": "2026-12-08",
-              "koryguje": null
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "zestaw": "rozliczenia",
-      "opis": "Udaje system rozliczeń wolumenów: MWh i cena kontraktowa na kontrakt i okres",
-      "endpointy": [
-        {
-          "metoda": "GET",
-          "sciezka": "/wolumeny",
-          "status": 200,
-          "odpowiedz": [
-            {
-              "kontrakt": "K-001",
-              "okres": "2026-11",
-              "mwh": 100,
-              "cenaPlnMwh": 100
-            },
-            {
-              "kontrakt": "K-002",
-              "okres": "2026-11",
-              "mwh": 200,
-              "cenaPlnMwh": 100
-            },
-            {
-              "kontrakt": "K-003",
-              "okres": "2026-11",
-              "mwh": 80,
-              "cenaPlnMwh": 100
-            },
-            {
-              "kontrakt": "K-004",
-              "okres": "2026-11",
-              "mwh": 150,
-              "cenaPlnMwh": 100
-            },
-            {
-              "kontrakt": "K-005",
-              "okres": "2026-11",
-              "mwh": 50,
-              "cenaPlnMwh": 100
-            },
-            {
-              "kontrakt": "K-006",
-              "okres": "2026-11",
-              "mwh": 33.33,
-              "cenaPlnMwh": 100
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "zestaw": "bank",
-      "opis": "Udaje bank: lista płatności przychodzących",
-      "endpointy": [
-        {
-          "metoda": "GET",
-          "sciezka": "/platnosci",
-          "status": 200,
-          "odpowiedz": [
-            {
-              "kwota": 11070,
-              "tytul": "FV/2026/11/001 oraz FK/2026/11/001",
-              "data": "2026-12-04"
-            },
-            {
-              "kwota": 24600,
-              "tytul": "FV/2026/11/002",
-              "data": "2026-12-02"
-            },
-            {
-              "kwota": 18450,
-              "tytul": "FV/2026/11/004",
-              "data": "2026-12-09"
-            },
-            {
-              "kwota": 6150,
-              "tytul": "FV/2026/11/005",
-              "data": "2026-12-11"
-            },
-            {
-              "kwota": 4100,
-              "tytul": "FV/2026/11/006",
-              "data": "2026-12-07"
-            }
-          ]
-        }
-      ]
-    }
-  ],
+  "atrapy": [],
   "tabele": [
     {
-      "nazwa": "wyjatki_faktur",
+      "nazwa": "faktury_erp",
       "kolumny": [
         {
           "name": "numer",
@@ -194,349 +13,196 @@
           "type": "string"
         },
         {
-          "name": "typ",
+          "name": "kontrakt",
           "type": "string"
         },
         {
-          "name": "kwotaFaktury",
+          "name": "brutto",
           "type": "number"
         },
         {
-          "name": "kwotaOczekiwana",
-          "type": "number"
-        },
-        {
-          "name": "roznicaPln",
-          "type": "number"
-        },
-        {
-          "name": "roznicaProc",
-          "type": "number"
-        },
-        {
-          "name": "dniPoTerminie",
-          "type": "number"
-        },
-        {
-          "name": "ocena",
-          "type": "string"
-        },
-        {
-          "name": "dataRaportu",
+          "name": "termin",
           "type": "string"
         }
       ],
-      "wiersze": []
+      "wiersze": [
+        {
+          "brutto": 123000,
+          "kontrahent": "Alfa Energia",
+          "kontrakt": "K1",
+          "numer": "FV/1",
+          "termin": "2026-11-30"
+        },
+        {
+          "brutto": 63345,
+          "kontrahent": "Beta Handel",
+          "kontrakt": "K2",
+          "numer": "FV/2",
+          "termin": "2026-11-30"
+        },
+        {
+          "brutto": 24600,
+          "kontrahent": "Gamma Trade",
+          "kontrakt": "K3",
+          "numer": "FV/3",
+          "termin": "2026-11-20"
+        },
+        {
+          "brutto": 12300,
+          "kontrahent": "Delta Gaz",
+          "kontrakt": "K4",
+          "numer": "FV/4",
+          "termin": "2026-12-20"
+        },
+        {
+          "brutto": 12300,
+          "kontrahent": "Delta Gaz",
+          "kontrakt": "K4",
+          "numer": "FV/4",
+          "termin": "2026-12-20"
+        },
+        {
+          "brutto": -1230,
+          "kontrahent": "Alfa Energia",
+          "kontrakt": "K1",
+          "numer": "KOR/1",
+          "termin": "2026-12-10"
+        },
+        {
+          "brutto": 6150,
+          "kontrahent": "Epsilon",
+          "kontrakt": "K5",
+          "numer": "FV/5",
+          "termin": "2026-12-01"
+        },
+        {
+          "brutto": 6150,
+          "kontrahent": "Epsilon",
+          "kontrakt": "K5",
+          "numer": "FV/6",
+          "termin": "2026-12-01"
+        }
+      ]
+    },
+    {
+      "nazwa": "rozliczenia_wolumenow",
+      "kolumny": [
+        {
+          "name": "kontrakt",
+          "type": "string"
+        },
+        {
+          "name": "numer",
+          "type": "string"
+        },
+        {
+          "name": "mwh",
+          "type": "number"
+        },
+        {
+          "name": "cena",
+          "type": "number"
+        }
+      ],
+      "wiersze": [
+        {
+          "cena": 100,
+          "kontrakt": "K1",
+          "mwh": 1000,
+          "numer": "FV/1"
+        },
+        {
+          "cena": 100,
+          "kontrakt": "K2",
+          "mwh": 500,
+          "numer": "FV/2"
+        },
+        {
+          "cena": 100,
+          "kontrakt": "K3",
+          "mwh": 200,
+          "numer": "FV/3"
+        },
+        {
+          "cena": 100,
+          "kontrakt": "K4",
+          "mwh": 100,
+          "numer": "FV/4"
+        },
+        {
+          "cena": 100,
+          "kontrakt": "K1",
+          "mwh": -10,
+          "numer": "KOR/1"
+        },
+        {
+          "cena": 100,
+          "kontrakt": "K5",
+          "mwh": 50,
+          "numer": "FV/5"
+        },
+        {
+          "cena": 100,
+          "kontrakt": "K5",
+          "mwh": 50,
+          "numer": "FV/6"
+        }
+      ]
+    },
+    {
+      "nazwa": "platnosci_bank",
+      "kolumny": [
+        {
+          "name": "tytul",
+          "type": "string"
+        },
+        {
+          "name": "kwota",
+          "type": "number"
+        },
+        {
+          "name": "data",
+          "type": "string"
+        }
+      ],
+      "wiersze": [
+        {
+          "data": "2026-11-28",
+          "kwota": 123000,
+          "tytul": "FV/1"
+        },
+        {
+          "data": "2026-11-29",
+          "kwota": 63345,
+          "tytul": "FV/2"
+        },
+        {
+          "data": "2026-12-05",
+          "kwota": 12300,
+          "tytul": "FV/4"
+        },
+        {
+          "data": "2026-12-09",
+          "kwota": -1230,
+          "tytul": "KOR/1"
+        },
+        {
+          "data": "2026-12-02",
+          "kwota": 12300,
+          "tytul": "FV/5 FV/6"
+        }
+      ]
     }
   ],
   "workflow": {
-    "name": "Uzgadnianie faktur, kontraktów i płatności z kolejką wyjątków",
-    "nodes": [
-      {
-        "id": "n1",
-        "name": "Start ręczny",
-        "type": "n8n-nodes-base.manualTrigger",
-        "typeVersion": 1,
-        "position": [
-          0,
-          300
-        ],
-        "parameters": {}
-      },
-      {
-        "id": "n2",
-        "name": "Harmonogram nocny",
-        "type": "n8n-nodes-base.scheduleTrigger",
-        "typeVersion": 1.2,
-        "position": [
-          0,
-          100
-        ],
-        "parameters": {
-          "rule": {
-            "interval": [
-              {
-                "field": "days",
-                "triggerAtHour": 2
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "n3",
-        "name": "Pobierz faktury z ERP",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.2,
-        "position": [
-          260,
-          300
-        ],
-        "parameters": {
-          "method": "GET",
-          "url": "http://pomocnik:5785/atrapy/erp/faktury",
-          "options": {}
-        }
-      },
-      {
-        "id": "n4",
-        "name": "Rozbij faktury",
-        "type": "n8n-nodes-base.splitOut",
-        "typeVersion": 1,
-        "position": [
-          500,
-          300
-        ],
-        "parameters": {
-          "fieldToSplitOut": "data",
-          "include": "noOtherFields",
-          "options": {}
-        },
-        "onError": "continueRegularOutput"
-      },
-      {
-        "id": "n5",
-        "name": "Pobierz wolumeny",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.2,
-        "position": [
-          260,
-          520
-        ],
-        "parameters": {
-          "method": "GET",
-          "url": "http://pomocnik:5785/atrapy/rozliczenia/wolumeny",
-          "options": {}
-        }
-      },
-      {
-        "id": "n6",
-        "name": "Pobierz płatności z banku",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.2,
-        "position": [
-          260,
-          740
-        ],
-        "parameters": {
-          "method": "GET",
-          "url": "http://pomocnik:5785/atrapy/bank/platnosci",
-          "options": {}
-        }
-      },
-      {
-        "id": "n7",
-        "name": "Uzgodnij i klasyfikuj",
-        "type": "n8n-nodes-base.code",
-        "typeVersion": 2,
-        "position": [
-          760,
-          300
-        ],
-        "parameters": {
-          "mode": "runOnceForAllItems",
-          "language": "javaScript",
-          "jsCode": "const faktury = $('Pobierz faktury z ERP').first().json;\nconst fv = Array.isArray(faktury) ? faktury : (faktury.data || Object.values(faktury));\nlet wol = $('Pobierz wolumeny').first().json;\nwol = Array.isArray(wol) ? wol : (wol.data || Object.values(wol));\nlet pl = $('Pobierz płatności z banku').first().json;\npl = Array.isArray(pl) ? pl : (pl.data || Object.values(pl));\nconst dzis = new Date('2026-12-13');\nconst r2 = x => Math.round(x * 100) / 100;\nconst wyniki = [];\nconst widziane = new Set();\nfor (const f of fv) {\n  const klucz = f.numer;\n  const duplikat = widziane.has(klucz) && !f.koryguje;\n  widziane.add(klucz);\n  const w = wol.find(x => x.kontrakt === f.kontrakt && x.okres === f.okres);\n  const oczekNetto = w ? r2(w.mwh * w.cenaPlnMwh) : null;\n  // korekta: porównujemy sumę netto faktury i korekt z oczekiwanym\n  let nettoLacznie = f.netto;\n  if (!f.koryguje) {\n    for (const k of fv) if (k.koryguje === f.numer) nettoLacznie = r2(nettoLacznie + k.netto);\n  }\n  let typ = 'ok';\n  let roznica = 0;\n  let proc = 0;\n  if (f.koryguje) {\n    typ = 'korekta';\n  } else if (duplikat) {\n    typ = 'duplikat';\n  } else if (oczekNetto === null) {\n    typ = 'brak_rozliczenia';\n  } else {\n    roznica = r2(nettoLacznie - oczekNetto);\n    proc = oczekNetto ? Math.abs(roznica) / oczekNetto * 100 : 0;\n    if (Math.abs(roznica) <= 0.01) { typ = 'ok'; roznica = 0; proc = 0; }\n    else typ = 'kwota';\n  }\n  // płatności: dopasowanie po tytule, płatność zbiorcza sumuje się dla wszystkich numerów w tytule\n  let zaplacono = 0;\n  for (const p of pl) {\n    if ((p.tytul || '').includes(f.numer)) {\n      const numery = fv.filter(x => (p.tytul || '').includes(x.numer));\n      const sumaBrutto = r2(numery.reduce((s, x) => s + x.brutto, 0));\n      zaplacono += (sumaBrutto === 0 ? 0 : p.kwota * (f.brutto / sumaBrutto));\n    }\n  }\n  zaplacono = r2(zaplacono);\n  const termin = new Date(f.termin);\n  const dni = Math.max(0, Math.floor((dzis - termin) / 86400000));\n  const nieoplacona = !f.koryguje && !duplikat && Math.abs(zaplacono - f.brutto) > 0.01 && zaplacono < f.brutto;\n  if (typ === 'ok' && nieoplacona && dni > 0) typ = 'brak_platnosci';\n  let ocena = 'ok';\n  if (typ === 'duplikat') ocena = 'źle';\n  else if (typ === 'brak_platnosci') ocena = 'źle';\n  else if (typ === 'brak_rozliczenia') ocena = 'uwaga';\n  else if (typ === 'kwota') ocena = proc > 2 ? 'źle' : (proc > 0.5 ? 'uwaga' : 'ok');\n  wyniki.push({ json: { numer: f.numer, kontrahent: f.kontrahent, typ, kwotaFaktury: nettoLacznie, kwotaOczekiwana: oczekNetto, roznicaPln: roznica, roznicaProc: r2(proc), dniPoTerminie: dni, zaplacono, ocena, dataRaportu: '2026-12-13' } });\n}\nreturn wyniki;"
-        }
-      },
-      {
-        "id": "n8",
-        "name": "Czy wyjątek",
-        "type": "n8n-nodes-base.if",
-        "typeVersion": 2.2,
-        "position": [
-          1020,
-          300
-        ],
-        "parameters": {
-          "conditions": {
-            "options": {
-              "caseSensitive": true,
-              "leftValue": "",
-              "typeValidation": "strict",
-              "version": 2
-            },
-            "conditions": [
-              {
-                "leftValue": "={{ $json.ocena }}",
-                "rightValue": "ok",
-                "operator": {
-                  "type": "string",
-                  "operation": "notEquals"
-                }
-              },
-              {
-                "leftValue": "={{ $json.typ }}",
-                "rightValue": "korekta",
-                "operator": {
-                  "type": "string",
-                  "operation": "notEquals"
-                }
-              }
-            ],
-            "combinator": "and"
-          },
-          "options": {}
-        }
-      },
-      {
-        "id": "n9",
-        "name": "Brak wyjątków",
-        "type": "n8n-nodes-base.noOp",
-        "typeVersion": 1,
-        "position": [
-          1260,
-          480
-        ],
-        "parameters": {}
-      },
-      {
-        "id": "n10",
-        "name": "Zapisz wyjątki do tabeli",
-        "type": "n8n-nodes-base.dataTable",
-        "typeVersion": 1,
-        "position": [
-          1260,
-          200
-        ],
-        "parameters": {
-          "resource": "row",
-          "operation": "insert",
-          "dataTableId": {
-            "__rl": true,
-            "mode": "id",
-            "value": "TABELA:wyjatki_faktur"
-          },
-          "columns": {
-            "mappingMode": "autoMapInputData",
-            "value": null
-          }
-        },
-        "onError": "continueRegularOutput"
-      },
-      {
-        "id": "n11",
-        "name": "Zbierz wyjątki",
-        "type": "n8n-nodes-base.aggregate",
-        "typeVersion": 1,
-        "position": [
-          1500,
-          200
-        ],
-        "parameters": {
-          "aggregate": "aggregateAllItemData",
-          "destinationFieldName": "wyjatki",
-          "options": {}
-        }
-      },
-      {
-        "id": "n12",
-        "name": "Zbuduj raport HTML",
-        "type": "n8n-nodes-base.code",
-        "typeVersion": 2,
-        "position": [
-          1740,
-          200
-        ],
-        "parameters": {
-          "mode": "runOnceForAllItems",
-          "language": "javaScript",
-          "jsCode": "const w = $input.first().json.wyjatki || [];\nconst kol = { 'ok': '#e6f4ea', 'uwaga': '#fff4e5', 'źle': '#fde7e9' };\nconst sumaSpornych = w.reduce((s, x) => s + Math.abs(x.roznicaPln || 0) + ((x.typ === 'brak_platnosci' || x.typ === 'duplikat') ? Math.abs(x.kwotaFaktury || 0) : 0), 0);\nconst sumaTxt = sumaSpornych.toFixed(2).replace('.', ',');\nconst wiersze = w.map(x => `<tr><td>${x.numer}</td><td>${x.kontrahent}</td><td>${x.typ}</td><td>${x.kwotaFaktury}</td><td>${x.kwotaOczekiwana === null ? '-' : x.kwotaOczekiwana}</td><td>${x.roznicaPln} (${x.roznicaProc}%)</td><td>${x.dniPoTerminie}</td><td style=\"background:${kol[x.ocena]}\">${x.ocena}</td></tr>`).join('');\nconst html = `<p><b>Suma kwot spornych: ${sumaTxt} PLN</b></p><table border=\"1\" cellpadding=\"6\"><tr><th>Faktura</th><th>Kontrahent</th><th>Typ</th><th>Kwota faktury</th><th>Oczekiwana</th><th>Różnica PLN (%)</th><th>Dni po terminie</th><th>Ocena</th></tr>${wiersze}</table>`;\nconst text = w.map(x => `${x.numer} | ${x.typ} | ${x.roznicaPln} PLN (${x.roznicaProc}%) | ${x.dniPoTerminie} dni | ${x.ocena}`).join('\\n');\nreturn [{ json: { temat: `${w.length} wyjątków do sprawdzenia, ${sumaTxt} PLN spornych`, html, text: `Suma kwot spornych: ${sumaTxt} PLN\\n` + text } }];"
-        }
-      },
-      {
-        "id": "n13",
-        "name": "Wyślij raport do księgowości",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.2,
-        "position": [
-          1980,
-          200
-        ],
-        "parameters": {
-          "method": "POST",
-          "url": "http://mailpit:8025/api/v1/send",
-          "sendBody": true,
-          "specifyBody": "json",
-          "jsonBody": "={{ JSON.stringify({ From: { Email: 'noc@solvon.test' }, To: [{ Email: 'ksiegowosc@firma.test' }], Subject: $json.temat, Text: $json.text, HTML: $json.html }) }}",
-          "options": {}
-        }
-      }
-    ],
     "connections": {
-      "Start ręczny": {
+      "Buduj raport HTML": {
         "main": [
           [
             {
-              "node": "Pobierz faktury z ERP",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Harmonogram nocny": {
-        "main": [
-          [
-            {
-              "node": "Pobierz faktury z ERP",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Pobierz faktury z ERP": {
-        "main": [
-          [
-            {
-              "node": "Rozbij faktury",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Rozbij faktury": {
-        "main": [
-          [
-            {
-              "node": "Pobierz wolumeny",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Pobierz wolumeny": {
-        "main": [
-          [
-            {
-              "node": "Pobierz płatności z banku",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Pobierz płatności z banku": {
-        "main": [
-          [
-            {
-              "node": "Uzgodnij i klasyfikuj",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Uzgodnij i klasyfikuj": {
-        "main": [
-          [
-            {
-              "node": "Czy wyjątek",
-              "type": "main",
-              "index": 0
+              "index": 0,
+              "node": "Wyślij mail do księgowości",
+              "type": "main"
             }
           ]
         ]
@@ -545,27 +211,71 @@
         "main": [
           [
             {
-              "node": "Zapisz wyjątki do tabeli",
-              "type": "main",
-              "index": 0
+              "index": 0,
+              "node": "Zbierz wyjątki",
+              "type": "main"
             }
           ],
           [
             {
+              "index": 0,
               "node": "Brak wyjątków",
-              "type": "main",
-              "index": 0
+              "type": "main"
             }
           ]
         ]
       },
-      "Zapisz wyjątki do tabeli": {
+      "Faktury ERP": {
         "main": [
           [
             {
-              "node": "Zbierz wyjątki",
-              "type": "main",
-              "index": 0
+              "index": 0,
+              "node": "Rozliczenia wolumenów",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Płatności bank": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Uzgodnij i oceń",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Rozliczenia wolumenów": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Płatności bank",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Start ręczny": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Faktury ERP",
+              "type": "main"
+            }
+          ]
+        ]
+      },
+      "Uzgodnij i oceń": {
+        "main": [
+          [
+            {
+              "index": 0,
+              "node": "Czy wyjątek",
+              "type": "main"
             }
           ]
         ]
@@ -574,28 +284,193 @@
         "main": [
           [
             {
-              "node": "Zbuduj raport HTML",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Zbuduj raport HTML": {
-        "main": [
-          [
-            {
-              "node": "Wyślij raport do księgowości",
-              "type": "main",
-              "index": 0
+              "index": 0,
+              "node": "Buduj raport HTML",
+              "type": "main"
             }
           ]
         ]
       }
     },
-    "settings": {
-      "executionOrder": "v1"
-    }
+    "name": "Uzgadnianie faktur, kontraktów i płatności",
+    "nodes": [
+      {
+        "id": "1",
+        "name": "Start ręczny",
+        "parameters": {},
+        "position": [
+          0,
+          0
+        ],
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1
+      },
+      {
+        "alwaysOutputData": true,
+        "id": "2",
+        "name": "Faktury ERP",
+        "parameters": {
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:faktury_erp"
+          },
+          "operation": "get",
+          "resource": "row",
+          "returnAll": true
+        },
+        "position": [
+          220,
+          0
+        ],
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1
+      },
+      {
+        "alwaysOutputData": true,
+        "id": "3",
+        "name": "Rozliczenia wolumenów",
+        "parameters": {
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:rozliczenia_wolumenow"
+          },
+          "operation": "get",
+          "resource": "row",
+          "returnAll": true
+        },
+        "position": [
+          440,
+          0
+        ],
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1
+      },
+      {
+        "alwaysOutputData": true,
+        "id": "4",
+        "name": "Płatności bank",
+        "parameters": {
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "TABELA:platnosci_bank"
+          },
+          "operation": "get",
+          "resource": "row",
+          "returnAll": true
+        },
+        "position": [
+          660,
+          0
+        ],
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1
+      },
+      {
+        "id": "5",
+        "name": "Uzgodnij i oceń",
+        "parameters": {
+          "jsCode": "const fv = $('Faktury ERP').all().map(i=>i.json);\nconst roz = $('Rozliczenia wolumenów').all().map(i=>i.json);\nconst pl = $('Płatności bank').all().map(i=>i.json);\nconst today = new Date('2026-12-13');\nconst seen = {};\nconst out = [];\nfor (const f of fv) {\n  const r = roz.find(x=>x.numer===f.numer);\n  const oczek = r ? Math.round(r.mwh*r.cena*1.23*100)/100 : null;\n  const dup = !!seen[f.numer] && f.brutto>=0;\n  seen[f.numer]=true;\n  const diff = oczek===null ? 0 : Math.round((f.brutto-oczek)*100)/100;\n  const pct = oczek ? Math.abs(diff)/Math.abs(oczek)*100 : 0;\n  let zaplacone = pl.some(p=>p.tytul.split(/\\s+/).includes(f.numer) && (p.tytul.split(/\\s+/).length===1 ? Math.abs(p.kwota-f.brutto)<=0.01 : true));\n  if (!zaplacone) { const grp = pl.find(p=>p.tytul.split(/\\s+/).includes(f.numer)); if (grp) { const nums = grp.tytul.split(/\\s+/); const sum = fv.filter(x=>nums.includes(x.numer)).reduce((s,x)=>s+x.brutto,0); zaplacone = Math.abs(sum-grp.kwota)<=0.01; } }\n  const dni = Math.max(0, Math.floor((today-new Date(f.termin))/86400000));\n  let typ = 'ok';\n  if (dup) typ='duplikat';\n  else if (Math.abs(diff)>0.01) typ='kwota';\n  else if (!zaplacone && dni>0) typ='brak płatności';\n  let ocena = 'ok';\n  if (typ==='duplikat' || typ==='brak płatności' || pct>2) ocena='źle';\n  else if (pct>0.5) ocena='uwaga';\n  else if (typ==='kwota') ocena='ok';\n  out.push({json:{numer:f.numer,kontrahent:f.kontrahent,brutto:f.brutto,oczekiwana:oczek,roznica:diff,procent:Math.round(pct*100)/100,dniPoTerminie:dni,typ,ocena}});\n}\nreturn out;"
+        },
+        "position": [
+          880,
+          0
+        ],
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2
+      },
+      {
+        "id": "6",
+        "name": "Czy wyjątek",
+        "parameters": {
+          "conditions": {
+            "combinator": "and",
+            "conditions": [
+              {
+                "leftValue": "={{ $json.typ }}",
+                "operator": {
+                  "operation": "notEquals",
+                  "type": "string"
+                },
+                "rightValue": "ok"
+              }
+            ],
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            }
+          },
+          "options": {}
+        },
+        "position": [
+          1100,
+          0
+        ],
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2
+      },
+      {
+        "id": "7",
+        "name": "Zbierz wyjątki",
+        "parameters": {
+          "aggregate": "aggregateAllItemData",
+          "destinationFieldName": "wyjatki",
+          "options": {}
+        },
+        "position": [
+          1320,
+          -80
+        ],
+        "type": "n8n-nodes-base.aggregate",
+        "typeVersion": 1
+      },
+      {
+        "id": "8",
+        "name": "Buduj raport HTML",
+        "parameters": {
+          "jsCode": "const w = $input.first().json.wyjatki.map(x=>x);\nconst col={ok:'#e6f4ea','uwaga':'#fff4e5','źle':'#fde7e9'};\nconst spor = w.reduce((s,x)=>s+Math.abs(x.roznica||0)+(x.typ==='brak płatności'||x.typ==='duplikat'?Math.abs(x.brutto):0),0);\nconst rows = w.map(x=>`<tr><td>${x.numer}</td><td>${x.kontrahent}</td><td>${x.brutto}</td><td>${x.oczekiwana}</td><td>${x.roznica} (${x.procent}%)</td><td>${x.dniPoTerminie}</td><td>${x.typ}</td><td style=\"background:${col[x.ocena]}\">${x.ocena}</td></tr>`).join('');\nconst html = `<p><b>Suma kwot spornych: ${spor.toFixed(2)} PLN</b></p><table border=1 cellpadding=6><tr><th>Faktura</th><th>Kontrahent</th><th>Kwota</th><th>Oczekiwana</th><th>Różnica</th><th>Dni po terminie</th><th>Typ</th><th>Ocena</th></tr>${rows}</table>`;\nconst text = w.map(x=>`${x.numer} ${x.typ} ${x.ocena}`).join('\\n');\nreturn [{json:{temat:`${w.length} wyjątków do sprawdzenia, ${spor.toFixed(2)} zł`,html,text,wyjatki:w}}];"
+        },
+        "position": [
+          1540,
+          -80
+        ],
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2
+      },
+      {
+        "id": "9",
+        "name": "Wyślij mail do księgowości",
+        "parameters": {
+          "jsonBody": "={{ JSON.stringify({ From: { Email: 'noc@solvon.test' }, To: [{ Email: 'ksiegowosc@firma.test' }], Subject: $json.temat, Text: $json.text, HTML: $json.html }) }}",
+          "method": "POST",
+          "options": {},
+          "sendBody": true,
+          "specifyBody": "json",
+          "url": "http://mailpit:8025/api/v1/send"
+        },
+        "position": [
+          1760,
+          -80
+        ],
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2
+      },
+      {
+        "id": "10",
+        "name": "Brak wyjątków",
+        "parameters": {},
+        "position": [
+          1320,
+          100
+        ],
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1
+      }
+    ]
   },
-  "oczekiwane": "Brak błędu po stronie Solvona. Był to błąd grafu: węzeł Rozbij faktury był sierotą. Po podpięciu ma wejście z Pobierz faktury z ERP i wyjście do Pobierz wolumeny."
+  "oczekiwane": "Z 8 faktur wyjątki: FV/2 (kwota: 63345 vs oczekiwane 61500, +1845 PLN, 3% → źle), FV/3 (brak płatności, 23 dni po terminie → źle), drugie FV/4 (duplikat → źle). OK: FV/1, pierwsze FV/4, KOR/1 (korekta ujemna, nie duplikat, zapłacona), FV/5 i FV/6 (płatność zbiorcza 12300 = suma). Mail do ksiegowosc@firma.test z tematem „3 wyjątków do sprawdzenia…\" i tabelą HTML z sumą spornych na górze."
 }

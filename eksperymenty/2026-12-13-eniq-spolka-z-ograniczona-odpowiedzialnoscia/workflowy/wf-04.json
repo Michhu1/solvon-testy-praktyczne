@@ -1125,5 +1125,5 @@
       "executionOrder": "v1"
     }
   },
-  "oczekiwane": "Sierota: węzeł dataTableTool 'Reguły jako narzędzie' ma już połączenie ai_tool → 'Opis ryzyka' w connections; jeśli walidator nadal zgłasza brak wejścia, to ograniczenie po stronie Solvona (walidator nie rozpoznaje połączenia ai_tool z dataTableTool jako wejścia) — n8n akceptuje takie połączenie. Atrapa: wpis GET /atrapy/umowy/rejestr (zestaw 'umowy') został przesłany ponownie z uzupełnionym opisem i pustą listą endpointów; jeśli walidator nadal go nie znajduje, błąd leży w dopasowaniu ścieżki z zapytaniem ?numer=… po stronie Solvona."
+  "oczekiwane": "Węzeł \"Reguły jako narzędzie\" jest podłączony połączeniem ai_tool do \"Opis ryzyka\" (poprawnie wg n8n: narzędzia nie mają wejścia main) — jeśli walidator Solvona nadal zgłasza sierotę, to brak po stronie Solvona (n8n działa), nie obchodzę go. Atrapa GET /atrapy/umowy/rejestr zostaje jako jeden wpis (usunięto zdublowany); jeśli walidator dalej nie widzi wpisu, wymaga on dopasowania zapytania ?numer=… i to też jest ograniczenie Solvona."
 }
