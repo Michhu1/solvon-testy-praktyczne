@@ -1,0 +1,747 @@
+{
+  "name": "[Noc 2026-12-14] 2. Kontrola kontrahentów B2B w EU VIES z deduplikacją i zapisem stanu",
+  "nodes": [
+    {
+      "id": "4ed2e9f5-abf5-471f-8ad7-2d4c72a37de2",
+      "name": "Start ręczny",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        80,
+        320
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "85414e3a-24aa-4b80-99c1-d7eff22436a4",
+      "name": "Pobierz kontrahentów (DECKER_Kontrahenci)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        320,
+        200
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "6b331798-31b8-4be8-be26-4b66c14196b4",
+          "mode": "list",
+          "cachedResultName": "DECKER_Kontrahenci"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "2895eb59-3b01-4e53-9249-82f3eb56b21e",
+      "name": "Pobierz historię (DECKER_Audyt_Zgodnosci)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        320,
+        440
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "ac7880bb-eb2a-4bb8-90e4-cea6e2b49e28",
+          "mode": "list",
+          "cachedResultName": "DECKER_Audyt_Zgodnosci"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "e0f16816-4375-408e-a111-fb67f42ab700",
+      "name": "Połącz kontrahentów z historią kontroli",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        580,
+        320
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 1
+      }
+    },
+    {
+      "id": "12514e88-fca9-4cbe-88a2-d4b721c554ae",
+      "name": "Przygotuj klucze i wykryj duplikaty",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        320
+      ],
+      "parameters": {
+        "jsCode": "const dataKontroli = '2026-12-14';\nconst kontrahenci = $('Pobierz kontrahentów (DECKER_Kontrahenci)').all().map(i => i.json).filter(k => k && k.vat_id);\nconst historia = $('Pobierz historię (DECKER_Audyt_Zgodnosci)').all().map(i => i.json).filter(h => h && h.klucz_kontroli);\nconst widziane = new Set(historia.map(h => h.klucz_kontroli));\nreturn kontrahenci.map(k => {\n  const vat = String(k.vat_id).trim().toUpperCase();\n  const cc = vat.slice(0, 2);\n  const num = vat.slice(2);\n  const klucz = vat + '|' + dataKontroli;\n  const duplikat = widziane.has(klucz);\n  return { json: {\n    kod: k.kod,\n    nazwa: k.nazwa,\n    kraj: k.kraj,\n    vat_id: vat,\n    cc,\n    num,\n    rola: k.rola,\n    limit_eur: Number(k.limit_eur || 0),\n    klucz_kontroli: klucz,\n    data_kontroli: dataKontroli,\n    czy_duplikat: duplikat,\n    vies_url: 'https://ec.europa.eu/taxation_customs/vies/rest-api/ms/' + cc + '/vat/' + num\n  }};\n});"
+      }
+    },
+    {
+      "id": "18d2f01a-cf94-4236-b062-60a933e61827",
+      "name": "Czy już sprawdzony dzisiaj?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1060,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "999c6a23-d590-4c19-bbd7-b3ee7a31fafa",
+              "leftValue": "={{ $json.czy_duplikat }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "55df4fe8-7a1e-4ee1-b7e4-0b13dabc2ef3",
+      "name": "Oznacz duplikat (pominięto)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1300,
+        140
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9bf8a5c0-4121-4669-b2dd-0fff6a32460b",
+              "name": "status_vies",
+              "value": "DUPLIKAT",
+              "type": "string"
+            },
+            {
+              "id": "91766f69-b27a-4ea1-bfc2-803e983f2964",
+              "name": "decyzja",
+              "value": "DUPLIKAT_POMINIETO",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "41413a90-c12a-47fd-b310-830135655838",
+      "name": "Sprawdź numer VAT w EU VIES (live API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1300,
+        380
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.vies_url }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "eb215c3a-25f9-4b42-9c04-a13d9509c880",
+      "name": "Oceń odpowiedź EU VIES",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        320
+      ],
+      "parameters": {
+        "jsCode": "const src = $('Czy już sprawdzony dzisiaj?').all().map(i => i.json).filter(x => !x.czy_duplikat);\nconst res = $input.all().map(i => i.json);\nreturn res.map((r, idx) => {\n  const k = src[idx] || {};\n  const ok = Boolean(r && r.isValid === true);\n  return { json: {\n    kod: k.kod || '',\n    nazwa: k.nazwa || '',\n    kraj: k.kraj || '',\n    vat_id: k.vat_id || ((r.countryCode || '') + (r.vatNumber || '')),\n    rola: k.rola || '',\n    limit_eur: k.limit_eur || 0,\n    klucz_kontroli: k.klucz_kontroli || ('VIES|' + idx),\n    data_kontroli: k.data_kontroli || '2026-12-14',\n    status_vies: ok ? 'VALID' : String(r.userError || 'INVALID'),\n    decyzja: ok ? 'AKTYWNY_UE' : 'BLAD_VIES_BLOKADA'\n  }};\n});"
+      }
+    },
+    {
+      "id": "1ed0165f-c293-4832-9303-89812fd200c0",
+      "name": "Zapisz błąd API VIES do DECKER_Log_Bledow",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1560,
+        540
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "69bf0a9c-74e7-4506-8013-5670900700d9",
+          "mode": "list",
+          "cachedResultName": "DECKER_Log_Bledow"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow": "={{ $json.workflow }}",
+            "etap": "={{ $json.etap }}",
+            "rekord_id": "={{ $json.rekord_id }}",
+            "kod_bledu": "={{ $json.kod_bledu }}",
+            "komunikat": "={{ $json.komunikat }}",
+            "czas": "={{ $json.czas }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "etap",
+              "displayName": "etap",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rekord_id",
+              "displayName": "rekord_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kod_bledu",
+              "displayName": "kod_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "komunikat",
+              "displayName": "komunikat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "czas",
+              "displayName": "czas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d3572c2d-03a0-4467-9e3b-8da9840a2643",
+      "name": "Rozdziel według decyzji VIES (Switch)",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1820,
+        320
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "10163216-3096-4f83-916e-9a9bf08a0961",
+                    "leftValue": "={{ $json.decyzja }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "AKTYWNY_UE"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "AKTYWNY_UE"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "cb3c1072-3af0-4387-81af-b532e39f3346",
+                    "leftValue": "={{ $json.decyzja }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "BLAD_VIES_BLOKADA"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "BLAD_VIES_BLOKADA"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "67034854-f4b3-432a-beb1-3f252e84d711",
+                    "leftValue": "={{ $json.decyzja }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "DUPLIKAT_POMINIETO"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "DUPLIKAT_POMINIETO"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "62bfa36e-bfce-4033-ace6-3d46c8f0ffba",
+      "name": "Zapisz aktywnych do DECKER_Audyt_Zgodnosci",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2080,
+        180
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "ac7880bb-eb2a-4bb8-90e4-cea6e2b49e28",
+          "mode": "list",
+          "cachedResultName": "DECKER_Audyt_Zgodnosci"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "klucz_kontroli": "={{ $json.klucz_kontroli }}",
+            "vat_id": "={{ $json.vat_id }}",
+            "nazwa": "={{ $json.nazwa }}",
+            "status_vies": "={{ $json.status_vies }}",
+            "decyzja": "={{ $json.decyzja }}",
+            "data_kontroli": "={{ $json.data_kontroli }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "klucz_kontroli",
+              "displayName": "klucz_kontroli",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "vat_id",
+              "displayName": "vat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nazwa",
+              "displayName": "nazwa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status_vies",
+              "displayName": "status_vies",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "decyzja",
+              "displayName": "decyzja",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_kontroli",
+              "displayName": "data_kontroli",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9f95a08b-fd6d-4984-8eac-fda2284f8f77",
+      "name": "Zapisz zablokowanych do DECKER_Audyt_Zgodnosci",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2080,
+        380
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "ac7880bb-eb2a-4bb8-90e4-cea6e2b49e28",
+          "mode": "list",
+          "cachedResultName": "DECKER_Audyt_Zgodnosci"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "klucz_kontroli": "={{ $json.klucz_kontroli }}",
+            "vat_id": "={{ $json.vat_id }}",
+            "nazwa": "={{ $json.nazwa }}",
+            "status_vies": "={{ $json.status_vies }}",
+            "decyzja": "={{ $json.decyzja }}",
+            "data_kontroli": "={{ $json.data_kontroli }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "klucz_kontroli",
+              "displayName": "klucz_kontroli",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "vat_id",
+              "displayName": "vat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nazwa",
+              "displayName": "nazwa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status_vies",
+              "displayName": "status_vies",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "decyzja",
+              "displayName": "decyzja",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_kontroli",
+              "displayName": "data_kontroli",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "320d9c63-c89a-4fbe-b7d4-da1b6f076a08",
+      "name": "Generuj raport HTML kontroli VIES",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2360,
+        280
+      ],
+      "parameters": {
+        "jsCode": "let all = [];\ntry { all = $('Oceń odpowiedź EU VIES').all().map(i => i.json).filter(x => x && x.vat_id); } catch {}\nlet dups = [];\ntry { dups = $('Oznacz duplikat (pominięto)').all().map(i => i.json).filter(x => x && x.vat_id); } catch {}\nconst combined = all.length ? all : dups;\nconst aktywni = combined.filter(x => x.decyzja === 'AKTYWNY_UE');\nconst zablokowani = combined.filter(x => x.decyzja === 'BLAD_VIES_BLOKADA');\nconst pominiete = dups.length;\nconst badge = s => s === 'AKTYWNY_UE' ? '<span style=\"background:#16a34a;color:#fff;padding:2px 8px;border-radius:10px;font-weight:700\">AKTYWNY UE</span>'\n  : s === 'BLAD_VIES_BLOKADA' ? '<span style=\"background:#dc2626;color:#fff;padding:2px 8px;border-radius:10px;font-weight:700\">BLOKADA WDT</span>'\n  : '<span style=\"background:#64748b;color:#fff;padding:2px 8px;border-radius:10px;font-weight:700\">DUPLIKAT</span>';\nconst rows = combined.map(r => `<tr>\n  <td style=\"padding:9px;border-bottom:1px solid #e2e8f0;font-weight:600\">${r.vat_id}</td>\n  <td style=\"padding:9px;border-bottom:1px solid #e2e8f0\">${r.nazwa}</td>\n  <td style=\"padding:9px;border-bottom:1px solid #e2e8f0\">${r.rola}</td>\n  <td style=\"padding:9px;border-bottom:1px solid #e2e8f0\">${r.status_vies}</td>\n  <td style=\"padding:9px;border-bottom:1px solid #e2e8f0\">${badge(r.decyzja)}</td>\n</tr>`).join('');\nconst html = `<!doctype html><html lang=\"pl\"><head><meta charset=\"utf-8\"><title>Kontrola VIES — Decker VT</title></head>\n<body style=\"font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:28px;margin:0\">\n<div style=\"max-width:960px;margin:0 auto;background:#fff;border-radius:12px;border:1px solid #cbd5e1;overflow:hidden\">\n  <div style=\"background:#0f172a;color:#fff;padding:22px 28px\">\n    <div style=\"font-size:12px;text-transform:uppercase;color:#94a3b8\">Decker Verfahrenstechnik GmbH · Kontrola WDT / EU VIES</div>\n    <h1 style=\"margin:4px 0 0;font-size:21px\">Weryfikacja kontrahentów B2B w rejestrze EU VIES (2026-12-14)</h1>\n  </div>\n  <div style=\"padding:22px 28px\">\n    <div style=\"display:flex;gap:14px;margin-bottom:18px\">\n      <div style=\"flex:1;background:#f1f5f9;padding:12px;border-radius:8px\"><div style=\"font-size:12px;color:#475569\">Sprawdzeni łącznie</div><div style=\"font-size:22px;font-weight:700\">${combined.length}</div></div>\n      <div style=\"flex:1;background:#dcfce7;padding:12px;border-radius:8px\"><div style=\"font-size:12px;color:#166534\">Aktywni w VIES (0% WDT OK)</div><div style=\"font-size:22px;font-weight:700;color:#15803d\">${aktywni.length}</div></div>\n      <div style=\"flex:1;background:#fee2e2;padding:12px;border-radius:8px\"><div style=\"font-size:12px;color:#991b1b\">Zablokowani (błędny VAT)</div><div style=\"font-size:22px;font-weight:700;color:#dc2626\">${zablokowani.length}</div></div>\n      <div style=\"flex:1;background:#f1f5f9;padding:12px;border-radius:8px\"><div style=\"font-size:12px;color:#475569\">Duplikaty pominięte</div><div style=\"font-size:22px;font-weight:700\">${pominiete}</div></div>\n    </div>\n    <table style=\"width:100%;border-collapse:collapse;font-size:14px\">\n      <thead><tr style=\"background:#e2e8f0;text-align:left\"><th style=\"padding:9px\">VAT UE</th><th style=\"padding:9px\">Kontrahent</th><th style=\"padding:9px\">Rola</th><th style=\"padding:9px\">Status VIES</th><th style=\"padding:9px\">Decyzja</th></tr></thead>\n      <tbody>${rows}</tbody>\n    </table>\n    <p style=\"margin-top:16px;font-size:12px;color:#64748b\">Odbiorca: buchhaltung@decker-vt.firma.test · Zapis stanu: DECKER_Audyt_Zgodnosci (idempotencja po VAT+data).</p>\n  </div>\n</div></body></html>`;\nreturn [{ json: {\n  liczba_kontrahentow: combined.length,\n  aktywni_vies: aktywni.length,\n  zablokowani_vies: zablokowani.length,\n  duplikaty_pominiete: pominiete,\n  zablokowane_vat: zablokowani.map(z => z.vat_id),\n  raport_html: html\n}}];"
+      }
+    }
+  ],
+  "connections": {
+    "Start ręczny": {
+      "main": [
+        [
+          {
+            "node": "Pobierz kontrahentów (DECKER_Kontrahenci)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Pobierz historię (DECKER_Audyt_Zgodnosci)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pobierz kontrahentów (DECKER_Kontrahenci)": {
+      "main": [
+        [
+          {
+            "node": "Połącz kontrahentów z historią kontroli",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pobierz historię (DECKER_Audyt_Zgodnosci)": {
+      "main": [
+        [
+          {
+            "node": "Połącz kontrahentów z historią kontroli",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Połącz kontrahentów z historią kontroli": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj klucze i wykryj duplikaty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj klucze i wykryj duplikaty": {
+      "main": [
+        [
+          {
+            "node": "Czy już sprawdzony dzisiaj?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy już sprawdzony dzisiaj?": {
+      "main": [
+        [
+          {
+            "node": "Oznacz duplikat (pominięto)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sprawdź numer VAT w EU VIES (live API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź numer VAT w EU VIES (live API)": {
+      "main": [
+        [
+          {
+            "node": "Oceń odpowiedź EU VIES",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Zapisz błąd API VIES do DECKER_Log_Bledow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oceń odpowiedź EU VIES": {
+      "main": [
+        [
+          {
+            "node": "Rozdziel według decyzji VIES (Switch)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz duplikat (pominięto)": {
+      "main": [
+        [
+          {
+            "node": "Generuj raport HTML kontroli VIES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rozdziel według decyzji VIES (Switch)": {
+      "main": [
+        [
+          {
+            "node": "Zapisz aktywnych do DECKER_Audyt_Zgodnosci",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Zapisz zablokowanych do DECKER_Audyt_Zgodnosci",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz aktywnych do DECKER_Audyt_Zgodnosci": {
+      "main": [
+        [
+          {
+            "node": "Generuj raport HTML kontroli VIES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz zablokowanych do DECKER_Audyt_Zgodnosci": {
+      "main": [
+        [
+          {
+            "node": "Generuj raport HTML kontroli VIES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "instanceId": "decker-vt-2026-12-14"
+  }
+}

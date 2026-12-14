@@ -1,0 +1,2349 @@
+{
+  "name": "[Noc 2026-12-14] 4. Nadzór stacji regeneracji VE-Patronen, żywic Lewatit i zgodności WHG/AwSV",
+  "nodes": [
+    {
+      "id": "5d1dba9f-cb30-4818-a4cb-e736c18478fb",
+      "name": "Start ręczny",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        60,
+        420
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "824530ab-6d25-4f58-a21f-3c0beeca9bc7",
+      "name": "Harmonogram zmianowy (06:00 / 18:00)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        60,
+        220
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 6,18 * * 1-6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "093c3ff6-22c0-472f-8a32-2b08e9314310",
+      "name": "Formularz: Zwolnienie partii po ponownej regeneracji",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        60,
+        620
+      ],
+      "parameters": {
+        "formTitle": "Akceptacja mistrza zmiany — Stacja Regeneracji VE",
+        "formDescription": "Decyzja dla odrzuconych partii VE-Patronen i alarmów WHG/AwSV",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Numer partii",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Decyzja (PONOWNA_REG / ZWOLNIJ / BLOKUJ)",
+              "fieldType": "text",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2509338b-fc05-4421-9625-ddd2df401805",
+      "name": "Parametry stacji regeneracji VE",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        300,
+        420
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1bcf72c5-9a25-4182-a6a8-1c43cb3c81a3",
+              "name": "data_audytu",
+              "value": "2026-12-14",
+              "type": "string"
+            },
+            {
+              "id": "446fc6ea-2b00-48c8-8428-bd929f123910",
+              "name": "prog_reinstwasser_us",
+              "value": 0.1,
+              "type": "number"
+            },
+            {
+              "id": "4d52a0ca-ce02-489f-854a-1b3af9f856ae",
+              "name": "prog_ve_standard_us",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "54f1fd61-dba7-486b-96b7-db9e4f938c7d",
+              "name": "prog_odrzutu_us",
+              "value": 1.5,
+              "type": "number"
+            },
+            {
+              "id": "4554afa4-3184-4608-a620-e50cb9a52538",
+              "name": "limit_dni_butli",
+              "value": 60,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "324d5fbf-ca3c-4213-beda-a8476322bfd2",
+      "name": "Odczytaj historię (DECKER_Regeneracja_Audyt)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        200
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "8ec5d1af-c738-4ee3-8bde-3446138b35ce",
+          "mode": "list",
+          "cachedResultName": "DECKER_Regeneracja_Audyt"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "96a9c363-ce8a-4b27-91f8-621da5ecf13f",
+      "name": "Załaduj 80 partii regeneracji VE-Patronen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        380
+      ],
+      "parameters": {
+        "jsCode": "const zywice = ['Lewatit NM 60 (Mischbett)', 'Lewatit MonoPlus S 108', 'Lewatit MonoPlus M 500'];\nconst butle = [\n  { typ: 'VE-30L-PE', poj: 30 }, { typ: 'VE-50L-GfK', poj: 50 },\n  { typ: 'VE-100L-Edelstahl', poj: 100 }, { typ: 'VE-150L-GfK', poj: 150 }\n];\nconst klienci = ['Robert Bosch GmbH', 'Siemens AG', 'VIGO Photonics S.A.', 'ŠKODA AUTO a.s.', 'LANXESS Deutschland GmbH'];\nconst partie = [];\n// 78 unikalnych partii: 64 OK, 9 UWAGA (płukanie), 5 ODRZUT (>1.5 uS/cm) + 2 celowe duplikaty = 80\nfor (let i = 1; i <= 78; i++) {\n  const b = butle[i % butle.length];\n  const reinst = i % 3 === 0;\n  let us = reinst ? 0.06 : 0.45;\n  if (i >= 65 && i <= 73) us = reinst ? 0.18 : 1.25; // 9 UWAGA\n  if (i >= 74 && i <= 78) us = 2.40 + (i - 74) * 0.35; // 5 ODRZUT\n  partie.push({ json: {\n    idx: i, nr_partii: 'REG-2026-' + String(1000 + i), klient: klienci[i % klienci.length],\n    kraj: i % 5 === 2 ? 'PL' : (i % 5 === 3 ? 'CZ' : 'DE'),\n    typ_butli: b.typ, pojemnosc_l: b.poj, zywica: zywice[i % zywice.length],\n    klasa_wody: reinst ? 'REINSTWASSER' : 'VE_STANDARD',\n    przewodnosc_us: Number(us.toFixed(2)),\n    zuzycie_hcl_l: Number((b.poj * 0.14).toFixed(1)),\n    zuzycie_naoh_l: Number((b.poj * 0.12).toFixed(1))\n  }});\n}\n// 2 celowe duplikaty numeru partii\npartie.push({ json: { ...partie[4].json, idx: 79 } });\npartie.push({ json: { ...partie[11].json, idx: 80 } });\nreturn partie;"
+      }
+    },
+    {
+      "id": "40afe26d-7755-4b8c-a95f-2fa1ee24bd06",
+      "name": "Załaduj 12 zbiorników chemikaliów WHG/AwSV",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        540
+      ],
+      "parameters": {
+        "jsCode": "const zbiorniki = [];\nfor (let i = 1; i <= 12; i++) {\n  const medium = i % 2 === 1 ? 'HCl 31% (kwas solny)' : 'NaOH 33% (ług sodowy)';\n  const poziom = i === 3 ? 14 : (i === 9 ? 62 : 55 + (i * 3) % 35);\n  const wyciek = i === 9;\n  const przeterminowanyTuv = false;\n  zbiorniki.push({ json: {\n    id_zbiornika: 'AWSV-T' + String(i).padStart(2, '0'), medium, poziom_pct: poziom,\n    czujnik_wanny_alarm: wyciek, przeterminowany_tuv: przeterminowanyTuv,\n    status_whg: (wyciek || poziom < 20) ? 'ALARM_WHG' : 'OK_WHG',\n    powod_whg: wyciek ? 'Alarm czujnika wanny wychwytowej AwSV!' : (poziom < 20 ? 'Krytycznie niski poziom HCl (<20%)' : 'Norma WHG')\n  }});\n}\nreturn zbiorniki;"
+      }
+    },
+    {
+      "id": "f9e8b4e0-7a43-4f8b-9e17-766988783f21",
+      "name": "Załaduj 15 kaucjonowanych butli VE u klientów",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        700
+      ],
+      "parameters": {
+        "jsCode": "const butle = [];\nfor (let i = 1; i <= 15; i++) {\n  const dni = i <= 4 ? 72 + i * 5 : 18 + i * 2;\n  butle.push({ json: {\n    id_butli: 'VE-RENT-' + (300 + i), klient: i % 2 ? 'Robert Bosch GmbH' : 'Siemens AG',\n    dni_u_klienta: dni, przeterminowana: dni > 60\n  }});\n}\nreturn butle;"
+      }
+    },
+    {
+      "id": "51b212e6-54d6-41a7-8845-354b3a775c41",
+      "name": "Połącz partie z historią audytu",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        840,
+        300
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 2
+      }
+    },
+    {
+      "id": "fa8095f8-b275-4477-be09-6a540dbd84c5",
+      "name": "Połącz zbiorniki WHG z butlami kaucjonowanymi",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        840,
+        620
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 1
+      }
+    },
+    {
+      "id": "ffc2f927-0c81-469b-a4fe-e2229809e774",
+      "name": "Synchronizuj wszystkie 3 źródła stacji",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1100,
+        440
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 1
+      }
+    },
+    {
+      "id": "fe2735f5-46fe-4f02-9342-54c40cbb63d9",
+      "name": "Wykryj duplikaty numerów partii na wejściu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        440
+      ],
+      "parameters": {
+        "jsCode": "const widziane = new Set();\nreturn $input.all().map(it => {\n  const p = it.json;\n  const dup = widziane.has(p.nr_partii);\n  widziane.add(p.nr_partii);\n  return { json: { ...p, czy_duplikat_wejscia: dup } };\n});"
+      }
+    },
+    {
+      "id": "290e062e-f47c-42d2-b093-edf70915b829",
+      "name": "Czy partia jest duplikatem wejściowym?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1600,
+        440
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "911ec049-02e5-4427-b8ba-398e44a1a4ee",
+              "leftValue": "={{ $json.czy_duplikat_wejscia }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "3b852f57-093c-4d98-9fc1-94862c3e7e20",
+      "name": "Przygotuj log duplikatu partii",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        260
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => ({ json: {\n  workflow: 'WF-04', etap: 'FAZA_1_DEDUPLIKACJA_PARTII', rekord_id: it.json.nr_partii,\n  kod_bledu: 'DUPLIKAT_PARTII', komunikat: 'Odrzucono zduplikowany odczyt partii ' + it.json.nr_partii, czas: '2026-12-14T18:00:00Z'\n}}));"
+      }
+    },
+    {
+      "id": "76f2cbd7-2819-4149-a161-483bfba1c2f0",
+      "name": "Zapisz duplikaty partii do DECKER_Log_Bledow",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2100,
+        260
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "69bf0a9c-74e7-4506-8013-5670900700d9",
+          "mode": "list",
+          "cachedResultName": "DECKER_Log_Bledow"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow": "={{ $json.workflow }}",
+            "etap": "={{ $json.etap }}",
+            "rekord_id": "={{ $json.rekord_id }}",
+            "kod_bledu": "={{ $json.kod_bledu }}",
+            "komunikat": "={{ $json.komunikat }}",
+            "czas": "={{ $json.czas }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "etap",
+              "displayName": "etap",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rekord_id",
+              "displayName": "rekord_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kod_bledu",
+              "displayName": "kod_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "komunikat",
+              "displayName": "komunikat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "czas",
+              "displayName": "czas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "44a16872-f082-4911-90fa-7c09dbf8e018",
+      "name": "Oceń jakość przewodności żywicy (µS/cm)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        500
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => {\n  const p = it.json;\n  const limitOk = p.klasa_wody === 'REINSTWASSER' ? 0.10 : 1.00;\n  let ocena = 'OK';\n  let akcja = 'Zwolnić do wysyłki';\n  if (p.przewodnosc_us > 1.50) { ocena = 'ODRZUT'; akcja = 'Ponowna regeneracja HCl/NaOH + blokada wysyłki'; }\n  else if (p.przewodnosc_us > limitOk) { ocena = 'UWAGA'; akcja = 'Dodatkowe płukanie i powtórny pomiar µS/cm'; }\n  return { json: { ...p, limit_us: limitOk, ocena_qc: ocena, czy_odrzut: ocena === 'ODRZUT', akcja_qc: akcja } };\n});"
+      }
+    },
+    {
+      "id": "207cb2a3-9bdb-4569-8649-965d5041a61c",
+      "name": "Sprawdź bilans zużycia HCl/NaOH na partię",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2100,
+        500
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => {\n  const p = it.json;\n  const normaChemii = Number((p.pojemnosc_l * 0.26).toFixed(1));\n  const faktycznie = Number((p.zuzycie_hcl_l + p.zuzycie_naoh_l).toFixed(1));\n  return { json: { ...p, chemia_lacznie_l: faktycznie, norma_chemii_l: normaChemii } };\n});"
+      }
+    },
+    {
+      "id": "84403ce4-7497-4225-8066-173b753d2a4b",
+      "name": "Rozdziel partie według wyniku QC (Switch)",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2360,
+        500
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "d08b1e52-5509-4531-88ce-858857f8e0fb",
+                    "leftValue": "={{ $json.ocena_qc }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "OK"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "OK"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "10834a63-109c-41ea-bbe4-2665671fd984",
+                    "leftValue": "={{ $json.ocena_qc }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "UWAGA"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "UWAGA"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "03765925-3a24-42f7-98c1-e1e59fb51b09",
+                    "leftValue": "={{ $json.ocena_qc }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "ODRZUT"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "ODRZUT"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "066d0313-1fff-44ca-8258-23474c1fb2c6",
+      "name": "Oznacz partię: OK (do wysyłki)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2620,
+        340
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "74edf0ff-5adc-491a-bf20-295d310432c4",
+              "name": "status_wysylki",
+              "value": "GOTOWA",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "5580e497-833e-47ee-a8d9-5cad6c7086ee",
+      "name": "Oznacz partię: UWAGA (płukanie)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2620,
+        500
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7a432b81-1bad-4874-b7bf-babd36b2d15a",
+              "name": "status_wysylki",
+              "value": "PLUKANIE_QC",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e2bfbe6a-1798-4225-8172-c8c228cea77e",
+      "name": "Oznacz partię: ODRZUT (ponowna regeneracja)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2620,
+        660
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c9886dfd-b676-4f9d-9ae6-0f50d2923144",
+              "name": "status_wysylki",
+              "value": "BLOKADA_ODRZUT",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "973d3ac2-a1a0-4155-bc09-3afcd7211eab",
+      "name": "Scal partie UWAGA i ODRZUT",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2880,
+        580
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "c18da278-6f81-4005-8812-8187476c4346",
+      "name": "Scal wszystkie 78 unikalnych partii po QC",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3120,
+        460
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "18090b7d-fbd6-4dec-880c-a36f2d1dc548",
+      "name": "Analizuj alarmy zbiorników WHG/AwSV",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3380,
+        260
+      ],
+      "parameters": {
+        "jsCode": "const zb = $('Załaduj 12 zbiorników chemikaliów WHG/AwSV').all().map(i => i.json);\nconst alarmy = zb.filter(z => z.status_whg === 'ALARM_WHG');\nconst butle = $('Załaduj 15 kaucjonowanych butli VE u klientów').all().map(i => i.json);\nconst przeterminowaneButle = butle.filter(b => b.przeterminowana);\nreturn [{ json: { liczba_zbiornikow: zb.length, liczba_alarmow_whg: alarmy.length, alarmy_whg: alarmy, przeterminowane_butle: przeterminowaneButle.length, lista_butli_po_terminie: przeterminowaneButle } }];"
+      }
+    },
+    {
+      "id": "d0d71924-0e7e-4f74-a590-a91daf55fc53",
+      "name": "Czy wykryto alarm WHG/AwSV?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3640,
+        260
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "963a89e0-497b-4992-8b7e-c9b309a35b89",
+              "leftValue": "={{ $json.liczba_alarmow_whg }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "bed0fd2b-b20f-4a30-b79c-b0d1172550bf",
+      "name": "Przygotuj log alarmów WHG/AwSV",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3900,
+        180
+      ],
+      "parameters": {
+        "jsCode": "const a = $input.first().json.alarmy_whg || [];\nreturn a.map(x => ({ json: { workflow: 'WF-04', etap: 'FAZA_2_WHG_AWSV', rekord_id: x.id_zbiornika, kod_bledu: 'ALARM_WHG_AWSV', komunikat: x.medium + ': ' + x.powod_whg, czas: '2026-12-14T18:00:00Z' } }));"
+      }
+    },
+    {
+      "id": "8f80535d-2efc-4699-b7ee-0aab7c11a2ea",
+      "name": "Zapisz alarmy WHG do DECKER_Log_Bledow",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4160,
+        180
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "69bf0a9c-74e7-4506-8013-5670900700d9",
+          "mode": "list",
+          "cachedResultName": "DECKER_Log_Bledow"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow": "={{ $json.workflow }}",
+            "etap": "={{ $json.etap }}",
+            "rekord_id": "={{ $json.rekord_id }}",
+            "kod_bledu": "={{ $json.kod_bledu }}",
+            "komunikat": "={{ $json.komunikat }}",
+            "czas": "={{ $json.czas }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "etap",
+              "displayName": "etap",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rekord_id",
+              "displayName": "rekord_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kod_bledu",
+              "displayName": "kod_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "komunikat",
+              "displayName": "komunikat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "czas",
+              "displayName": "czas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5ceefa17-b778-40be-9bae-da329bd174eb",
+      "name": "Oznacz stan WHG: NORMA",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3900,
+        340
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "902e09b0-cca0-4c52-9959-71da84e2c275",
+              "name": "alarm_whg_aktywny",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "729a4574-cfa1-4dc3-a942-ae73f812a9f2",
+      "name": "Przygotuj wejście do pod-workflowa SUB-1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3380,
+        500
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => {\n  const p = it.json;\n  return { json: {\n    tryb: 'REGENERACJA', rekord_id: p.nr_partii, typ_butli: p.typ_butli,\n    pojemnosc_l: p.pojemnosc_l, zywica: p.zywica, klasa_wody: p.klasa_wody,\n    czy_odrzut: p.czy_odrzut, czy_whg: true, kraj: p.kraj\n  }};\n});"
+      }
+    },
+    {
+      "id": "4834b980-0568-4f55-8070-f4355779ae71",
+      "name": "Wywołaj SUB-1: Kalkulator kosztu regeneracji",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3640,
+        500
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "9266e622-6360-45e1-b6fc-0dfe660a3e63",
+          "mode": "id"
+        },
+        "mode": "once",
+        "options": {}
+      }
+    },
+    {
+      "id": "ce35a01c-dd69-47cb-86c1-dcc1889ae979",
+      "name": "Dołącz wyliczone koszty SUB-1 do partii",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3900,
+        500
+      ],
+      "parameters": {
+        "jsCode": "const subRes = $input.all().map(i => i.json);\nconst subMap = Object.fromEntries(subRes.map(s => [s.rekord_id, s]));\nconst partie = $('Scal wszystkie 78 unikalnych partii po QC').all().map(i => i.json);\nconst whgInfo = $('Analizuj alarmy zbiorników WHG/AwSV').first().json;\nconst historia = $('Odczytaj historię (DECKER_Regeneracja_Audyt)').all().map(i => i.json).filter(h => h && h.klucz_partii);\nconst widziane = new Set(historia.map(h => h.klucz_partii));\n\nreturn partie.map(p => {\n  const s = subMap[p.nr_partii];\n  const koszt = s ? Number(s.wycena_netto_eur) : 220;\n  const klucz = p.nr_partii + '|2026-12-14';\n  return { json: {\n    klucz_partii: klucz, nr_partii: p.nr_partii, klient: p.klient, typ_butli: p.typ_butli,\n    zywica: p.zywica, klasa_wody: p.klasa_wody, przewodnosc_us: p.przewodnosc_us,\n    ocena_qc: p.ocena_qc, koszt_eur: koszt, status_whg: whgInfo.liczba_alarmow_whg > 0 ? 'ALARM_WHG' : 'OK_WHG',\n    data_audytu: '2026-12-14', czy_duplikat_audytu: widziane.has(klucz),\n    wymaga_eskalacji: p.ocena_qc === 'ODRZUT'\n  }};\n});"
+      }
+    },
+    {
+      "id": "c3cd229d-af05-498a-8aff-bd7c40c49892",
+      "name": "Czy partia wymaga eskalacji do mistrza?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4160,
+        500
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c22bfa37-2f4b-4a6b-b604-8bcdbbf48528",
+              "leftValue": "={{ $json.wymaga_eskalacji }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "ae6bb11f-c204-446a-adb0-9e641905cb83",
+      "name": "Oznacz eskalację SLA 4h (mistrz zmiany)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4420,
+        420
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "627df5b0-9e0f-4eb8-b482-42ce357a0402",
+              "name": "eskalacja_mistrz",
+              "value": "SLA_4H_MISTRZ",
+              "type": "string"
+            },
+            {
+              "id": "3ce45c26-de42-4c44-9cbc-364ff768b3d7",
+              "name": "odbiorca_alertu",
+              "value": "betriebsleitung@decker-vt.firma.test",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b9f725e2-33b0-4f9d-be6c-e6d24213a00b",
+      "name": "Oznacz ścieżkę standardową produkcji",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4420,
+        580
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d63b95c7-1752-4556-a8db-00febd68093d",
+              "name": "eskalacja_mistrz",
+              "value": "BRAK",
+              "type": "string"
+            },
+            {
+              "id": "19438874-f97c-4339-bd8f-41beb0eb65c0",
+              "name": "odbiorca_alertu",
+              "value": "produktion@decker-vt.firma.test",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "439d2144-743e-4880-b6d3-b9a204584933",
+      "name": "Scal partie po decyzji eskalacji",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        4680,
+        500
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "a6d983e2-6870-4a96-a4db-1f2ae9be4470",
+      "name": "Sprawdź idempotencję zapisu audytu partii",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4940,
+        500
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b4fe0642-b3a1-46f8-b9df-0e2d8dc13a72",
+              "leftValue": "={{ !$json.czy_duplikat_audytu }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "b358d729-5898-48fb-8b3b-1b5673050087",
+      "name": "Oznacz pominięty duplikat audytu",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5200,
+        640
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7ddf1836-373c-40aa-b7cf-299fa0b3742f",
+              "name": "zapisano_teraz",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2603e605-db47-42ec-92c7-847b7f966941",
+      "name": "Podziel partie po 20 szt. (SplitInBatches)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        5200,
+        440
+      ],
+      "parameters": {
+        "batchSize": 20,
+        "options": {}
+      }
+    },
+    {
+      "id": "846f2a42-1693-4344-8471-ccbf7c1c38cc",
+      "name": "Przygotuj wiersz audytu regeneracji",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5460,
+        520
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c856a754-b284-413d-8f53-9e39648c9f6c",
+              "name": "gotowy_do_zapisu",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f110d47d-c8bd-4348-8b33-5aa9ec6fc22e",
+      "name": "Zapisz partię do DECKER_Regeneracja_Audyt",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        5720,
+        520
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "8ec5d1af-c738-4ee3-8bde-3446138b35ce",
+          "mode": "list",
+          "cachedResultName": "DECKER_Regeneracja_Audyt"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "klucz_partii": "={{ $json.klucz_partii }}",
+            "nr_partii": "={{ $json.nr_partii }}",
+            "typ_butli": "={{ $json.typ_butli }}",
+            "zywica": "={{ $json.zywica }}",
+            "przewodnosc_us": "={{ $json.przewodnosc_us }}",
+            "ocena_qc": "={{ $json.ocena_qc }}",
+            "koszt_eur": "={{ $json.koszt_eur }}",
+            "status_whg": "={{ $json.status_whg }}",
+            "data_audytu": "={{ $json.data_audytu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "klucz_partii",
+              "displayName": "klucz_partii",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nr_partii",
+              "displayName": "nr_partii",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "typ_butli",
+              "displayName": "typ_butli",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "zywica",
+              "displayName": "zywica",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "przewodnosc_us",
+              "displayName": "przewodnosc_us",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ocena_qc",
+              "displayName": "ocena_qc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "koszt_eur",
+              "displayName": "koszt_eur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status_whg",
+              "displayName": "status_whg",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_audytu",
+              "displayName": "data_audytu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "2a2f51b3-4362-4b40-87e2-9d163cbd5a2b",
+      "name": "Zapisz błąd zapisu regeneracji do DECKER_Log_Bledow",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        5980,
+        640
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "69bf0a9c-74e7-4506-8013-5670900700d9",
+          "mode": "list",
+          "cachedResultName": "DECKER_Log_Bledow"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow": "={{ $json.workflow }}",
+            "etap": "={{ $json.etap }}",
+            "rekord_id": "={{ $json.rekord_id }}",
+            "kod_bledu": "={{ $json.kod_bledu }}",
+            "komunikat": "={{ $json.komunikat }}",
+            "czas": "={{ $json.czas }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "etap",
+              "displayName": "etap",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rekord_id",
+              "displayName": "rekord_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kod_bledu",
+              "displayName": "kod_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "komunikat",
+              "displayName": "komunikat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "czas",
+              "displayName": "czas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7aa479c6-7dbe-40b0-be77-82a49f65a1c4",
+      "name": "Zakończ pętlę zapisu partii",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        5460,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "6dd454ed-799e-45eb-ae4c-1c68fc09b22d",
+      "name": "Weryfikuj sumę kontrolną 80 partii wejściowych",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5720,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const unikalne = $('Dołącz wyliczone koszty SUB-1 do partii').all().map(i => i.json);\nconst wszystkieWej = $('Wykryj duplikaty numerów partii na wejściu').all().map(i => i.json);\nconst duplikaty = wszystkieWej.filter(x => x.czy_duplikat_wejscia);\nconst whg = $('Analizuj alarmy zbiorników WHG/AwSV').first().json;\nconst ok = unikalne.filter(p => p.ocena_qc === 'OK');\nconst uwaga = unikalne.filter(p => p.ocena_qc === 'UWAGA');\nconst odrzut = unikalne.filter(p => p.ocena_qc === 'ODRZUT');\nconst lacznyKoszt = Number(unikalne.reduce((s, p) => s + Number(p.koszt_eur || 0), 0).toFixed(2));\nconst strataOdrzuty = Number(odrzut.reduce((s, p) => s + Number(p.koszt_eur || 0), 0).toFixed(2));\nconst wejscie = unikalne.length + duplikaty.length;\nreturn [{ json: {\n  firma: 'Decker Verfahrenstechnik GmbH',\n  data_audytu: '2026-12-14',\n  wejscie_partii: wejscie,\n  unikalne_przetworzone: unikalne.length,\n  duplikaty_odrzucone: duplikaty.length,\n  qc_ok: ok.length,\n  qc_uwaga: uwaga.length,\n  qc_odrzut: odrzut.length,\n  alarmy_whg: whg.liczba_alarmow_whg,\n  lista_alarmow_whg: whg.alarmy_whg,\n  przeterminowane_butle: whg.przeterminowane_butle,\n  laczny_koszt_eur: lacznyKoszt,\n  strata_odrzuty_eur: strataOdrzuty,\n  suma_kontrolna_ok: (wejscie === 80 && ok.length === 64 && uwaga.length === 9 && odrzut.length === 5 && duplikaty.length === 2),\n  kolejka_odrzutow: [...odrzut, ...uwaga.slice(0, 5)]\n}}];"
+      }
+    },
+    {
+      "id": "7b2dde5a-9e39-440a-acc3-c2ff88165c2c",
+      "name": "Czy suma kontrolna 80 partii jest poprawna?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5980,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f0698f60-184c-4372-93d4-85c5d4fff1cc",
+              "leftValue": "={{ $json.suma_kontrolna_ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "33eca4a3-88ab-47aa-9fc6-6292e7136db0",
+      "name": "Oznacz bilans partii: ZGODNY",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        6240,
+        220
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "46687891-4bab-461f-afcf-ce6fd947d996",
+              "name": "bilans_ok",
+              "value": "ZGODNY",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8ec4ff4b-57a3-439b-acc2-a4f3195d1b87",
+      "name": "Oznacz bilans partii: NIEZGODNY",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        6240,
+        380
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a750b7eb-790d-470c-ad5f-7e0afa64dd14",
+              "name": "bilans_ok",
+              "value": "NIEZGODNY",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "995c099e-ae23-4365-9045-a155736d50e5",
+      "name": "Scal wynik bilansu partii",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        6480,
+        300
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "20bdcd8c-717a-427d-81e2-58176fd20660",
+      "name": "Oblicz wskaźnik FPY (First Pass Yield)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6720,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst fpy = Number(((d.qc_ok / d.unikalne_przetworzone) * 100).toFixed(1));\nconst statusGlobal = d.alarmy_whg > 0 ? 'ALARM WHG' : d.qc_odrzut > 0 ? 'UWAGA QC' : 'OK';\nreturn [{ json: { ...d, fpy_pct: fpy, status_globalny: statusGlobal } }];"
+      }
+    },
+    {
+      "id": "8b9c82c2-230a-4bb3-a2fe-648289c0087f",
+      "name": "Sprawdź próg FPY (<85% wymaga przeglądu linii)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        6960,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "65c3dea4-af8b-4184-9c8d-d7bcf6983e83",
+              "leftValue": "={{ $json.fpy_pct }}",
+              "rightValue": 85,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "5558f98b-9bc3-46bd-8706-f6cd2963e3b8",
+      "name": "Dodaj zalecenie: Przegląd kolumn regeneracyjnych",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        7220,
+        220
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "be25cc21-da27-4f6b-a925-b704f09d1998",
+              "name": "zalecenie_techniczne",
+              "value": "FPY poniżej 85% — sprawdzić dozowanie HCl/NaOH oraz sita dyszowe kolumn",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "77cba462-e26e-4297-bbc6-4966ab1eae39",
+      "name": "Dodaj zalecenie: Parametry linii stabilne",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        7220,
+        380
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "63405705-1a7a-4980-8a61-13ca95b393f3",
+              "name": "zalecenie_techniczne",
+              "value": "FPY w normie produkcyjnej (≥85%)",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6c3b48d8-a4f9-44e0-8f8b-418fca93706a",
+      "name": "Scal zalecenie techniczne",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        7460,
+        300
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "a2279ccd-f49d-43b2-b5ff-6a9e3e34a300",
+      "name": "Przygotuj podsumowanie tekstowe zmiany",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        7700,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "61d89a31-18f5-46ff-befb-454a7098f515",
+              "name": "podsumowanie_zmiany",
+              "value": "={{ \"Przyszło \" + $json.wejscie_partii + \" partii → \" + $json.qc_ok + \" OK, \" + $json.qc_uwaga + \" płukanie, \" + $json.qc_odrzut + \" odrzut, \" + $json.duplikaty_odrzucone + \" duplikaty; alarmy WHG: \" + $json.alarmy_whg }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "9e9c8ddf-28ca-47ee-9004-62055589bc26",
+      "name": "Przygotuj metadane raportu kierownika zakładu",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        7940,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ddbc1501-eafa-4c4c-8d75-078975142b43",
+              "name": "odbiorca_raportu",
+              "value": "betriebsleitung@decker-vt.firma.test",
+              "type": "string"
+            },
+            {
+              "id": "f67f3a91-d35a-4bcd-b973-66fdc4e76311",
+              "name": "temat_raportu",
+              "value": "={{ \"[Decker VT · \" + $json.status_globalny + \"] Stacja regeneracji VE: \" + $json.qc_ok + \"/78 OK, \" + $json.alarmy_whg + \" alarmy WHG\" }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7f3120b7-2764-4791-a6d0-8f996aca2dbd",
+      "name": "Generuj raport HTML kierownika stacji regeneracji",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8180,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst whgRows = (d.lista_alarmow_whg || []).map(a => `<tr style=\"background:#fef2f2\"><td style=\"padding:8px;font-weight:700;color:#b91c1c\">${a.id_zbiornika}</td><td style=\"padding:8px\">${a.medium}</td><td style=\"padding:8px\">${a.poziom_pct}%</td><td style=\"padding:8px;color:#b91c1c;font-weight:600\">${a.powod_whg}</td></tr>`).join('');\nconst qcRows = (d.kolejka_odrzutow || []).map(p => `<tr>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;font-weight:600\">${p.nr_partii}</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0\">${p.klient}</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0\">${p.typ_butli} · ${p.zywica}</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700\">${p.przewodnosc_us} µS/cm</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0\"><span style=\"background:${p.ocena_qc==='ODRZUT'?'#dc2626':'#d97706'};color:#fff;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700\">${p.ocena_qc}</span></td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;text-align:right\">${Number(p.koszt_eur).toLocaleString('pl-PL')} €</td>\n</tr>`).join('');\nconst html = `<!doctype html><html lang=\"pl\"><head><meta charset=\"utf-8\"><title>${d.temat_raportu}</title></head>\n<body style=\"font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:26px;margin:0\">\n<div style=\"max-width:1080px;margin:0 auto;background:#fff;border-radius:12px;border:1px solid #cbd5e1;overflow:hidden\">\n  <div style=\"background:#0f172a;color:#fff;padding:22px 28px;display:flex;justify-content:space-between;align-items:center\">\n    <div><div style=\"font-size:12px;text-transform:uppercase;color:#94a3b8\">Decker Verfahrenstechnik GmbH · Centralna Stacja Regeneracji VE-Patronen</div>\n    <h1 style=\"margin:4px 0 0;font-size:21px\">Nadzór jakości żywic Lewatit i zgodności WHG/AwSV (${d.data_audytu})</h1></div>\n    <div style=\"background:#dc2626;color:#fff;padding:6px 14px;border-radius:14px;font-weight:700\">${d.status_globalny} · FPY ${d.fpy_pct}%</div>\n  </div>\n  <div style=\"padding:22px 28px\">\n    <div style=\"display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px\">\n      <div style=\"background:#f1f5f9;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#475569\">Partie wejściowe</div><div style=\"font-size:22px;font-weight:700\">${d.wejscie_partii} (2 dup.)</div></div>\n      <div style=\"background:#dcfce7;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#166534\">Norma QC OK</div><div style=\"font-size:22px;font-weight:700;color:#15803d\">${d.qc_ok}</div></div>\n      <div style=\"background:#fef3c7;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#92400e\">Do płukania (UWAGA)</div><div style=\"font-size:22px;font-weight:700;color:#d97706\">${d.qc_uwaga}</div></div>\n      <div style=\"background:#fee2e2;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#991b1b\">Odrzut / Alarmy WHG</div><div style=\"font-size:22px;font-weight:700;color:#dc2626\">${d.qc_odrzut} QC · ${d.alarmy_whg} WHG</div></div>\n      <div style=\"background:#e0f2fe;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#075985\">Koszt SUB-1 / Straty</div><div style=\"font-size:20px;font-weight:700;color:#0369a1\">${d.laczny_koszt_eur.toLocaleString('pl-PL')} €</div></div>\n    </div>\n    <p style=\"font-size:13px;background:#fef2f2;border-left:4px solid #dc2626;padding:10px 14px;margin:0 0 16px\"><b>Zalecenie:</b> ${d.zalecenie_techniczne} · Butle kaucjonowane >60 dni u klientów: <b>${d.przeterminowane_butle} szt.</b></p>\n    <h2 style=\"font-size:15px;margin:0 0 8px\">Aktywne alarmy zbiorników chemikaliów WHG/AwSV (SLA 4h)</h2>\n    <table style=\"width:100%;border-collapse:collapse;font-size:13px;margin-bottom:18px\">\n      <thead><tr style=\"background:#fee2e2;text-align:left\"><th style=\"padding:8px\">Zbiornik</th><th style=\"padding:8px\">Medium</th><th style=\"padding:8px\">Poziom</th><th style=\"padding:8px\">Alarm AwSV</th></tr></thead>\n      <tbody>${whgRows}</tbody>\n    </table>\n    <h2 style=\"font-size:15px;margin:0 0 8px\">Partie wymagające ponownej regeneracji lub płukania (wycena z SUB-1)</h2>\n    <table style=\"width:100%;border-collapse:collapse;font-size:13px\">\n      <thead><tr style=\"background:#e2e8f0;text-align:left\"><th style=\"padding:8px\">Partia</th><th style=\"padding:8px\">Klient</th><th style=\"padding:8px\">Butla / Żywica</th><th style=\"padding:8px;text-align:right\">Przewodność</th><th style=\"padding:8px\">Ocena</th><th style=\"padding:8px;text-align:right\">Wycena SUB-1</th></tr></thead>\n      <tbody>${qcRows}</tbody>\n    </table>\n    <p style=\"margin-top:16px;font-size:12px;color:#64748b\">Odbiorca: ${d.odbiorca_raportu} · Suma kontrolna: ${d.podsumowanie_zmiany} · Audyt: DECKER_Regeneracja_Audyt.</p>\n  </div>\n</div></body></html>`;\nreturn [{ json: { ...d, raport_html: html } }];"
+      }
+    },
+    {
+      "id": "f8a18d04-8fcc-45ca-be04-fc7c37b83c00",
+      "name": "Waliduj raport HTML stacji regeneracji",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        8420,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "42bb81b8-a112-4aa5-b803-db0173088293",
+              "leftValue": "={{ $json.raport_html.length > 500 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "d61d14cf-0b54-4a16-ac72-823964dd53fc",
+      "name": "Dodaj znacznik czasu zamknięcia zmiany",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        8660,
+        220
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b60a52d7-cea0-4089-a158-c81d357de91f",
+              "name": "zamknieto_zmiane",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "49c52c09-225e-498b-be45-3f7f79b3fe7e",
+      "name": "Finalizuj wynik uruchomienia WF 4",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        8900,
+        220
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "e094591e-3d11-41a2-8d3e-a4e33cd001ea",
+      "name": "Awaryjne zakończenie raportu",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        8660,
+        400
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "5e07c702-7331-4f2a-b553-955384a4ca50",
+      "name": "Oznacz gotowość do archiwizacji",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        9140,
+        220
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "19e855af-4d50-411a-8ab4-0426442ccfb1",
+              "name": "archiwum_gotowe",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start ręczny": {
+      "main": [
+        [
+          {
+            "node": "Parametry stacji regeneracji VE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Harmonogram zmianowy (06:00 / 18:00)": {
+      "main": [
+        [
+          {
+            "node": "Parametry stacji regeneracji VE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formularz: Zwolnienie partii po ponownej regeneracji": {
+      "main": [
+        [
+          {
+            "node": "Parametry stacji regeneracji VE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parametry stacji regeneracji VE": {
+      "main": [
+        [
+          {
+            "node": "Odczytaj historię (DECKER_Regeneracja_Audyt)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Załaduj 80 partii regeneracji VE-Patronen",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Załaduj 12 zbiorników chemikaliów WHG/AwSV",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Załaduj 15 kaucjonowanych butli VE u klientów",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj historię (DECKER_Regeneracja_Audyt)": {
+      "main": [
+        [
+          {
+            "node": "Połącz partie z historią audytu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Załaduj 80 partii regeneracji VE-Patronen": {
+      "main": [
+        [
+          {
+            "node": "Połącz partie z historią audytu",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Załaduj 12 zbiorników chemikaliów WHG/AwSV": {
+      "main": [
+        [
+          {
+            "node": "Połącz zbiorniki WHG z butlami kaucjonowanymi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Załaduj 15 kaucjonowanych butli VE u klientów": {
+      "main": [
+        [
+          {
+            "node": "Połącz zbiorniki WHG z butlami kaucjonowanymi",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Połącz partie z historią audytu": {
+      "main": [
+        [
+          {
+            "node": "Synchronizuj wszystkie 3 źródła stacji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Połącz zbiorniki WHG z butlami kaucjonowanymi": {
+      "main": [
+        [
+          {
+            "node": "Synchronizuj wszystkie 3 źródła stacji",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Synchronizuj wszystkie 3 źródła stacji": {
+      "main": [
+        [
+          {
+            "node": "Wykryj duplikaty numerów partii na wejściu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wykryj duplikaty numerów partii na wejściu": {
+      "main": [
+        [
+          {
+            "node": "Czy partia jest duplikatem wejściowym?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy partia jest duplikatem wejściowym?": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj log duplikatu partii",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oceń jakość przewodności żywicy (µS/cm)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj log duplikatu partii": {
+      "main": [
+        [
+          {
+            "node": "Zapisz duplikaty partii do DECKER_Log_Bledow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oceń jakość przewodności żywicy (µS/cm)": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź bilans zużycia HCl/NaOH na partię",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź bilans zużycia HCl/NaOH na partię": {
+      "main": [
+        [
+          {
+            "node": "Rozdziel partie według wyniku QC (Switch)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rozdziel partie według wyniku QC (Switch)": {
+      "main": [
+        [
+          {
+            "node": "Oznacz partię: OK (do wysyłki)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz partię: UWAGA (płukanie)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz partię: ODRZUT (ponowna regeneracja)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz partię: UWAGA (płukanie)": {
+      "main": [
+        [
+          {
+            "node": "Scal partie UWAGA i ODRZUT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz partię: ODRZUT (ponowna regeneracja)": {
+      "main": [
+        [
+          {
+            "node": "Scal partie UWAGA i ODRZUT",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Oznacz partię: OK (do wysyłki)": {
+      "main": [
+        [
+          {
+            "node": "Scal wszystkie 78 unikalnych partii po QC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scal partie UWAGA i ODRZUT": {
+      "main": [
+        [
+          {
+            "node": "Scal wszystkie 78 unikalnych partii po QC",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Scal wszystkie 78 unikalnych partii po QC": {
+      "main": [
+        [
+          {
+            "node": "Analizuj alarmy zbiorników WHG/AwSV",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Przygotuj wejście do pod-workflowa SUB-1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analizuj alarmy zbiorników WHG/AwSV": {
+      "main": [
+        [
+          {
+            "node": "Czy wykryto alarm WHG/AwSV?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy wykryto alarm WHG/AwSV?": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj log alarmów WHG/AwSV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz stan WHG: NORMA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj log alarmów WHG/AwSV": {
+      "main": [
+        [
+          {
+            "node": "Zapisz alarmy WHG do DECKER_Log_Bledow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj wejście do pod-workflowa SUB-1": {
+      "main": [
+        [
+          {
+            "node": "Wywołaj SUB-1: Kalkulator kosztu regeneracji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wywołaj SUB-1: Kalkulator kosztu regeneracji": {
+      "main": [
+        [
+          {
+            "node": "Dołącz wyliczone koszty SUB-1 do partii",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dołącz wyliczone koszty SUB-1 do partii": {
+      "main": [
+        [
+          {
+            "node": "Czy partia wymaga eskalacji do mistrza?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy partia wymaga eskalacji do mistrza?": {
+      "main": [
+        [
+          {
+            "node": "Oznacz eskalację SLA 4h (mistrz zmiany)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz ścieżkę standardową produkcji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz eskalację SLA 4h (mistrz zmiany)": {
+      "main": [
+        [
+          {
+            "node": "Scal partie po decyzji eskalacji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz ścieżkę standardową produkcji": {
+      "main": [
+        [
+          {
+            "node": "Scal partie po decyzji eskalacji",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Scal partie po decyzji eskalacji": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź idempotencję zapisu audytu partii",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź idempotencję zapisu audytu partii": {
+      "main": [
+        [
+          {
+            "node": "Podziel partie po 20 szt. (SplitInBatches)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz pominięty duplikat audytu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Podziel partie po 20 szt. (SplitInBatches)": {
+      "main": [
+        [
+          {
+            "node": "Zakończ pętlę zapisu partii",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Przygotuj wiersz audytu regeneracji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj wiersz audytu regeneracji": {
+      "main": [
+        [
+          {
+            "node": "Zapisz partię do DECKER_Regeneracja_Audyt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz partię do DECKER_Regeneracja_Audyt": {
+      "main": [
+        [
+          {
+            "node": "Podziel partie po 20 szt. (SplitInBatches)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Zapisz błąd zapisu regeneracji do DECKER_Log_Bledow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zakończ pętlę zapisu partii": {
+      "main": [
+        [
+          {
+            "node": "Weryfikuj sumę kontrolną 80 partii wejściowych",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz pominięty duplikat audytu": {
+      "main": [
+        [
+          {
+            "node": "Weryfikuj sumę kontrolną 80 partii wejściowych",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weryfikuj sumę kontrolną 80 partii wejściowych": {
+      "main": [
+        [
+          {
+            "node": "Czy suma kontrolna 80 partii jest poprawna?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy suma kontrolna 80 partii jest poprawna?": {
+      "main": [
+        [
+          {
+            "node": "Oznacz bilans partii: ZGODNY",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz bilans partii: NIEZGODNY",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz bilans partii: ZGODNY": {
+      "main": [
+        [
+          {
+            "node": "Scal wynik bilansu partii",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz bilans partii: NIEZGODNY": {
+      "main": [
+        [
+          {
+            "node": "Scal wynik bilansu partii",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Scal wynik bilansu partii": {
+      "main": [
+        [
+          {
+            "node": "Oblicz wskaźnik FPY (First Pass Yield)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oblicz wskaźnik FPY (First Pass Yield)": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź próg FPY (<85% wymaga przeglądu linii)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź próg FPY (<85% wymaga przeglądu linii)": {
+      "main": [
+        [
+          {
+            "node": "Dodaj zalecenie: Przegląd kolumn regeneracyjnych",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Dodaj zalecenie: Parametry linii stabilne",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dodaj zalecenie: Przegląd kolumn regeneracyjnych": {
+      "main": [
+        [
+          {
+            "node": "Scal zalecenie techniczne",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dodaj zalecenie: Parametry linii stabilne": {
+      "main": [
+        [
+          {
+            "node": "Scal zalecenie techniczne",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Scal zalecenie techniczne": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj podsumowanie tekstowe zmiany",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj podsumowanie tekstowe zmiany": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj metadane raportu kierownika zakładu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj metadane raportu kierownika zakładu": {
+      "main": [
+        [
+          {
+            "node": "Generuj raport HTML kierownika stacji regeneracji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generuj raport HTML kierownika stacji regeneracji": {
+      "main": [
+        [
+          {
+            "node": "Waliduj raport HTML stacji regeneracji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waliduj raport HTML stacji regeneracji": {
+      "main": [
+        [
+          {
+            "node": "Dodaj znacznik czasu zamknięcia zmiany",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Awaryjne zakończenie raportu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dodaj znacznik czasu zamknięcia zmiany": {
+      "main": [
+        [
+          {
+            "node": "Finalizuj wynik uruchomienia WF 4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finalizuj wynik uruchomienia WF 4": {
+      "main": [
+        [
+          {
+            "node": "Oznacz gotowość do archiwizacji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

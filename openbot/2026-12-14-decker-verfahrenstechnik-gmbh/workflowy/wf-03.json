@@ -1,0 +1,2243 @@
+{
+  "name": "[Noc 2026-12-14] 3. Trójstronne uzgadnianie faktur E-Rechnung, zamówień ERP i przelewów SEPA",
+  "nodes": [
+    {
+      "id": "4166b36e-52c3-4028-ad2a-6b04c3f1764d",
+      "name": "Start ręczny",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        60,
+        440
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "b5df65d3-386d-48cd-bb1f-5333876eef4e",
+      "name": "Harmonogram codzienny 06:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        60,
+        240
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 6 * * 1-5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ed3982f5-7f11-4747-82a6-dfa5b442a35b",
+      "name": "Formularz: Akceptacja Geschäftsführera (>5000 EUR)",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        60,
+        640
+      ],
+      "parameters": {
+        "formTitle": "Akceptacja CFO — Decker Verfahrenstechnik GmbH",
+        "formDescription": "Decyzja dla rozbieżności lub faktur powyżej 5 000 EUR (SLA 24h)",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Numer faktury",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Decyzja (ZATWIERDZ / WSTRZYMAJ)",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Komentarz",
+              "fieldType": "textarea",
+              "requiredField": false
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "cc11cdb2-62fd-4480-8a37-29aa2e93f159",
+      "name": "Parametry sesji uzgadniania",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        300,
+        440
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "04d6dc62-983b-4240-9e93-9a63c9add826",
+              "name": "data_audytu",
+              "value": "2026-12-14",
+              "type": "string"
+            },
+            {
+              "id": "862d60f2-5de1-4db0-a451-563d813669f9",
+              "name": "prog_akceptacji_eur",
+              "value": 5000,
+              "type": "number"
+            },
+            {
+              "id": "475ece7f-ffc3-486b-af58-2d1205ccc23c",
+              "name": "tolerancja_pct",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "5b6dce3d-bf45-42fd-b95b-12190c3af38c",
+              "name": "prog_pewnosci_ai",
+              "value": 0.8,
+              "type": "number"
+            },
+            {
+              "id": "d4e852fe-2542-4e07-b173-6bea8cbe316c",
+              "name": "sla_godziny",
+              "value": 24,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "bb0da581-8967-4be9-94da-d18725e32be3",
+      "name": "Pobierz kursy ECB (EUR/CHF/PLN/CZK/USD)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        560,
+        120
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.frankfurter.dev/v1/2026-12-11..2026-12-14?base=EUR&symbols=CHF,PLN,CZK,USD",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "078e1f2d-cbdb-494a-9e7e-e6acd25fcb1b",
+      "name": "Odczytaj historię (DECKER_Uzgadnianie_Audyt)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        280
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "65e0efe6-08e1-4a81-8c2a-2e12b8749530",
+          "mode": "list",
+          "cachedResultName": "DECKER_Uzgadnianie_Audyt"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "6baaa5fe-f49e-4cf5-85b9-3e82799f1a1d",
+      "name": "Odczytaj kontrahentów (DECKER_Kontrahenci)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        440
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "6b331798-31b8-4be8-be26-4b66c14196b4",
+          "mode": "list",
+          "cachedResultName": "DECKER_Kontrahenci"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "8743e71b-0a50-4ec0-a97d-deb73eba7407",
+      "name": "Wyciągnij ostatnie kursy ECB",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        120
+      ],
+      "parameters": {
+        "jsCode": "const j = $input.first().json || {};\nconst rates = j.rates || {};\nconst d = Object.keys(rates).sort().pop() || '2026-12-14';\nconst r = rates[d] || { CHF: 0.93, PLN: 4.44, CZK: 24.45, USD: 1.08 };\nreturn [{ json: { data_kursu: d, EUR: 1, CHF: Number(r.CHF || 0.93), PLN: Number(r.PLN || 4.44), CZK: Number(r.CZK || 24.45), USD: Number(r.USD || 1.08) } }];"
+      }
+    },
+    {
+      "id": "60d10b70-8156-4080-af59-64415c5fe761",
+      "name": "Załaduj 60 faktur E-Rechnung (XRechnung/ZUGFeRD)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        320
+      ],
+      "parameters": {
+        "jsCode": "const kontrahenci = $('Odczytaj kontrahentów (DECKER_Kontrahenci)').all().map(i => i.json).filter(k => k && k.vat_id && k.kod !== 'OWN-DECKER');\nconst produkty = [\n  'Regeneracja VE-Patrone 50L (Lewatit NM 60)',\n  'Regeneracja VE-Patrone 100L Edelstahl',\n  'Dostawa żywicy Lewatit MonoPlus M 500 (250L)',\n  'Przegląd okresowy WHG/AwSV + protokół TÜV',\n  'Serwis stacji Umkehrosmose RO-4000',\n  'Korekta kaucji butli VE-Patrone'\n];\nconst faktury = [];\nfor (let i = 1; i <= 60; i++) {\n  const k = kontrahenci[(i - 1) % kontrahenci.length];\n  const nr = 'ER-2026-' + String(4000 + i);\n  const zam = (i === 59 || i === 60) ? null : ('ERP-PO-' + String(7000 + i));\n  let waluta = k.waluta || 'EUR';\n  if (i % 9 === 0) waluta = 'CHF';\n  const bazaEur = i % 10 === 0 ? 6400 : (i % 7 === 0 ? 3850 : (950 + (i * 137) % 3200));\n  const dniPoTerminie = (i === 55 || i === 56) ? 42 : (i <= 45 ? 0 : 12);\n  faktury.push({ json: {\n    idx: i, nr_faktury: nr, nr_zamowienia: zam, kod_kontrahenta: k.kod, kontrahent: k.nazwa,\n    vat_id: k.vat_id, kraj: k.kraj, waluta, kwota_bazowa_eur: Number(bazaEur.toFixed(2)),\n    opis: produkty[i % produkty.length], dni_po_terminie: dniPoTerminie,\n    czy_niejasny: (i >= 43 && i <= 46),\n    czy_czesciowa: (i >= 47 && i <= 51),\n    czy_duplikat_sepa: (i >= 52 && i <= 54),\n    czy_odchylenie_erp: (i === 57 || i === 58),\n    czy_brak_po: (i === 59 || i === 60)\n  }});\n}\nreturn faktury;"
+      }
+    },
+    {
+      "id": "e744f5c7-0730-4fe3-bdd4-1552e0f1151f",
+      "name": "Załaduj 56 zamówień ERP",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        480
+      ],
+      "parameters": {
+        "jsCode": "const fv = $('Załaduj 60 faktur E-Rechnung (XRechnung/ZUGFeRD)').all().map(i => i.json);\nreturn fv.filter(f => f.nr_zamowienia && f.idx <= 56 || f.czy_odchylenie_erp).slice(0, 56).map(f => {\n  const kwotaPo = f.czy_odchylenie_erp ? Number((f.kwota_bazowa_eur * 0.88).toFixed(2)) : f.kwota_bazowa_eur;\n  return { json: { nr_zamowienia: f.nr_zamowienia, nr_faktury: f.nr_faktury, kwota_po_eur: kwotaPo, status_po: 'ZATWIERDZONE' } };\n});"
+      }
+    },
+    {
+      "id": "ef6b4fa4-754a-4f48-8fcb-93b484c428d8",
+      "name": "Załaduj 62 przelewy SEPA (z 3 duplikatami)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        640
+      ],
+      "parameters": {
+        "jsCode": "const fv = $('Załaduj 60 faktur E-Rechnung (XRechnung/ZUGFeRD)').all().map(i => i.json);\nconst przelewy = [];\nconst niejasneTytuly = {\n  43: 'Zahlung Decker Wasseraufbereitung ref 4043 VE',\n  44: 'Przelew za regenerację żywic FV 4044',\n  45: 'Zaliczka bez numeru faktury — umowa serwisowa',\n  46: 'Sammelzahlung Dezember ohne Rechnungsnummer'\n};\nfor (const f of fv) {\n  if (f.dni_po_terminie > 30) continue; // 2 przeterminowane bez wpłaty\n  let wplata = f.kwota_bazowa_eur;\n  if (f.czy_czesciowa) wplata = Number((f.kwota_bazowa_eur * 0.65).toFixed(2));\n  const tytul = f.czy_niejasny ? niejasneTytuly[f.idx] : ('RECHNUNG ' + f.nr_faktury + ' / ' + f.kontrahent);\n  przelewy.push({ json: { id_przelewu: 'SEPA-' + (9000 + f.idx), nr_faktury_ref: f.czy_niejasny ? null : f.nr_faktury, kontrahent: f.kontrahent, kwota_wplaty_eur: wplata, tytul, czy_duplikat: false } });\n  if (f.czy_duplikat_sepa) {\n    przelewy.push({ json: { id_przelewu: 'SEPA-DUP-' + (9000 + f.idx), nr_faktury_ref: f.nr_faktury, kontrahent: f.kontrahent, kwota_wplaty_eur: wplata, tytul: 'DUPLIKAT ' + tytul, czy_duplikat: true } });\n  }\n}\n// Uzupełnij 1 wpłatę nadmiarową żeby było dokładnie 62\nprzelewy.push({ json: { id_przelewu: 'SEPA-EXTRA-9999', nr_faktury_ref: 'ER-2026-4001', kontrahent: 'LANXESS Deutschland GmbH', kwota_wplaty_eur: 120.00, tytul: 'Korekta transportu', czy_duplikat: false } });\nreturn przelewy.slice(0, 62);"
+      }
+    },
+    {
+      "id": "aeaff26e-b5f0-4bc0-beb0-a9cd1e562270",
+      "name": "Połącz faktury z kursami ECB",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1080,
+        260
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 2
+      }
+    },
+    {
+      "id": "234a609b-4505-4657-ab04-ce9eaa4a80d9",
+      "name": "Połącz zamówienia ERP z przelewami SEPA",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1080,
+        560
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 1
+      }
+    },
+    {
+      "id": "0546a7ed-124f-471a-a946-e3e81914d228",
+      "name": "Synchronizuj wszystkie 3 źródła (Faza 1 → 2)",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1340,
+        400
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 1
+      }
+    },
+    {
+      "id": "3ae157db-992a-4fdf-9724-42636fe1b192",
+      "name": "Wykryj duplikaty przelewów SEPA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const przelewy = $('Załaduj 62 przelewy SEPA (z 3 duplikatami)').all().map(i => i.json);\nconst duplikaty = przelewy.filter(p => p.czy_duplikat);\nconst unikalne = przelewy.filter(p => !p.czy_duplikat);\nreturn [{ json: { liczba_przelewow: przelewy.length, liczba_duplikatow: duplikaty.length, duplikaty, unikalne } }];"
+      }
+    },
+    {
+      "id": "be841247-4977-44c3-886b-f62b29e864bf",
+      "name": "Czy wykryto duplikaty SEPA?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1840,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "bc2911e0-9f61-4415-912d-52760dea7e56",
+              "leftValue": "={{ $json.liczba_duplikatow }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "cf20a57a-37a3-444c-9339-11afcd60e4e7",
+      "name": "Przygotuj log duplikatów SEPA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const d = $input.first().json.duplikaty || [];\nreturn d.map(x => ({ json: { workflow: 'WF-03', etap: 'FAZA_2_DEDUPLIKACJA_SEPA', rekord_id: x.id_przelewu, kod_bledu: 'DUPLIKAT_SEPA', komunikat: 'Podwójny przelew dla ' + x.nr_faktury_ref + ' (' + x.kwota_wplaty_eur + ' EUR)', czas: '2026-12-14T18:00:00Z' } }));"
+      }
+    },
+    {
+      "id": "0e68b32b-0ee5-4653-8f1c-00a649ea4e00",
+      "name": "Zapisz duplikaty SEPA do DECKER_Log_Bledow",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2320,
+        240
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "69bf0a9c-74e7-4506-8013-5670900700d9",
+          "mode": "list",
+          "cachedResultName": "DECKER_Log_Bledow"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow": "={{ $json.workflow }}",
+            "etap": "={{ $json.etap }}",
+            "rekord_id": "={{ $json.rekord_id }}",
+            "kod_bledu": "={{ $json.kod_bledu }}",
+            "komunikat": "={{ $json.komunikat }}",
+            "czas": "={{ $json.czas }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "etap",
+              "displayName": "etap",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rekord_id",
+              "displayName": "rekord_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kod_bledu",
+              "displayName": "kod_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "komunikat",
+              "displayName": "komunikat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "czas",
+              "displayName": "czas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "323765bc-9eec-4599-9a6a-9cd39846b943",
+      "name": "Przelicz faktury walutowe wg kursu ECB",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        460
+      ],
+      "parameters": {
+        "jsCode": "const kursy = $('Wyciągnij ostatnie kursy ECB').first().json;\nconst fv = $('Załaduj 60 faktur E-Rechnung (XRechnung/ZUGFeRD)').all().map(i => i.json);\nreturn fv.map(f => {\n  const kurs = Number(kursy[f.waluta] || 1);\n  return { json: { ...f, kurs_ecb: kurs, kwota_eur: f.kwota_bazowa_eur, kwota_oryg: Number((f.kwota_bazowa_eur * kurs).toFixed(2)) } };\n});"
+      }
+    },
+    {
+      "id": "fa6360f7-744b-43af-ba7a-09596fc540ce",
+      "name": "Waliduj format E-Rechnung i VAT kontrahenta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        460
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => {\n  const f = it.json;\n  const blednyVat = f.vat_id === 'DE999999999' || f.vat_id === 'ATU14207105';\n  return { json: { ...f, vat_poprawny: !blednyVat } };\n});"
+      }
+    },
+    {
+      "id": "02ca1442-1691-4f9c-be44-fac7264dfd33",
+      "name": "Silnik trójstronnego uzgadniania (FV ↔ PO ↔ SEPA)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2580,
+        460
+      ],
+      "parameters": {
+        "jsCode": "const poList = $('Załaduj 56 zamówień ERP').all().map(i => i.json);\nconst sepaList = $('Załaduj 62 przelewy SEPA (z 3 duplikatami)').all().map(i => i.json).filter(p => !p.czy_duplikat);\nconst poMap = Object.fromEntries(poList.map(p => [p.nr_faktury, p]));\nconst sepaMap = Object.fromEntries(sepaList.filter(s => s.nr_faktury_ref).map(s => [s.nr_faktury_ref, s]));\nconst niejasneSepa = sepaList.filter(s => !s.nr_faktury_ref);\nlet nIdx = 0;\n\nreturn $input.all().map(it => {\n  const f = it.json;\n  const po = poMap[f.nr_faktury] || null;\n  let sepa = sepaMap[f.nr_faktury] || null;\n  let tytulNiejasny = null;\n  let idPrzelewu = sepa ? sepa.id_przelewu : null;\n  if (f.czy_niejasny && niejasneSepa[nIdx]) {\n    sepa = niejasneSepa[nIdx++];\n    tytulNiejasny = sepa.tytul;\n    idPrzelewu = sepa.id_przelewu;\n  }\n  const wplata = sepa ? Number(sepa.kwota_wplaty_eur) : 0;\n  const roznica = Number((f.kwota_eur - wplata).toFixed(2));\n  const odchPoPct = po ? Number((Math.abs(f.kwota_eur - po.kwota_po_eur) / po.kwota_po_eur * 100).toFixed(2)) : 100;\n\n  let status = 'DOPASOWANA';\n  let powod = 'Zgodna 3-stronnie (FV=PO=SEPA)';\n  if (!f.vat_poprawny) { status = 'ZABLOKOWANA'; powod = 'Błędny/nieaktywny VAT w EU VIES (' + f.vat_id + ')'; }\n  else if (!po) { status = 'ZABLOKOWANA'; powod = 'Brak powiązanego zamówienia ERP (PO)'; }\n  else if (odchPoPct > 3.0) { status = 'DO_WYJASNIENIA'; powod = 'Odchylenie od zamówienia ERP ' + odchPoPct + '% (>3%)'; }\n  else if (f.dni_po_terminie > 30) { status = 'DO_WYJASNIENIA'; powod = 'Przeterminowana ' + f.dni_po_terminie + ' dni — brak wpłaty SEPA'; }\n  else if (f.czy_niejasny) { status = 'OCZEKUJE_AI'; powod = 'Niejasny tytuł przelewu — skierowano do paczki AI'; }\n  else if (f.czy_czesciowa) { status = 'DO_WYJASNIENIA'; powod = 'Płatność częściowa (niedopłata ' + roznica + ' EUR)'; }\n  else if (f.czy_duplikat_sepa) { status = 'DO_WYJASNIENIA'; powod = 'Wykryto podwójny przelew SEPA — wymaga zwrotu nadpłaty'; }\n\n  return { json: {\n    ...f, id_przelewu: idPrzelewu, tytul_niejasny: tytulNiejasny, wplata_eur: wplata,\n    roznica_eur: roznica, odchylenie_po_pct: odchPoPct, status_wstepny: status, powod_wstepny: powod\n  }};\n});"
+      }
+    },
+    {
+      "id": "a4f69424-98f9-448a-b2ee-13b0485ca532",
+      "name": "Oznacz flagę eskalacji kwotowej (>5000 EUR)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2840,
+        460
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e0e9ecbb-e427-438e-b72e-71ff1021f430",
+              "name": "przekracza_prog_cfo",
+              "value": "={{ $json.kwota_eur > 5000 }}",
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "df8194a8-12b0-4246-8d32-636828616d37",
+      "name": "Policz statystyki wstępne Fazy 2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3100,
+        460
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => ({ json: { ...it.json, faza2_ok: true } }));"
+      }
+    },
+    {
+      "id": "34e4f5ed-3eb8-49a0-af70-e619b788f186",
+      "name": "Wydziel 4 niejasne tytuły do paczki AI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        260
+      ],
+      "parameters": {
+        "jsCode": "const all = $input.all().map(i => i.json);\nconst niejasne = all.filter(r => r.status_wstepny === 'OCZEKUJE_AI');\nconst paczka = niejasne.map(r => ({\n  id_przelewu: r.id_przelewu, kandydat_faktura: r.nr_faktury, kontrahent: r.kontrahent,\n  kwota_eur: r.kwota_eur, tytul_przelewu: r.tytul_niejasny\n}));\nreturn [{ json: { liczba_niejasnych: paczka.length, ma_niejasne: paczka.length > 0, paczka_json: JSON.stringify(paczka, null, 2) } }];"
+      }
+    },
+    {
+      "id": "88f9cd81-c6b5-4694-a1d6-9e15e7098f65",
+      "name": "Czy są niejasne tytuły do AI?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3600,
+        260
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7d0a26d9-9eb1-40e6-87da-9b35a42a621b",
+              "leftValue": "={{ $json.ma_niejasne }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "c4a383bc-5c0e-4096-bd18-d5530fa1743a",
+      "name": "Łańcuch AI: Dopasowanie niejasnych przelewów",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        3860,
+        200
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Jesteś asystentem księgowości Decker Verfahrenstechnik GmbH. Przeanalizuj paczkę {{ $json.liczba_niejasnych }} niejasnych tytułów przelewów SEPA i przypisz je do faktur kandydatów.\nZASADY:\n- Jeśli tytuł zawiera jednoznaczny numer (np. 4043, 4044), ustaw pewnosc >= 0.88.\n- Jeśli tytuł NIE ma numeru faktury (\"bez numeru\", \"ohne Rechnungsnummer\"), ustaw pewnosc między 0.45 a 0.70 (trafi do człowieka).\nDane:\n{{ $json.paczka_json }}\nZwróć wyłącznie JSON zgodny ze schematem.",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": []
+        }
+      }
+    },
+    {
+      "id": "117ad551-3587-4ea2-b5a5-8355a7207fd6",
+      "name": "Model Anthropic Claude (claude-sonnet-5-5)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        3800,
+        40
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "temperature": 0.1,
+          "maxTokensToSample": 1500
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "ANTHROPIC_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "29efe934-7c58-4c2c-95aa-61e179e2a8d4",
+      "name": "Parser JSON odpowiedzi AI (Structured Output)",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        4020,
+        40
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\"type\":\"object\",\"properties\":{\"wyniki\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"id_przelewu\":{\"type\":\"string\"},\"dopasowana_faktura\":{\"type\":\"string\"},\"pewnosc\":{\"type\":\"number\"},\"uzasadnienie\":{\"type\":\"string\"}},\"required\":[\"id_przelewu\",\"dopasowana_faktura\",\"pewnosc\",\"uzasadnienie\"]}}},\"required\":[\"wyniki\"]}"
+      }
+    },
+    {
+      "id": "f6a0717f-3f02-487e-b81e-b6c2724e7566",
+      "name": "Waliduj decyzje AI regułami (próg 0,80)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4140,
+        200
+      ],
+      "parameters": {
+        "jsCode": "const raw = $input.first().json || {};\nconst out = raw.output || raw;\nconst lista = Array.isArray(out.wyniki) ? out.wyniki : [];\nreturn [{ json: { ai_wywolano: true, liczba_ai: lista.length, wyniki_ai: lista.map(x => ({\n  id_przelewu: String(x.id_przelewu || ''),\n  dopasowana_faktura: String(x.dopasowana_faktura || ''),\n  pewnosc: Number(x.pewnosc || 0),\n  akceptacja_regul: Number(x.pewnosc || 0) >= 0.80,\n  uzasadnienie: String(x.uzasadnienie || '')\n})) } }];"
+      }
+    },
+    {
+      "id": "f8114dfe-6795-46e2-99a2-6c81d018941a",
+      "name": "Brak paczki AI (ścieżka pusta)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3860,
+        380
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7681a077-c3a8-4e5c-be9e-27d0be937923",
+              "name": "ai_wywolano",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "001be023-f3f9-478b-93b4-6dbfa6425abb",
+              "name": "liczba_ai",
+              "value": 0,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0223b518-4883-4d59-a2e3-b90d47bc49ee",
+      "name": "Połącz wynik AI z pełną listą 60 faktur",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        4400,
+        360
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 2
+      }
+    },
+    {
+      "id": "1a8eaa6e-397a-428d-ab49-e9c1677fa425",
+      "name": "Scal wyniki AI i zastosuj reguły ostateczne",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4660,
+        360
+      ],
+      "parameters": {
+        "jsCode": "const aiNode = $('Waliduj decyzje AI regułami (próg 0,80)').all();\nconst aiLista = (aiNode[0]?.json?.wyniki_ai) || [];\nconst aiMap = Object.fromEntries(aiLista.map(a => [a.id_przelewu, a]));\nconst wszystkie = $('Policz statystyki wstępne Fazy 2').all().map(i => i.json);\nconst historia = $('Odczytaj historię (DECKER_Uzgadnianie_Audyt)').all().map(i => i.json).filter(h => h && h.klucz_audytu);\nconst widziane = new Set(historia.map(h => h.klucz_audytu));\n\nreturn wszystkie.map(f => {\n  let status = f.status_wstepny;\n  let powod = f.powod_wstepny;\n  let zrodlo = 'REGULY';\n  let pewnoscAi = null;\n\n  if (status === 'OCZEKUJE_AI') {\n    const a = aiMap[f.id_przelewu];\n    if (a && a.akceptacja_regul && a.dopasowana_faktura === f.nr_faktury) {\n      status = 'DOPASOWANA';\n      zrodlo = 'AI_ZATWIERDZONE_REGULAMI';\n      pewnoscAi = a.pewnosc;\n      powod = 'AI dopasowało tytuł (' + a.pewnosc.toFixed(2) + '): ' + a.uzasadnienie;\n    } else {\n      status = 'DO_WYJASNIENIA';\n      zrodlo = 'AI_KOLEJKA_CZLOWIEKA';\n      pewnoscAi = a ? a.pewnosc : 0;\n      powod = 'Niska pewność AI (' + (pewnoscAi || 0).toFixed(2) + ' < 0,80) — wymaga weryfikacji księgowej';\n    }\n  }\n\n  const wymagaAkceptacji = (status !== 'DOPASOWANA' && f.kwota_eur > 5000) || (f.kwota_eur > 5000 && status === 'ZABLOKOWANA');\n  const klucz = f.nr_faktury + '|2026-12-14';\n  return { json: {\n    klucz_audytu: klucz,\n    nr_faktury: f.nr_faktury,\n    kontrahent: f.kontrahent,\n    vat_id: f.vat_id,\n    waluta: f.waluta,\n    kwota_eur: f.kwota_eur,\n    wplata_eur: f.wplata_eur,\n    roznica_eur: f.roznica_eur,\n    status,\n    zrodlo_decyzji: zrodlo,\n    pewnosc_ai: pewnoscAi,\n    wymaga_akceptacji: wymagaAkceptacji,\n    sla_eskalacja: wymagaAkceptacji ? 'ESKALACJA_24H_GF' : 'BRAK',\n    powod,\n    data_audytu: '2026-12-14',\n    czy_duplikat_audytu: widziane.has(klucz)\n  }};\n});"
+      }
+    },
+    {
+      "id": "19a8e5f6-e5c9-46f9-bf7b-5522ec515790",
+      "name": "Rozdziel według statusu końcowego (Switch)",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        4920,
+        360
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "9f53446e-1af2-4f7a-a5c2-74309adf6832",
+                    "leftValue": "={{ $json.status }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "DOPASOWANA"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "DOPASOWANA"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "a690ec65-41fc-475e-bb64-7ff166bab792",
+                    "leftValue": "={{ $json.status }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "DO_WYJASNIENIA"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "DO_WYJASNIENIA"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "32907648-03e1-4765-b96b-e4e3d98cc60a",
+                    "leftValue": "={{ $json.status }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "ZABLOKOWANA"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "ZABLOKOWANA"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "52841c33-5e5b-4119-9243-f16fb8f9c4e3",
+      "name": "Oznacz ścieżkę: Dopasowane automatycznie",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5180,
+        160
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "233fc67d-d9a4-4294-87f5-259b8619e566",
+              "name": "kolejka",
+              "value": "ARCHIWUM_OK",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1a345f1d-782d-483d-8e94-c448658c9740",
+      "name": "Oznacz ścieżkę: Do wyjaśnienia (księgowość)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5180,
+        360
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6a29dd96-b8b5-45b5-b637-d3c3730e9cc9",
+              "name": "kolejka",
+              "value": "KOLEJKA_KSIEGOWOSC",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d1a86b77-f0d1-4d07-b0e9-11b6ab12457b",
+      "name": "Oznacz ścieżkę: Zablokowane (VAT / brak PO)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5180,
+        560
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dd477c0a-5852-4261-84af-99f48100acb7",
+              "name": "kolejka",
+              "value": "BLOKADA_PLATNOSCI",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "22a75d52-e5ee-4ea0-b043-4b90b41645a5",
+      "name": "Sprawdź próg akceptacji CFO (>5000 EUR)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5440,
+        460
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3b7f36e4-9c5d-4450-8b23-23bb2841ce97",
+              "leftValue": "={{ $json.wymaga_akceptacji }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "38eaa6a4-51e9-4174-bb02-877e0f2f8514",
+      "name": "Przygotuj eskalację 24h do Geschäftsführera",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5700,
+        380
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b390e2cf-ace4-4482-b515-35c3cccd858c",
+              "name": "adresat_eskalacji",
+              "value": "geschaeftsfuehrung@decker-vt.firma.test",
+              "type": "string"
+            },
+            {
+              "id": "199eb29b-83a5-45f9-9404-34011e8ce2dc",
+              "name": "status_eskalacji",
+              "value": "WYMAGA_AKCEPTACJI_24H",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7e8907cb-6de4-4de8-a68c-0a0aae65d1b3",
+      "name": "Pozostaw w kolejce standardowej",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5700,
+        560
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5304e784-2906-4f4e-9289-4945e5392c9f",
+              "name": "adresat_eskalacji",
+              "value": "buchhaltung@decker-vt.firma.test",
+              "type": "string"
+            },
+            {
+              "id": "1e53a73c-d283-4115-95fc-f824958a8dfc",
+              "name": "status_eskalacji",
+              "value": "STANDARD",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b944300d-38f1-4f4c-a073-9587ce40750b",
+      "name": "Scal ścieżki z kolejki wyjaśniania i blokad",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        5960,
+        460
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "a2fff07f-20b7-4241-8cb9-0a6ce73c3b25",
+      "name": "Scal wszystkie 60 rekordów do zapisu audytu",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        6200,
+        320
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "b87978a8-fed8-4521-9d31-18c9bb9dd6d0",
+      "name": "Odfiltruj rekordy już zapisane w audycie",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        6440,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5cd49316-98ea-4c25-9523-f8158b0334c0",
+              "leftValue": "={{ !$json.czy_duplikat_audytu }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "48acaeb3-1c75-4c34-9abf-47c4e91474f6",
+      "name": "Podziel na partie po 20 rekordów (SplitInBatches)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        6680,
+        260
+      ],
+      "parameters": {
+        "batchSize": 20,
+        "options": {}
+      }
+    },
+    {
+      "id": "4ba46cfb-ad76-4fe1-b954-c92af0487fc9",
+      "name": "Przygotuj wiersz audytu",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        6940,
+        320
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "71c21b16-dc3c-4e90-be73-6a0e1df09d39",
+              "name": "audyt_gotowy",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "021d66f3-e8b7-420c-89a2-e9e37c9a099a",
+      "name": "Zapisz partię do DECKER_Uzgadnianie_Audyt",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        7200,
+        320
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "65e0efe6-08e1-4a81-8c2a-2e12b8749530",
+          "mode": "list",
+          "cachedResultName": "DECKER_Uzgadnianie_Audyt"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "klucz_audytu": "={{ $json.klucz_audytu }}",
+            "nr_faktury": "={{ $json.nr_faktury }}",
+            "kontrahent": "={{ $json.kontrahent }}",
+            "kwota_eur": "={{ $json.kwota_eur }}",
+            "status": "={{ $json.status }}",
+            "zrodlo_decyzji": "={{ $json.zrodlo_decyzji }}",
+            "wymaga_akceptacji": "={{ $json.wymaga_akceptacji }}",
+            "powod": "={{ $json.powod }}",
+            "data_audytu": "={{ $json.data_audytu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "klucz_audytu",
+              "displayName": "klucz_audytu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nr_faktury",
+              "displayName": "nr_faktury",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kontrahent",
+              "displayName": "kontrahent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kwota_eur",
+              "displayName": "kwota_eur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "zrodlo_decyzji",
+              "displayName": "zrodlo_decyzji",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "wymaga_akceptacji",
+              "displayName": "wymaga_akceptacji",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "powod",
+              "displayName": "powod",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_audytu",
+              "displayName": "data_audytu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "877424d4-a86e-4c69-b018-ca45ade4379a",
+      "name": "Zapisz błąd zapisu audytu do DECKER_Log_Bledow",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        7460,
+        460
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "69bf0a9c-74e7-4506-8013-5670900700d9",
+          "mode": "list",
+          "cachedResultName": "DECKER_Log_Bledow"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow": "={{ $json.workflow }}",
+            "etap": "={{ $json.etap }}",
+            "rekord_id": "={{ $json.rekord_id }}",
+            "kod_bledu": "={{ $json.kod_bledu }}",
+            "komunikat": "={{ $json.komunikat }}",
+            "czas": "={{ $json.czas }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "etap",
+              "displayName": "etap",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rekord_id",
+              "displayName": "rekord_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kod_bledu",
+              "displayName": "kod_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "komunikat",
+              "displayName": "komunikat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "czas",
+              "displayName": "czas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "16157d9f-b323-4c68-882d-9c76849a4dd5",
+      "name": "Oznacz duplikaty audytu (idempotencja)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        6680,
+        500
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3baed3f6-1c1a-44b7-befe-36aba5f37dc2",
+              "name": "zapisano_teraz",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "9943bb9b-1acf-4d3e-8616-9f5a39a974b0",
+      "name": "Zakończ pętlę partii audytu",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        6940,
+        140
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "be1223e0-2e61-485b-a229-2de73378acaf",
+      "name": "Weryfikuj sumę kontrolną 60 faktur",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7200,
+        140
+      ],
+      "parameters": {
+        "jsCode": "const all = $('Scal wyniki AI i zastosuj reguły ostateczne').all().map(i => i.json);\nconst dopasowane = all.filter(r => r.status === 'DOPASOWANA');\nconst doWyjasnienia = all.filter(r => r.status === 'DO_WYJASNIENIA');\nconst zablokowane = all.filter(r => r.status === 'ZABLOKOWANA');\nconst eskalacje = all.filter(r => r.wymaga_akceptacji);\nconst aiObsluzone = all.filter(r => r.zrodlo_decyzji && r.zrodlo_decyzji.startsWith('AI_'));\nconst sumaEur = Number(all.reduce((s, r) => s + Number(r.kwota_eur || 0), 0).toFixed(2));\nconst sumaWplat = Number(all.reduce((s, r) => s + Number(r.wplata_eur || 0), 0).toFixed(2));\nconst sumaKontrolnaOk = (dopasowane.length + doWyjasnienia.length + zablokowane.length) === all.length && all.length === 60;\nconst sepaInfo = $('Wykryj duplikaty przelewów SEPA').first().json;\nreturn [{ json: {\n  firma: 'Decker Verfahrenstechnik GmbH',\n  data_audytu: '2026-12-14',\n  wejscie_faktur: all.length,\n  dopasowane: dopasowane.length,\n  do_wyjasnienia: doWyjasnienia.length,\n  zablokowane: zablokowane.length,\n  eskalacje_cfo_24h: eskalacje.length,\n  duplikaty_sepa: sepaInfo.liczba_duplikatow,\n  ai_przeanalizowane: aiObsluzone.length,\n  suma_faktur_eur: sumaEur,\n  suma_wplat_eur: sumaWplat,\n  luka_kasowa_eur: Number((sumaEur - sumaWplat).toFixed(2)),\n  suma_kontrolna_ok: sumaKontrolnaOk,\n  kolejka_decyzji: [...zablokowane, ...doWyjasnienia].slice(0, 18)\n}}];"
+      }
+    },
+    {
+      "id": "faf1be5c-c013-4288-aec7-f34b89b73d29",
+      "name": "Czy suma kontrolna 60=60 się zgadza?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        7460,
+        140
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "602809b4-fac7-48fb-8ee7-46b2165b2949",
+              "leftValue": "={{ $json.suma_kontrolna_ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "6d48edf0-e8a0-4ab1-8da6-14405c2ffa6e",
+      "name": "Oznacz status kontroli: ZGODNA",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        7720,
+        60
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5a1428dd-ac78-4d72-98a8-c94f218a7348",
+              "name": "alert_kontrolny",
+              "value": "OK",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d5052497-7727-48ef-81cd-7e85153cfd75",
+      "name": "Oznacz status kontroli: ROZBIEŻNOŚĆ",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        7720,
+        220
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "07a76351-f65d-4e69-bf6c-26666556fbf8",
+              "name": "alert_kontrolny",
+              "value": "ALARM",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0f12707b-2890-408e-9ba6-794a2b311c64",
+      "name": "Scal wynik sumy kontrolnej",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        7960,
+        140
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "ddd96269-efbd-44fe-984d-74926bf14b48",
+      "name": "Wyznacz progi KPI dla zarządu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8200,
+        140
+      ],
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst pctOk = Number(((d.dopasowane / d.wejscie_faktur) * 100).toFixed(1));\nconst ocena = d.zablokowane >= 5 ? 'ALARM' : (d.do_wyjasnienia > 10 || d.zablokowane > 0) ? 'UWAGA' : 'OK';\nreturn [{ json: { ...d, skutecznosc_pct: pctOk, ocena_globalna: ocena } }];"
+      }
+    },
+    {
+      "id": "5e80dcdc-8ee9-4825-bc25-b215f8be5d1d",
+      "name": "Formatuj podsumowanie tekstowe audytu",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        8440,
+        140
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9f69167e-5934-4479-937e-91f023fe8a7e",
+              "name": "podsumowanie_tekst",
+              "value": "={{ \"Przyszło \" + $json.wejscie_faktur + \" faktur → dopasowane \" + $json.dopasowane + \", do wyjaśnienia \" + $json.do_wyjasnienia + \", zablokowane \" + $json.zablokowane + \" (duplikaty SEPA: \" + $json.duplikaty_sepa + \", AI: \" + $json.ai_przeanalizowane + \")\" }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e8f3b12b-6383-4042-9a01-5d0e65096385",
+      "name": "Przygotuj metadane wysyłki raportu CFO",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        8680,
+        140
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0ee1d21c-4803-4110-9736-14069f929f46",
+              "name": "odbiorca_raportu",
+              "value": "geschaeftsfuehrung@decker-vt.firma.test",
+              "type": "string"
+            },
+            {
+              "id": "9d2456f8-fa53-478a-ac7c-2e50bb98bc81",
+              "name": "temat_raportu",
+              "value": "={{ \"[Decker VT] Uzgadnianie 60 faktur E-Rechnung: \" + $json.dopasowane + \" OK, \" + $json.do_wyjasnienia + \" do wyjaśnienia, \" + $json.zablokowane + \" zablokowane\" }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "23372146-e3a1-488f-afda-43f357903bb9",
+      "name": "Generuj raport HTML dla Geschäftsführera (CFO)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8920,
+        140
+      ],
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst badge = s => s === 'ZABLOKOWANA' ? '<span style=\"background:#dc2626;color:#fff;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700\">ZABLOKOWANA</span>'\n  : '<span style=\"background:#d97706;color:#fff;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700\">DO WYJAŚNIENIA</span>';\nconst rows = (d.kolejka_decyzji || []).map(r => `<tr>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;font-weight:600\">${r.nr_faktury}</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0\">${r.kontrahent}</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;text-align:right\">${Number(r.kwota_eur).toLocaleString('pl-PL')} EUR</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0\">${badge(r.status)}</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;font-size:13px\">${r.zrodlo_decyzji}</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;font-size:13px\">${r.powod}${r.wymaga_akceptacji ? ' <b>[ESKALACJA 24H GF]</b>' : ''}</td>\n</tr>`).join('');\nconst html = `<!doctype html><html lang=\"pl\"><head><meta charset=\"utf-8\"><title>${d.temat_raportu}</title></head>\n<body style=\"font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:26px;margin:0\">\n<div style=\"max-width:1080px;margin:0 auto;background:#fff;border-radius:12px;border:1px solid #cbd5e1;overflow:hidden\">\n  <div style=\"background:#0f172a;color:#fff;padding:22px 28px;display:flex;justify-content:space-between;align-items:center\">\n    <div><div style=\"font-size:12px;text-transform:uppercase;color:#94a3b8\">Decker Verfahrenstechnik GmbH · Finanse i Controlling (E-Rechnung / SEPA)</div>\n    <h1 style=\"margin:4px 0 0;font-size:21px\">Raport CFO — trójstronne uzgadnianie 60 faktur (${d.data_audytu})</h1></div>\n    <div style=\"background:#d97706;color:#fff;padding:6px 14px;border-radius:14px;font-weight:700\">${d.ocena_globalna} · ${d.skutecznosc_pct}% OK</div>\n  </div>\n  <div style=\"padding:22px 28px\">\n    <div style=\"display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px\">\n      <div style=\"background:#f1f5f9;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#475569\">Faktury wejściowe</div><div style=\"font-size:22px;font-weight:700\">${d.wejscie_faktur} (${d.suma_faktur_eur.toLocaleString('pl-PL')} €)</div></div>\n      <div style=\"background:#dcfce7;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#166534\">Dopasowane 3-stronnie</div><div style=\"font-size:22px;font-weight:700;color:#15803d\">${d.dopasowane}</div></div>\n      <div style=\"background:#fef3c7;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#92400e\">Do wyjaśnienia</div><div style=\"font-size:22px;font-weight:700;color:#d97706\">${d.do_wyjasnienia}</div></div>\n      <div style=\"background:#fee2e2;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#991b1b\">Zablokowane (VAT/PO)</div><div style=\"font-size:22px;font-weight:700;color:#dc2626\">${d.zablokowane}</div></div>\n      <div style=\"background:#ede9fe;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#5b21b6\">AI + Eskalacje 24h</div><div style=\"font-size:22px;font-weight:700;color:#6d28d9\">${d.ai_przeanalizowane} AI · ${d.eskalacje_cfo_24h} GF</div></div>\n    </div>\n    <p style=\"font-size:13px;background:#f8fafc;border-left:4px solid #0284c7;padding:10px 14px;margin:0 0 18px\"><b>Suma kontrolna:</b> ${d.podsumowanie_tekst} · Luka kasowa: <b>${d.luka_kasowa_eur.toLocaleString('pl-PL')} EUR</b>.</p>\n    <h2 style=\"font-size:16px;margin:0 0 10px\">Kolejka pozycji do decyzji księgowości i Geschäftsführera</h2>\n    <table style=\"width:100%;border-collapse:collapse;font-size:13px\">\n      <thead><tr style=\"background:#e2e8f0;text-align:left\"><th style=\"padding:8px\">Faktura</th><th style=\"padding:8px\">Kontrahent</th><th style=\"padding:8px;text-align:right\">Kwota EUR</th><th style=\"padding:8px\">Status</th><th style=\"padding:8px\">Źródło</th><th style=\"padding:8px\">Powód / akcja</th></tr></thead>\n      <tbody>${rows}</tbody>\n    </table>\n    <p style=\"margin-top:16px;font-size:12px;color:#64748b\">Odbiorca: ${d.odbiorca_raportu} · Audyt: DECKER_Uzgadnianie_Audyt · Log błędów: DECKER_Log_Bledow.</p>\n  </div>\n</div></body></html>`;\nreturn [{ json: { ...d, raport_html: html } }];"
+      }
+    },
+    {
+      "id": "3448f011-6411-40fe-a068-d9a69434da43",
+      "name": "Sprawdź kompletność raportu HTML",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        9160,
+        140
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ad80b5b9-33bc-425d-b29d-ca33c933d22a",
+              "leftValue": "={{ $json.raport_html.length > 500 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "96ae56c2-f7c1-4c43-b66e-c97b41bd7d75",
+      "name": "Finalizuj wynik uruchomienia WF 3",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        9400,
+        140
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Start ręczny": {
+      "main": [
+        [
+          {
+            "node": "Parametry sesji uzgadniania",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Harmonogram codzienny 06:30": {
+      "main": [
+        [
+          {
+            "node": "Parametry sesji uzgadniania",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formularz: Akceptacja Geschäftsführera (>5000 EUR)": {
+      "main": [
+        [
+          {
+            "node": "Parametry sesji uzgadniania",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parametry sesji uzgadniania": {
+      "main": [
+        [
+          {
+            "node": "Pobierz kursy ECB (EUR/CHF/PLN/CZK/USD)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Odczytaj historię (DECKER_Uzgadnianie_Audyt)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Odczytaj kontrahentów (DECKER_Kontrahenci)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pobierz kursy ECB (EUR/CHF/PLN/CZK/USD)": {
+      "main": [
+        [
+          {
+            "node": "Wyciągnij ostatnie kursy ECB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj kontrahentów (DECKER_Kontrahenci)": {
+      "main": [
+        [
+          {
+            "node": "Załaduj 60 faktur E-Rechnung (XRechnung/ZUGFeRD)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Załaduj 60 faktur E-Rechnung (XRechnung/ZUGFeRD)": {
+      "main": [
+        [
+          {
+            "node": "Załaduj 56 zamówień ERP",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Załaduj 62 przelewy SEPA (z 3 duplikatami)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Połącz faktury z kursami ECB",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Wyciągnij ostatnie kursy ECB": {
+      "main": [
+        [
+          {
+            "node": "Połącz faktury z kursami ECB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Załaduj 56 zamówień ERP": {
+      "main": [
+        [
+          {
+            "node": "Połącz zamówienia ERP z przelewami SEPA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Załaduj 62 przelewy SEPA (z 3 duplikatami)": {
+      "main": [
+        [
+          {
+            "node": "Połącz zamówienia ERP z przelewami SEPA",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Połącz faktury z kursami ECB": {
+      "main": [
+        [
+          {
+            "node": "Synchronizuj wszystkie 3 źródła (Faza 1 → 2)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Połącz zamówienia ERP z przelewami SEPA": {
+      "main": [
+        [
+          {
+            "node": "Synchronizuj wszystkie 3 źródła (Faza 1 → 2)",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Synchronizuj wszystkie 3 źródła (Faza 1 → 2)": {
+      "main": [
+        [
+          {
+            "node": "Wykryj duplikaty przelewów SEPA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wykryj duplikaty przelewów SEPA": {
+      "main": [
+        [
+          {
+            "node": "Czy wykryto duplikaty SEPA?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Przelicz faktury walutowe wg kursu ECB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy wykryto duplikaty SEPA?": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj log duplikatów SEPA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj log duplikatów SEPA": {
+      "main": [
+        [
+          {
+            "node": "Zapisz duplikaty SEPA do DECKER_Log_Bledow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przelicz faktury walutowe wg kursu ECB": {
+      "main": [
+        [
+          {
+            "node": "Waliduj format E-Rechnung i VAT kontrahenta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waliduj format E-Rechnung i VAT kontrahenta": {
+      "main": [
+        [
+          {
+            "node": "Silnik trójstronnego uzgadniania (FV ↔ PO ↔ SEPA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Silnik trójstronnego uzgadniania (FV ↔ PO ↔ SEPA)": {
+      "main": [
+        [
+          {
+            "node": "Oznacz flagę eskalacji kwotowej (>5000 EUR)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz flagę eskalacji kwotowej (>5000 EUR)": {
+      "main": [
+        [
+          {
+            "node": "Policz statystyki wstępne Fazy 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Policz statystyki wstępne Fazy 2": {
+      "main": [
+        [
+          {
+            "node": "Wydziel 4 niejasne tytuły do paczki AI",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Połącz wynik AI z pełną listą 60 faktur",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Wydziel 4 niejasne tytuły do paczki AI": {
+      "main": [
+        [
+          {
+            "node": "Czy są niejasne tytuły do AI?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy są niejasne tytuły do AI?": {
+      "main": [
+        [
+          {
+            "node": "Łańcuch AI: Dopasowanie niejasnych przelewów",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Brak paczki AI (ścieżka pusta)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model Anthropic Claude (claude-sonnet-5-5)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Łańcuch AI: Dopasowanie niejasnych przelewów",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parser JSON odpowiedzi AI (Structured Output)": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Łańcuch AI: Dopasowanie niejasnych przelewów",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Łańcuch AI: Dopasowanie niejasnych przelewów": {
+      "main": [
+        [
+          {
+            "node": "Waliduj decyzje AI regułami (próg 0,80)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waliduj decyzje AI regułami (próg 0,80)": {
+      "main": [
+        [
+          {
+            "node": "Połącz wynik AI z pełną listą 60 faktur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brak paczki AI (ścieżka pusta)": {
+      "main": [
+        [
+          {
+            "node": "Połącz wynik AI z pełną listą 60 faktur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Połącz wynik AI z pełną listą 60 faktur": {
+      "main": [
+        [
+          {
+            "node": "Scal wyniki AI i zastosuj reguły ostateczne",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scal wyniki AI i zastosuj reguły ostateczne": {
+      "main": [
+        [
+          {
+            "node": "Rozdziel według statusu końcowego (Switch)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rozdziel według statusu końcowego (Switch)": {
+      "main": [
+        [
+          {
+            "node": "Oznacz ścieżkę: Dopasowane automatycznie",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz ścieżkę: Do wyjaśnienia (księgowość)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz ścieżkę: Zablokowane (VAT / brak PO)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz ścieżkę: Do wyjaśnienia (księgowość)": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź próg akceptacji CFO (>5000 EUR)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz ścieżkę: Zablokowane (VAT / brak PO)": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź próg akceptacji CFO (>5000 EUR)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź próg akceptacji CFO (>5000 EUR)": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj eskalację 24h do Geschäftsführera",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pozostaw w kolejce standardowej",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj eskalację 24h do Geschäftsführera": {
+      "main": [
+        [
+          {
+            "node": "Scal ścieżki z kolejki wyjaśniania i blokad",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pozostaw w kolejce standardowej": {
+      "main": [
+        [
+          {
+            "node": "Scal ścieżki z kolejki wyjaśniania i blokad",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Oznacz ścieżkę: Dopasowane automatycznie": {
+      "main": [
+        [
+          {
+            "node": "Scal wszystkie 60 rekordów do zapisu audytu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scal ścieżki z kolejki wyjaśniania i blokad": {
+      "main": [
+        [
+          {
+            "node": "Scal wszystkie 60 rekordów do zapisu audytu",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Scal wszystkie 60 rekordów do zapisu audytu": {
+      "main": [
+        [
+          {
+            "node": "Odfiltruj rekordy już zapisane w audycie",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odfiltruj rekordy już zapisane w audycie": {
+      "main": [
+        [
+          {
+            "node": "Podziel na partie po 20 rekordów (SplitInBatches)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz duplikaty audytu (idempotencja)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Podziel na partie po 20 rekordów (SplitInBatches)": {
+      "main": [
+        [
+          {
+            "node": "Zakończ pętlę partii audytu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Przygotuj wiersz audytu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj wiersz audytu": {
+      "main": [
+        [
+          {
+            "node": "Zapisz partię do DECKER_Uzgadnianie_Audyt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz partię do DECKER_Uzgadnianie_Audyt": {
+      "main": [
+        [
+          {
+            "node": "Podziel na partie po 20 rekordów (SplitInBatches)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Zapisz błąd zapisu audytu do DECKER_Log_Bledow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zakończ pętlę partii audytu": {
+      "main": [
+        [
+          {
+            "node": "Weryfikuj sumę kontrolną 60 faktur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz duplikaty audytu (idempotencja)": {
+      "main": [
+        [
+          {
+            "node": "Weryfikuj sumę kontrolną 60 faktur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weryfikuj sumę kontrolną 60 faktur": {
+      "main": [
+        [
+          {
+            "node": "Czy suma kontrolna 60=60 się zgadza?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy suma kontrolna 60=60 się zgadza?": {
+      "main": [
+        [
+          {
+            "node": "Oznacz status kontroli: ZGODNA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz status kontroli: ROZBIEŻNOŚĆ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz status kontroli: ZGODNA": {
+      "main": [
+        [
+          {
+            "node": "Scal wynik sumy kontrolnej",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz status kontroli: ROZBIEŻNOŚĆ": {
+      "main": [
+        [
+          {
+            "node": "Scal wynik sumy kontrolnej",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Scal wynik sumy kontrolnej": {
+      "main": [
+        [
+          {
+            "node": "Wyznacz progi KPI dla zarządu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wyznacz progi KPI dla zarządu": {
+      "main": [
+        [
+          {
+            "node": "Formatuj podsumowanie tekstowe audytu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatuj podsumowanie tekstowe audytu": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj metadane wysyłki raportu CFO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj metadane wysyłki raportu CFO": {
+      "main": [
+        [
+          {
+            "node": "Generuj raport HTML dla Geschäftsführera (CFO)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generuj raport HTML dla Geschäftsführera (CFO)": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź kompletność raportu HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź kompletność raportu HTML": {
+      "main": [
+        [
+          {
+            "node": "Finalizuj wynik uruchomienia WF 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

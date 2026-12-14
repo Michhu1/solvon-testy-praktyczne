@@ -1,0 +1,234 @@
+{
+  "name": "[Noc 2026-12-14] SUB-1. Kalkulator regeneracji VE-Patronen, taryfy WHG i marży ofertowej",
+  "nodes": [
+    {
+      "id": "80f3dbbe-ddc7-4156-966e-3f695b71a94c",
+      "name": "Start z workflowu nadrzędnego",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        80,
+        300
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "ddefb479-6573-4a3e-bdf2-92f9c163c4fe",
+      "name": "Normalizuj parametry kalkulacji",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        300
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map((it, idx) => {\n  const d = it.json || {};\n  return { json: {\n    _idx: idx,\n    tryb: String(d.tryb || 'REGENERACJA').toUpperCase(),\n    rekord_id: String(d.rekord_id || d.nr_partii || d.nr_zgloszenia || ('REC-' + (idx + 1))),\n    typ_butli: String(d.typ_butli || 'VE-50L-GfK'),\n    pojemnosc_l: Number(d.pojemnosc_l || 50),\n    zywica: String(d.zywica || 'Lewatit NM 60'),\n    klasa_wody: String(d.klasa_wody || 'VE_STANDARD'),\n    czy_odrzut: Boolean(d.czy_odrzut),\n    czy_whg: Boolean(d.czy_whg),\n    kategoria_rfq: String(d.kategoria_rfq || 'WYMIANA_VE'),\n    liczba_jednostek: Number(d.liczba_jednostek || 1),\n    kraj: String(d.kraj || 'DE')\n  }};\n});"
+      }
+    },
+    {
+      "id": "d8911c62-402e-449f-83cf-f7452ca93899",
+      "name": "Cennik bazowy Decker VT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const stawki = {\n  REGENERACJA_L: 2.15,\n  CHEMIA_HCL_NAOH_L: 0.65,\n  ZYWICA_UZUPELNIENIE_L: 0.45,\n  PRZEGLAD_WHG_BAZA: 680,\n  SERWIS_RO_EDI_BAZA: 1450,\n  INSTALACJA_SAT_CP_BAZA: 14800,\n  WYMIANA_VE_BAZA: 240,\n  TRANSPORT_DE: 45,\n  TRANSPORT_EU: 125\n};\nreturn $input.all().map(it => ({ json: { ...it.json, stawki } }));"
+      }
+    },
+    {
+      "id": "35e4d225-da65-411e-b574-341367c47667",
+      "name": "Wylicz koszty bezpośrednie i chemię",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        300
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => {\n  const d = it.json;\n  const s = d.stawki;\n  let kosztBezposredni = 0;\n  let opis = '';\n  if (d.tryb === 'REGENERACJA') {\n    const reg = d.pojemnosc_l * (s.REGENERACJA_L + s.CHEMIA_HCL_NAOH_L + s.ZYWICA_UZUPELNIENIE_L);\n    const transport = d.kraj === 'DE' ? s.TRANSPORT_DE : s.TRANSPORT_EU;\n    const strataOdrzutu = d.czy_odrzut ? reg * 0.85 : 0;\n    kosztBezposredni = Number((reg + transport + strataOdrzutu).toFixed(2));\n    opis = 'Regeneracja ' + d.pojemnosc_l + 'L (' + d.zywica + ')' + (d.czy_odrzut ? ' + koszt ponownej regeneracji' : '');\n  } else {\n    let baza = s.WYMIANA_VE_BAZA;\n    if (d.kategoria_rfq === 'AWARIA_WHG' || d.kategoria_rfq === 'PRZEGLAD_TUV_WHG') baza = s.PRZEGLAD_WHG_BAZA;\n    else if (d.kategoria_rfq === 'AWARIA_RO_EDI') baza = s.SERWIS_RO_EDI_BAZA;\n    else if (d.kategoria_rfq === 'RFQ_NOWA_INSTALACJA') baza = s.INSTALACJA_SAT_CP_BAZA;\n    const transport = d.kraj === 'DE' ? s.TRANSPORT_DE : s.TRANSPORT_EU;\n    kosztBezposredni = Number((baza * d.liczba_jednostek + transport).toFixed(2));\n    opis = d.kategoria_rfq + ' x' + d.liczba_jednostek;\n  }\n  return { json: { ...d, koszt_bezposredni_eur: kosztBezposredni, opis_kalkulacji: opis } };\n});"
+      }
+    },
+    {
+      "id": "3432f2dc-c3d3-4159-8004-b93e890c5f9f",
+      "name": "Dodaj narzut WHG/AwSV i marżę",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        300
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => {\n  const d = it.json;\n  const narzutWhg = d.czy_whg ? Number((d.koszt_bezposredni_eur * 0.12).toFixed(2)) : 0;\n  const marzaPct = d.tryb === 'REGENERACJA' ? 0.28 : (d.kategoria_rfq === 'RFQ_NOWA_INSTALACJA' ? 0.22 : 0.30);\n  const kwotaNetto = Number(((d.koszt_bezposredni_eur + narzutWhg) * (1 + marzaPct)).toFixed(2));\n  return { json: {\n    rekord_id: d.rekord_id,\n    tryb: d.tryb,\n    koszt_bezposredni_eur: d.koszt_bezposredni_eur,\n    narzut_whg_eur: narzutWhg,\n    marza_pct: Math.round(marzaPct * 100),\n    wycena_netto_eur: kwotaNetto,\n    opis_kalkulacji: d.opis_kalkulacji\n  }};\n});"
+      }
+    },
+    {
+      "id": "669629fd-2b3f-4fd7-b527-47a8e36f3618",
+      "name": "Waliduj wynik kalkulatora",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "49a5d75b-a96b-4ce1-94ba-6afcf5cb4a62",
+              "leftValue": "={{ $json.wycena_netto_eur }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "844578c2-ae04-4952-ab31-165ecda8236d",
+      "name": "Oznacz kalkulację poprawną",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1520,
+        220
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "272e2ba7-77ab-4d1b-a7b8-6f04e54103c0",
+              "name": "status_kalkulacji",
+              "value": "OK",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "76add288-edde-4b15-9421-fa6cf0629893",
+      "name": "Oznacz kalkulację awaryjną",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1520,
+        400
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5cac4ab0-8cb9-4f5f-9555-64e5803b7106",
+              "name": "status_kalkulacji",
+              "value": "BLAD_KALKULACJI",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start z workflowu nadrzędnego": {
+      "main": [
+        [
+          {
+            "node": "Normalizuj parametry kalkulacji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizuj parametry kalkulacji": {
+      "main": [
+        [
+          {
+            "node": "Cennik bazowy Decker VT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cennik bazowy Decker VT": {
+      "main": [
+        [
+          {
+            "node": "Wylicz koszty bezpośrednie i chemię",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wylicz koszty bezpośrednie i chemię": {
+      "main": [
+        [
+          {
+            "node": "Dodaj narzut WHG/AwSV i marżę",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dodaj narzut WHG/AwSV i marżę": {
+      "main": [
+        [
+          {
+            "node": "Waliduj wynik kalkulatora",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waliduj wynik kalkulatora": {
+      "main": [
+        [
+          {
+            "node": "Oznacz kalkulację poprawną",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz kalkulację awaryjną",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "instanceId": "decker-vt-2026-12-14"
+  }
+}

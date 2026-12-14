@@ -1,0 +1,236 @@
+{
+  "name": "[Noc 2026-12-14] 1. Poranny monitoring kursów ECB dla eksportu D-A-CH i zakupu żywic",
+  "nodes": [
+    {
+      "id": "b010a7da-a21b-42b9-b31c-12a14a0aff20",
+      "name": "Start ręczny",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        120,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "9283a621-9d5e-4ac0-a49a-faef657e5f1d",
+      "name": "Pobierz kursy ECB (ostatnie 14 dni)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        360,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.frankfurter.dev/v1/2026-12-01..2026-12-14?base=EUR&symbols=CHF,PLN,CZK,USD",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "6c66d41e-f5d0-4e34-aa9b-b4dec9000fca",
+      "name": "Oblicz zmiany kursów i wpływ na portfel",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst ratesObj = data.rates || {};\nconst dates = Object.keys(ratesObj).sort();\nconst dFirst = dates[0];\nconst dPrev = dates[Math.max(0, dates.length - 2)];\nconst dLast = dates[dates.length - 1];\nconst portfel = [\n  { code: 'CHF', kwota: 180000, opis: 'Eksport regeneracji VE (Szwajcaria)' },\n  { code: 'PLN', kwota: 420000, opis: 'Klienci Reinstwasser (Polska)' },\n  { code: 'CZK', kwota: 2400000, opis: 'Klienci automotive/galwanika (Czechy)' },\n  { code: 'USD', kwota: 120000, opis: 'Zakup komponentów i membran RO (USD)' }\n];\nlet sumaTerazEur = 0;\nlet sumaStartEur = 0;\nconst waluty = portfel.map(p => {\n  const teraz = Number(ratesObj[dLast]?.[p.code] || 1);\n  const wczoraj = Number(ratesObj[dPrev]?.[p.code] || teraz);\n  const start = Number(ratesObj[dFirst]?.[p.code] || teraz);\n  const zmiana1dPct = Number((((teraz - wczoraj) / wczoraj) * 100).toFixed(2));\n  const zmiana14dPct = Number((((teraz - start) / start) * 100).toFixed(2));\n  const wartoscTerazEur = Number((p.kwota / teraz).toFixed(2));\n  const wartoscStartEur = Number((p.kwota / start).toFixed(2));\n  const wplywEur = Number((wartoscTerazEur - wartoscStartEur).toFixed(2));\n  sumaTerazEur += wartoscTerazEur;\n  sumaStartEur += wartoscStartEur;\n  const abs14 = Math.abs(zmiana14dPct);\n  const status = abs14 >= 2.0 ? 'ALARM' : abs14 >= 1.0 ? 'UWAGA' : 'OK';\n  return { ...p, kurs_teraz: teraz, kurs_start: start, zmiana_1d_pct: zmiana1dPct, zmiana_14d_pct: zmiana14dPct, wartosc_eur: wartoscTerazEur, wplyw_14d_eur: wplywEur, status };\n});\nconst maAlarm = waluty.some(w => w.status === 'ALARM');\nconst maUwage = waluty.some(w => w.status === 'UWAGA');\nconst statusGlobalny = maAlarm ? 'ALARM' : maUwage ? 'UWAGA' : 'OK';\nreturn [{ json: {\n  firma: 'Decker Verfahrenstechnik GmbH',\n  data_od: dFirst,\n  data_do: dLast,\n  liczba_notowan: dates.length,\n  liczba_walut: waluty.length,\n  wartosc_portfela_eur: Number(sumaTerazEur.toFixed(2)),\n  wplyw_14d_eur: Number((sumaTerazEur - sumaStartEur).toFixed(2)),\n  status_globalny: statusGlobalny,\n  wymaga_uwagi: statusGlobalny !== 'OK',\n  waluty\n}}];"
+      }
+    },
+    {
+      "id": "a3258383-3ca2-4660-9e7c-aec4024e12f8",
+      "name": "Czy jest ostrzeżenie kursowe?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        840,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e579cba0-9fd7-4947-870b-bdc04ead2efe",
+              "leftValue": "={{ $json.wymaga_uwagi }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "abb8f62e-f5b2-4d97-aba1-ff34707803f0",
+      "name": "Oznacz priorytet pilny (UWAGA/ALARM)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1080,
+        200
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "58f06f2c-a4dc-4e85-b89e-743f3bc266c0",
+              "name": "temat_maila",
+              "value": "={{ \"[\" + $json.status_globalny + \"] Kursy ECB dla Decker VT (\" + $json.data_do + \") — portfel \" + Math.round($json.wartosc_portfela_eur) + \" EUR\" }}",
+              "type": "string"
+            },
+            {
+              "id": "d1cc8cc7-13b4-4d94-80c7-cc82693e1729",
+              "name": "odbiorca",
+              "value": "geschaeftsfuehrung@decker-vt.firma.test",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "752ab4c1-e9e9-48eb-963e-082298c8a2a6",
+      "name": "Oznacz priorytet standardowy (OK)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1080,
+        400
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5c766aa5-c979-4894-8f18-a566d823bf6f",
+              "name": "temat_maila",
+              "value": "={{ \"[OK] Kursy ECB dla Decker VT (\" + $json.data_do + \") — portfel \" + Math.round($json.wartosc_portfela_eur) + \" EUR\" }}",
+              "type": "string"
+            },
+            {
+              "id": "a1d39e0b-e076-4ec8-ad72-6ec5f2bba934",
+              "name": "odbiorca",
+              "value": "geschaeftsfuehrung@decker-vt.firma.test",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1a25209c-a118-465e-8397-bf0115092936",
+      "name": "Generuj raport HTML dla zarządu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst badge = s => s === 'ALARM' ? '<span style=\"background:#dc2626;color:#fff;padding:2px 8px;border-radius:10px;font-weight:700\">ALARM</span>'\n  : s === 'UWAGA' ? '<span style=\"background:#d97706;color:#fff;padding:2px 8px;border-radius:10px;font-weight:700\">UWAGA</span>'\n  : '<span style=\"background:#16a34a;color:#fff;padding:2px 8px;border-radius:10px;font-weight:700\">OK</span>';\nconst rows = d.waluty.map(w => `<tr>\n  <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;font-weight:700\">${w.code}</td>\n  <td style=\"padding:10px;border-bottom:1px solid #e2e8f0\">${w.opis}</td>\n  <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;text-align:right\">${w.kurs_teraz.toFixed(4)}</td>\n  <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;text-align:right\">${w.zmiana_1d_pct >= 0 ? '+' : ''}${w.zmiana_1d_pct}%</td>\n  <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;text-align:right\">${w.zmiana_14d_pct >= 0 ? '+' : ''}${w.zmiana_14d_pct}%</td>\n  <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;text-align:right\">${w.wartosc_eur.toLocaleString('pl-PL')} EUR</td>\n  <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;text-align:right;color:${w.wplyw_14d_eur >= 0 ? '#15803d' : '#b91c1c'}\">${w.wplyw_14d_eur >= 0 ? '+' : ''}${w.wplyw_14d_eur.toLocaleString('pl-PL')} EUR</td>\n  <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;text-align:center\">${badge(w.status)}</td>\n</tr>`).join('');\nconst html = `<!doctype html><html lang=\"pl\"><head><meta charset=\"utf-8\"><title>${d.temat_maila}</title></head>\n<body style=\"font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:28px;margin:0\">\n<div style=\"max-width:960px;margin:0 auto;background:#fff;border-radius:12px;border:1px solid #cbd5e1;overflow:hidden;box-shadow:0 4px 16px rgba(15,23,42,.06)\">\n  <div style=\"background:#0f172a;color:#fff;padding:22px 28px;display:flex;justify-content:space-between;align-items:center\">\n    <div><div style=\"font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8\">Decker Verfahrenstechnik GmbH · Berg b. Neumarkt</div>\n    <h1 style=\"margin:4px 0 0;font-size:21px\">Poranny monitoring kursów ECB (${d.data_od} – ${d.data_do})</h1></div>\n    <div>${badge(d.status_globalny)}</div>\n  </div>\n  <div style=\"padding:22px 28px\">\n    <div style=\"display:flex;gap:16px;margin-bottom:20px\">\n      <div style=\"flex:1;background:#f1f5f9;padding:14px;border-radius:8px\"><div style=\"font-size:12px;color:#475569\">Wartość portfela walutowego</div><div style=\"font-size:22px;font-weight:700\">${d.wartosc_portfela_eur.toLocaleString('pl-PL')} EUR</div></div>\n      <div style=\"flex:1;background:#f1f5f9;padding:14px;border-radius:8px\"><div style=\"font-size:12px;color:#475569\">Wpływ zmian 14-dniowych</div><div style=\"font-size:22px;font-weight:700;color:${d.wplyw_14d_eur >= 0 ? '#15803d' : '#b91c1c'}\">${d.wplyw_14d_eur >= 0 ? '+' : ''}${d.wplyw_14d_eur.toLocaleString('pl-PL')} EUR</div></div>\n      <div style=\"flex:1;background:#f1f5f9;padding:14px;border-radius:8px\"><div style=\"font-size:12px;color:#475569\">Liczba notowań ECB</div><div style=\"font-size:22px;font-weight:700\">${d.liczba_notowan} sesji / ${d.liczba_walut} waluty</div></div>\n    </div>\n    <table style=\"width:100%;border-collapse:collapse;font-size:14px\">\n      <thead><tr style=\"background:#e2e8f0;text-align:left\"><th style=\"padding:10px\">Waluta</th><th style=\"padding:10px\">Ekspozycja</th><th style=\"padding:10px;text-align:right\">Kurs ECB</th><th style=\"padding:10px;text-align:right\">Zmiana 1d</th><th style=\"padding:10px;text-align:right\">Zmiana 14d</th><th style=\"padding:10px;text-align:right\">Wartość EUR</th><th style=\"padding:10px;text-align:right\">Wpływ 14d</th><th style=\"padding:10px;text-align:center\">Ocena</th></tr></thead>\n      <tbody>${rows}</tbody>\n    </table>\n    <p style=\"margin-top:18px;font-size:12px;color:#64748b\">Odbiorca: ${d.odbiorca} · Źródło: Europejski Bank Centralny (api.frankfurter.dev) · Progi: UWAGA ≥ 1,0%, ALARM ≥ 2,0%.</p>\n  </div>\n</div></body></html>`;\nreturn [{ json: { ...d, raport_html: html } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Start ręczny": {
+      "main": [
+        [
+          {
+            "node": "Pobierz kursy ECB (ostatnie 14 dni)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pobierz kursy ECB (ostatnie 14 dni)": {
+      "main": [
+        [
+          {
+            "node": "Oblicz zmiany kursów i wpływ na portfel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oblicz zmiany kursów i wpływ na portfel": {
+      "main": [
+        [
+          {
+            "node": "Czy jest ostrzeżenie kursowe?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy jest ostrzeżenie kursowe?": {
+      "main": [
+        [
+          {
+            "node": "Oznacz priorytet pilny (UWAGA/ALARM)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz priorytet standardowy (OK)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz priorytet pilny (UWAGA/ALARM)": {
+      "main": [
+        [
+          {
+            "node": "Generuj raport HTML dla zarządu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz priorytet standardowy (OK)": {
+      "main": [
+        [
+          {
+            "node": "Generuj raport HTML dla zarządu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "instanceId": "decker-vt-2026-12-14"
+  }
+}

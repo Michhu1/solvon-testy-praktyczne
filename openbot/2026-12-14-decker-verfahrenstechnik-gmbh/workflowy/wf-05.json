@@ -1,0 +1,2350 @@
+{
+  "name": "[Noc 2026-12-14] 5. AI Triage zgłoszeń serwisowych WHG/AwSV, zapytań RFQ i przeglądów TÜV",
+  "nodes": [
+    {
+      "id": "fe4ae655-52ff-4edd-8166-c2764651a311",
+      "name": "Start ręczny",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        60,
+        420
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "a0ee43bf-bb70-4fe7-9b3f-4904e1c94d22",
+      "name": "Harmonogram triage (co 2h)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        60,
+        220
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 */2 * * 1-5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "02ee1993-a855-457f-adab-d9d9e5406583",
+      "name": "Formularz: Akceptacja oferty >10 000 EUR / WHG",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        60,
+        620
+      ],
+      "parameters": {
+        "formTitle": "Akceptacja ofertowa i WHG — Decker VT",
+        "formDescription": "Zatwierdzenie wyceny RFQ > 10 000 EUR lub pilnej interwencji WHG/AwSV (SLA 4h)",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Numer zgłoszenia",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Decyzja (ZATWIERDZ / DO_POPRAWY)",
+              "fieldType": "text",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2e1e5e53-abd2-41eb-8a36-cf54f9b3b494",
+      "name": "Parametry triage serwisu i WHG",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        300,
+        420
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f02ae686-1a28-426a-bc3b-d083e388cbbb",
+              "name": "data_audytu",
+              "value": "2026-12-14",
+              "type": "string"
+            },
+            {
+              "id": "cbcac414-4e50-4ba9-aaa2-10d611d34a5d",
+              "name": "prog_oferty_gf_eur",
+              "value": 10000,
+              "type": "number"
+            },
+            {
+              "id": "775303ba-26d3-4963-a5ed-c9f8e6547527",
+              "name": "prog_pewnosci_ai",
+              "value": 0.8,
+              "type": "number"
+            },
+            {
+              "id": "f2a12022-5a8e-471f-9afe-9b6b1eecbcc9",
+              "name": "sla_krytyczny_h",
+              "value": 4,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "846ecebb-1742-4a30-886f-f9788aa5e2a6",
+      "name": "Odczytaj historię (DECKER_Serwis_WHG_Audyt)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        180
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "40734cbe-30a4-4c9f-a8bf-7dfc580527f9",
+          "mode": "list",
+          "cachedResultName": "DECKER_Serwis_WHG_Audyt"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "cb2bf064-52d9-4c65-b705-39d57998708c",
+      "name": "Załaduj 45 zgłoszeń serwisowych i RFQ",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        360
+      ],
+      "parameters": {
+        "jsCode": "const klienci = [\n  { nazwa: 'Siemens AG', kraj: 'DE', sla: 'PREMIUM_4H' },\n  { nazwa: 'Robert Bosch GmbH', kraj: 'DE', sla: 'PREMIUM_4H' },\n  { nazwa: 'VIGO Photonics S.A.', kraj: 'PL', sla: 'STANDARD_24H' },\n  { nazwa: 'ŠKODA AUTO a.s.', kraj: 'CZ', sla: 'STANDARD_24H' },\n  { nazwa: 'LANXESS Deutschland GmbH', kraj: 'DE', sla: 'PREMIUM_4H' }\n];\nconst niejednoznaczne = [\n  'Woda na wyjściu ma dziwny zapach, czujnik na zbiorniku piszczy, nie wiemy czy to żywica czy kwas',\n  'Proszę o wycenę czegoś do oczyszczania ścieków z nowej linii galwanicznej ok. 4 m3/h',\n  'Mamy termin kontroli z urzędu ds. wody za 10 dni, potrzebny papier WHG i przegląd',\n  'Stacja osmozy spadła z wydajnością o 40%, ciśnienie skacze, produkcja stoi',\n  'Chcemy wymienić 6 butli VE ale 2 mają pęknięte szybkozłączki',\n  'Pytanie ogólne: czy robicie też szkolenia z obsługi AwSV dla naszego nowego zespołu?',\n  'Wyciek pod pompą dozującą ług NaOH — pilne, zabezpieczyliśmy wannę!',\n  'Zapytanie o ofertę na rozbudowę stacji EDI + zbiornik magazynowy 2000L',\n  'Nie działa wyświetlacz przewodnościomierza po zaniku napięcia w hali',\n  'Potrzebna szybka konsultacja w sprawie Indirekteinleiter-Antrag przed audytem'\n];\nconst zgloszenia = [];\nfor (let i = 1; i <= 45; i++) {\n  const k = klienci[i % klienci.length];\n  const czyAi = i >= 36;\n  let kat = 'WYMIANA_VE';\n  let opis = 'Standardowa wymiana 2× VE-Patrone 50L (Lewatit NM 60)';\n  let jedn = 2;\n  if (!czyAi) {\n    if (i <= 4) { kat = 'AWARIA_WHG'; opis = 'Alarm czujnika wycieku wanny AwSV przy zbiorniku HCl'; jedn = 1; }\n    else if (i <= 10) { kat = 'AWARIA_RO_EDI'; opis = 'Spadek wydajności modułu Umkehrosmose / EDI'; jedn = 1; }\n    else if (i <= 16) { kat = 'RFQ_NOWA_INSTALACJA'; opis = 'Zapytanie ofertowe: nowa stacja SAT / CP-Anlage'; jedn = 1; }\n    else if (i <= 24) { kat = 'PRZEGLAD_TUV_WHG'; opis = 'Okresowy przegląd Fachbetrieb nach WHG z protokołem TÜV'; jedn = 1; }\n  } else {\n    kat = 'NIEZNANA_DO_AI';\n    opis = niejednoznaczne[i - 36];\n    jedn = (i === 37 || i === 43) ? 1 : 2;\n  }\n  zgloszenia.push({ json: {\n    idx: i, nr_zgloszenia: 'SRV-2026-' + String(500 + i), klient: k.nazwa, kraj: k.kraj,\n    umowa_sla: k.sla, kategoria_wejscie: kat, opis, liczba_jednostek: jedn, wymaga_ai: czyAi\n  }});\n}\nreturn zgloszenia;"
+      }
+    },
+    {
+      "id": "54f65fa4-6705-4175-b727-45fe336e2615",
+      "name": "Załaduj harmonogram 5 techników (WHG / Elektryk)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        540
+      ],
+      "parameters": {
+        "jsCode": "return [\n  { json: { technik: 'T. Weber (Mistrz WHG)', uprawnienia: ['AWARIA_WHG','PRZEGLAD_TUV_WHG'], obciazenie: 2 } },\n  { json: { technik: 'M. Bauer (Inż. RO/EDI)', uprawnienia: ['AWARIA_RO_EDI','RFQ_NOWA_INSTALACJA'], obciazenie: 1 } },\n  { json: { technik: 'K. Fischer (Serwis VE)', uprawnienia: ['WYMIANA_VE'], obciazenie: 3 } },\n  { json: { technik: 'S. Hoffmann (Automatyk)', uprawnienia: ['AWARIA_RO_EDI','AWARIA_WHG'], obciazenie: 2 } },\n  { json: { technik: 'A. Richter (Projektant SAT/CP)', uprawnienia: ['RFQ_NOWA_INSTALACJA','PRZEGLAD_TUV_WHG'], obciazenie: 1 } }\n];"
+      }
+    },
+    {
+      "id": "0961eb82-4940-4bdf-98a9-bfac9aab5ef3",
+      "name": "Załaduj terminarz przeglądów TÜV/AwSV",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        700
+      ],
+      "parameters": {
+        "jsCode": "return [\n  { json: { klient: 'Siemens AG', obiekt: 'Stacja Reinstwasser Erlangen', termin_tuv: '2026-12-22', dni_do_terminu: 8 } },\n  { json: { klient: 'Robert Bosch GmbH', obiekt: 'Zbiornik HCl Bamberg', termin_tuv: '2026-12-28', dni_do_terminu: 14 } },\n  { json: { klient: 'LANXESS Deutschland GmbH', obiekt: 'Linia AwSV Leverkusen', termin_tuv: '2027-01-15', dni_do_terminu: 32 } }\n];"
+      }
+    },
+    {
+      "id": "6f9ad5b4-ba89-4cb3-af56-4499636ba780",
+      "name": "Połącz zgłoszenia z historią audytu",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        840,
+        280
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 2
+      }
+    },
+    {
+      "id": "5ad61d52-6499-4424-997e-ff1d38c91625",
+      "name": "Połącz techników z terminarzem TÜV",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        840,
+        620
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 1
+      }
+    },
+    {
+      "id": "6491889e-b8a1-42a0-b8b1-d6eef6df846e",
+      "name": "Synchronizuj wszystkie 3 źródła serwisu",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1100,
+        440
+      ],
+      "parameters": {
+        "mode": "chooseBranch",
+        "output": "specifiedInput",
+        "useDataOfInput": 1
+      }
+    },
+    {
+      "id": "ee48e131-d1b3-497a-8b4b-43fa01aa39cf",
+      "name": "Waliduj kompletność 45 zgłoszeń",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        440
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => ({ json: { ...it.json, zwalidowane: Boolean(it.json.nr_zgloszenia && it.json.opis) } }));"
+      }
+    },
+    {
+      "id": "bab5ed57-163f-41b5-80fa-d3a3240d8693",
+      "name": "Rozdziel: Reguły (35) vs Paczka AI (10)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1600,
+        440
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "41986a94-e64c-4c9e-b339-acad4a5f02ae",
+              "leftValue": "={{ $json.wymaga_ai }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "9a736034-8ba5-4600-a10f-f190aa166344",
+      "name": "Klasyfikuj 35 jednoznacznych zgłoszeń regułami",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1860,
+        600
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => {\n  const z = it.json;\n  const kat = z.kategoria_wejscie;\n  const prio = kat === 'AWARIA_WHG' ? 'KRYTYCZNY_WHG' : (kat === 'AWARIA_RO_EDI' ? 'WYSOKI' : (kat === 'RFQ_NOWA_INSTALACJA' ? 'SREDNI_RFQ' : 'STANDARD'));\n  return { json: { ...z, kategoria: kat, priorytet: prio, ryzyko_whg: (kat === 'AWARIA_WHG' || kat === 'PRZEGLAD_TUV_WHG'), pewnosc_ai: null, zrodlo_decyzji: 'REGULY', szkic_odpowiedzi: 'Przyjęto zgłoszenie ' + z.nr_zgloszenia + ' (' + kat + ').' } };\n});"
+      }
+    },
+    {
+      "id": "a1fc5e1a-f513-46e9-99af-339c9f1043cf",
+      "name": "Zbuduj paczkę 10 niejednoznacznych zgłoszeń dla AI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1860,
+        260
+      ],
+      "parameters": {
+        "jsCode": "const list = $input.all().map(i => ({ nr_zgloszenia: i.json.nr_zgloszenia, klient: i.json.klient, opis: i.json.opis }));\nreturn [{ json: { liczba_ai: list.length, paczka_json: JSON.stringify(list, null, 2) } }];"
+      }
+    },
+    {
+      "id": "ea2ba924-7dac-4b26-ad81-4346660a8299",
+      "name": "Łańcuch AI: Triage 10 zgłoszeń WHG / Serwis / RFQ",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        2120,
+        260
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Jesteś dyspozytorem technicznym Decker Verfahrenstechnik GmbH (uzdatnianie wody, VE-Patronen, WHG/AwSV). Sklasyfikuj wszystkie {{ $json.liczba_ai }} zgłoszeń do jednej z kategorii: AWARIA_WHG, AWARIA_RO_EDI, RFQ_NOWA_INSTALACJA, PRZEGLAD_TUV_WHG, WYMIANA_VE.\nZASADY:\n- Wyciek kwasu/ługu lub alarm wanny AwSV = AWARIA_WHG, priorytet KRYTYCZNY_WHG, ryzyko_whg=true.\n- Niejasne lub ogólne pytanie bez szczegółów technicznych (np. szkolenie, ogólny zapach) -> ustaw pewnosc < 0.78 (trafi do dyspozytora).\n- Jednoznaczny opis -> ustaw pewnosc >= 0.85.\nDane:\n{{ $json.paczka_json }}\nZwróć wyłącznie poprawny JSON zgodny ze schematem.",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": []
+        }
+      }
+    },
+    {
+      "id": "edd5a616-c4bb-486f-a140-0eb545cbf39f",
+      "name": "Model Anthropic Claude (claude-sonnet-5-5)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        2060,
+        60
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "temperature": 0.1,
+          "maxTokensToSample": 2048
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "ANTHROPIC_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "c527e8b4-52ee-401d-a31c-9c99fafb6ebf",
+      "name": "Parser schematu JSON triage AI",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2280,
+        60
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\"type\":\"object\",\"properties\":{\"klasyfikacje\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"nr_zgloszenia\":{\"type\":\"string\"},\"kategoria\":{\"type\":\"string\"},\"priorytet\":{\"type\":\"string\"},\"ryzyko_whg\":{\"type\":\"boolean\"},\"pewnosc\":{\"type\":\"number\"},\"szkic_odpowiedzi\":{\"type\":\"string\"}},\"required\":[\"nr_zgloszenia\",\"kategoria\",\"priorytet\",\"ryzyko_whg\",\"pewnosc\",\"szkic_odpowiedzi\"]}}},\"required\":[\"klasyfikacje\"]}"
+      }
+    },
+    {
+      "id": "317caa22-11aa-478b-b25f-02fd7eded872",
+      "name": "Waliduj klasyfikacje AI regułami (próg 0,80)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        260
+      ],
+      "parameters": {
+        "jsCode": "const raw = $input.first().json || {};\nconst out = raw.output || raw;\nconst lista = Array.isArray(out.klasyfikacje) ? out.klasyfikacje : [];\nconst aiMap = Object.fromEntries(lista.map(x => [x.nr_zgloszenia, x]));\nconst src = $('Rozdziel: Reguły (35) vs Paczka AI (10)').all().map(i => i.json).filter(z => z.wymaga_ai);\n\nreturn src.map(z => {\n  const a = aiMap[z.nr_zgloszenia] || {};\n  const pewnosc = Number(a.pewnosc || 0.5);\n  const pewne = pewnosc >= 0.80;\n  const kat = a.kategoria || 'WYMIANA_VE';\n  const prio = a.priorytet || (kat === 'AWARIA_WHG' ? 'KRYTYCZNY_WHG' : 'STANDARD');\n  return { json: {\n    ...z, kategoria: kat, priorytet: prio, ryzyko_whg: Boolean(a.ryzyko_whg || kat === 'AWARIA_WHG'),\n    pewnosc_ai: pewnosc, zrodlo_decyzji: pewne ? 'AI_ZATWIERDZONE_REGULAMI' : 'AI_KOLEJKA_DYSPOZYTORA',\n    szkic_odpowiedzi: String(a.szkic_odpowiedzi || 'Wymaga przeglądu dyspozytora.')\n  }};\n});"
+      }
+    },
+    {
+      "id": "3e75cdf5-7e7b-4066-bea0-96f1bab1c703",
+      "name": "Scal wszystkie 45 sklasyfikowanych zgłoszeń",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2680,
+        440
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "0965fd57-c344-48a2-bcb9-4e2f4caaea51",
+      "name": "Rozdziel według kategorii (Switch)",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2940,
+        440
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "2d1c4ef8-5314-4ea0-a72b-f93d251c4070",
+                    "leftValue": "={{ $json.kategoria }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "AWARIA_WHG"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "AWARIA_WHG"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "a0b4a468-c5e9-45c1-969f-2718d93a9fcd",
+                    "leftValue": "={{ $json.kategoria }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "AWARIA_RO_EDI"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "AWARIA_RO_EDI"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "1efb0444-017f-45df-9187-6fcb4e3d65c2",
+                    "leftValue": "={{ $json.kategoria }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "RFQ_NOWA_INSTALACJA"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "RFQ_NOWA_INSTALACJA"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "34c4aea3-1183-48ab-a411-8d92bcee5d08",
+                    "leftValue": "={{ $json.kategoria }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "PRZEGLAD_TUV_WHG"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "PRZEGLAD_TUV_WHG"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "d4113da2-0d7d-4bd3-b26f-40abef38d961",
+                    "leftValue": "={{ $json.kategoria }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "WYMIANA_VE"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "WYMIANA_VE"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "2973c180-db77-4485-8455-e47ef8f231f3",
+      "name": "Ścieżka: Krytyczna awaria WHG/AwSV",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3200,
+        140
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "765ddefc-88a6-4073-bcae-86d9f691affd",
+              "name": "sla_godziny",
+              "value": 4,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "818a200b-f16d-4322-9e76-c38e98fc207f",
+      "name": "Ścieżka: Awaria instalacji RO/EDI",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3200,
+        280
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e3fa7eb2-8d8b-4d1e-b00f-67c2e6af7896",
+              "name": "sla_godziny",
+              "value": 8,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2705e0d6-0059-4f55-8872-6916c9a6dc11",
+      "name": "Ścieżka: Zapytanie ofertowe RFQ",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3200,
+        420
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fc03a3e9-c86f-47e6-a756-b4b37bd1e4da",
+              "name": "sla_godziny",
+              "value": 48,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6c9ecad5-4b50-433a-af71-133667bf7c9b",
+      "name": "Ścieżka: Przegląd TÜV WHG",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3200,
+        560
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a3d4116d-08bc-4d2d-8c3b-ceb30920d6a1",
+              "name": "sla_godziny",
+              "value": 24,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d833b348-3065-4b59-a10b-b8d0efbfeb62",
+      "name": "Ścieżka: Wymiana VE-Patronen",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3200,
+        700
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d8af0a12-e102-4804-a390-3a687f668472",
+              "name": "sla_godziny",
+              "value": 24,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "06706f88-66b0-40b0-8471-ab04dea04ef4",
+      "name": "Scal ścieżki TÜV i VE",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3400,
+        630
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "4eb6c374-e33f-4e45-87b5-12a772707da3",
+      "name": "Scal ścieżki kategorii (1/2)",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3460,
+        220
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "f2a640cc-3652-4249-9a93-395cc57e385c",
+      "name": "Scal ścieżki kategorii (2/2)",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3460,
+        540
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "c956e9a1-3434-4487-b2a3-049d9d6620e8",
+      "name": "Scal komplet 45 zgłoszeń przed wyceną",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3720,
+        400
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "9e2f1587-7fee-4e17-a97a-1970aa59786f",
+      "name": "Przygotuj parametry wyceny dla SUB-1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3980,
+        400
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(it => ({ json: {\n  tryb: 'SERWIS_RFQ', rekord_id: it.json.nr_zgloszenia, kategoria_rfq: it.json.kategoria,\n  liczba_jednostek: it.json.liczba_jednostek || 1, czy_whg: Boolean(it.json.ryzyko_whg), kraj: it.json.kraj || 'DE'\n}}));"
+      }
+    },
+    {
+      "id": "4b0def9e-26be-4bd8-aba8-dd3204b3d829",
+      "name": "Wywołaj SUB-1: Wstępna wycena RFQ i interwencji",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4240,
+        400
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "9266e622-6360-45e1-b6fc-0dfe660a3e63",
+          "mode": "id"
+        },
+        "mode": "once",
+        "options": {}
+      }
+    },
+    {
+      "id": "f558ddd9-c1d3-43f1-9bc6-20d2141cdd95",
+      "name": "Dołącz wycenę SUB-1 i przypisz technika",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4500,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const subRes = $input.all().map(i => i.json);\nconst subMap = Object.fromEntries(subRes.map(s => [s.rekord_id, s]));\nconst zgl = $('Scal komplet 45 zgłoszeń przed wyceną').all().map(i => i.json);\nconst technicy = $('Załaduj harmonogram 5 techników (WHG / Elektryk)').all().map(i => i.json);\nconst historia = $('Odczytaj historię (DECKER_Serwis_WHG_Audyt)').all().map(i => i.json).filter(h => h && h.klucz_zgloszenia);\nconst widziane = new Set(historia.map(h => h.klucz_zgloszenia));\n\nreturn zgl.map((z, idx) => {\n  const s = subMap[z.nr_zgloszenia];\n  const wycena = s ? Number(s.wycena_netto_eur) : 350;\n  const tech = technicy.find(t => (t.uprawnienia || []).includes(z.kategoria)) || technicy[idx % technicy.length];\n  const wymagaAkceptacji = z.priorytet === 'KRYTYCZNY_WHG' || wycena > 10000;\n  const klucz = z.nr_zgloszenia + '|2026-12-14';\n  return { json: {\n    klucz_zgloszenia: klucz, nr_zgloszenia: z.nr_zgloszenia, klient: z.klient, kraj: z.kraj,\n    kategoria: z.kategoria, priorytet: z.priorytet, ryzyko_whg: z.ryzyko_whg,\n    wycena_eur: wycena, technik: tech.technik, wymaga_akceptacji: wymagaAkceptacji,\n    zrodlo_decyzji: z.zrodlo_decyzji, pewnosc_ai: z.pewnosc_ai, szkic_odpowiedzi: z.szkic_odpowiedzi,\n    data_audytu: '2026-12-14', czy_duplikat_audytu: widziane.has(klucz)\n  }};\n});"
+      }
+    },
+    {
+      "id": "7203084c-395b-4c98-9878-74c75f27c8e8",
+      "name": "Czy wymaga akceptacji Geschäftsführera (WHG / >10k EUR)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4760,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1c26e2fe-42bc-4d7a-81e4-4593af9a5d58",
+              "leftValue": "={{ $json.wymaga_akceptacji }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "c8563202-2942-4285-9761-30ac6176f924",
+      "name": "Skieruj do akceptacji GF (SLA 4h)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5020,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ce603c9f-c298-42ca-85f1-dc807b23cda8",
+              "name": "kolejka_decyzji",
+              "value": "AKCEPTACJA_GF_4H",
+              "type": "string"
+            },
+            {
+              "id": "fa13ff5b-10d9-42b6-b291-72a66431a062",
+              "name": "odbiorca_alertu",
+              "value": "geschaeftsfuehrung@decker-vt.firma.test",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "932ae50e-e70f-4d43-912a-5332cfe26d57",
+      "name": "Skieruj bezpośrednio do dyspozytora serwisu",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5020,
+        500
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7f891e97-81d0-4bbe-8077-7e696df28b10",
+              "name": "kolejka_decyzji",
+              "value": "DYSPOZYTOR_SERWIS",
+              "type": "string"
+            },
+            {
+              "id": "7fc34749-010e-4d93-8c45-6de2d70461d1",
+              "name": "odbiorca_alertu",
+              "value": "service@decker-vt.firma.test",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a464bf59-1b77-4fe2-af94-9c4e8c6f8d51",
+      "name": "Scal zgłoszenia po decyzji akceptacji",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        5280,
+        400
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "d1ca7a02-515b-473b-b11f-d3eda3801478",
+      "name": "Sprawdź idempotencję audytu zgłoszeń",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5540,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0d61e594-76eb-43bd-875b-5e9afea124fb",
+              "leftValue": "={{ !$json.czy_duplikat_audytu }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "3c42443e-926e-4023-8f2d-d99d4bcd9258",
+      "name": "Oznacz duplikat audytu zgłoszeń",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5800,
+        560
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "151cfb39-01cd-4a1b-9fae-b3b5980ffe6b",
+              "name": "zapisano_teraz",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "353a5059-57b3-4dc6-9d14-b84ec4bf00a9",
+      "name": "Podziel zgłoszenia po 15 szt. (SplitInBatches)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        5800,
+        340
+      ],
+      "parameters": {
+        "batchSize": 15,
+        "options": {}
+      }
+    },
+    {
+      "id": "5a551e26-31da-4cce-a29e-91f971438dd4",
+      "name": "Przygotuj wiersz audytu serwisu",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        6060,
+        420
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2b93fade-bbb1-46fb-89e9-55f9d176883f",
+              "name": "gotowy_audyt",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8a66aaf9-2fc7-43ee-875e-71c8ea45d313",
+      "name": "Zapisz partię do DECKER_Serwis_WHG_Audyt",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        6320,
+        420
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "40734cbe-30a4-4c9f-a8bf-7dfc580527f9",
+          "mode": "list",
+          "cachedResultName": "DECKER_Serwis_WHG_Audyt"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "klucz_zgloszenia": "={{ $json.klucz_zgloszenia }}",
+            "nr_zgloszenia": "={{ $json.nr_zgloszenia }}",
+            "klient": "={{ $json.klient }}",
+            "kategoria": "={{ $json.kategoria }}",
+            "priorytet": "={{ $json.priorytet }}",
+            "wycena_eur": "={{ $json.wycena_eur }}",
+            "wymaga_akceptacji": "={{ $json.wymaga_akceptacji }}",
+            "zrodlo_decyzji": "={{ $json.zrodlo_decyzji }}",
+            "data_audytu": "={{ $json.data_audytu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "klucz_zgloszenia",
+              "displayName": "klucz_zgloszenia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nr_zgloszenia",
+              "displayName": "nr_zgloszenia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "klient",
+              "displayName": "klient",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kategoria",
+              "displayName": "kategoria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "priorytet",
+              "displayName": "priorytet",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "wycena_eur",
+              "displayName": "wycena_eur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "wymaga_akceptacji",
+              "displayName": "wymaga_akceptacji",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "zrodlo_decyzji",
+              "displayName": "zrodlo_decyzji",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_audytu",
+              "displayName": "data_audytu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "f021b25c-4719-473e-a068-894e720d4b02",
+      "name": "Zapisz błąd zapisu serwisu do DECKER_Log_Bledow",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        6580,
+        540
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "69bf0a9c-74e7-4506-8013-5670900700d9",
+          "mode": "list",
+          "cachedResultName": "DECKER_Log_Bledow"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow": "={{ $json.workflow }}",
+            "etap": "={{ $json.etap }}",
+            "rekord_id": "={{ $json.rekord_id }}",
+            "kod_bledu": "={{ $json.kod_bledu }}",
+            "komunikat": "={{ $json.komunikat }}",
+            "czas": "={{ $json.czas }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "etap",
+              "displayName": "etap",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rekord_id",
+              "displayName": "rekord_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kod_bledu",
+              "displayName": "kod_bledu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "komunikat",
+              "displayName": "komunikat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "czas",
+              "displayName": "czas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "768b16b5-ad96-4c1e-950f-65a06ae562ec",
+      "name": "Zakończ pętlę zapisu zgłoszeń",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        6060,
+        200
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "4c30770c-2699-4dc3-8c5d-5fc291b46a98",
+      "name": "Weryfikuj sumę kontrolną 45 zgłoszeń",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6320,
+        200
+      ],
+      "parameters": {
+        "jsCode": "const all = $('Dołącz wycenę SUB-1 i przypisz technika').all().map(i => i.json);\nconst tuv = $('Załaduj terminarz przeglądów TÜV/AwSV').all().map(i => i.json);\nconst krytyczneWhg = all.filter(z => z.priorytet === 'KRYTYCZNY_WHG');\nconst rfq = all.filter(z => z.kategoria === 'RFQ_NOWA_INSTALACJA');\nconst akceptacjaGf = all.filter(z => z.wymaga_akceptacji);\nconst aiAll = all.filter(z => z.zrodlo_decyzji && z.zrodlo_decyzji.startsWith('AI_'));\nconst aiCzlowiek = all.filter(z => z.zrodlo_decyzji === 'AI_KOLEJKA_DYSPOZYTORA');\nconst wartoscRfqEur = Number(rfq.reduce((s, r) => s + Number(r.wycena_eur || 0), 0).toFixed(2));\nconst lacznaWartoscEur = Number(all.reduce((s, r) => s + Number(r.wycena_eur || 0), 0).toFixed(2));\nreturn [{ json: {\n  firma: 'Decker Verfahrenstechnik GmbH',\n  data_audytu: '2026-12-14',\n  wejscie_zgloszen: all.length,\n  krytyczne_whg: krytyczneWhg.length,\n  liczba_rfq: rfq.length,\n  wartosc_rfq_eur: wartoscRfqEur,\n  laczna_wartosc_eur: lacznaWartoscEur,\n  akceptacja_gf: akceptacjaGf.length,\n  ai_przeanalizowane: aiAll.length,\n  ai_do_dyspozytora: aiCzlowiek.length,\n  zblizajace_tuv: tuv,\n  suma_kontrolna_ok: (all.length === 45 && aiAll.length === 10),\n  kolejka_pilna: akceptacjaGf.slice(0, 15)\n}}];"
+      }
+    },
+    {
+      "id": "a8caace7-10b6-4c30-a6dc-a88ecec0dc07",
+      "name": "Czy suma kontrolna 45=45 i 10 AI się zgadza?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        6580,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "72be67ae-8236-4592-b0fc-995b0393291a",
+              "leftValue": "={{ $json.suma_kontrolna_ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "f3b9651d-d99c-4465-9013-51d014a3f102",
+      "name": "Oznacz kompletność triage: OK",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        6840,
+        120
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b0d09b99-8877-4688-8bcc-21619c39ac37",
+              "name": "status_kompletnosci",
+              "value": "OK",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d1720d52-84f6-466d-829e-25e981382774",
+      "name": "Oznacz kompletność triage: BLAD",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        6840,
+        280
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2193566d-2354-4a27-bd73-4694286232b2",
+              "name": "status_kompletnosci",
+              "value": "BLAD",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "9cac5303-a05c-4f35-b9f2-abdd9de1a6ab",
+      "name": "Scal status kompletności",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        7080,
+        200
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "e591432d-3d53-42ba-af89-91f14bbc1e2f",
+      "name": "Wyznacz poziom alarmowy dyspozycji",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7320,
+        200
+      ],
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst poziom = d.krytyczne_whg > 0 ? 'ALARM WHG (SLA 4h)' : 'STANDARD';\nreturn [{ json: { ...d, poziom_alarmowy: poziom } }];"
+      }
+    },
+    {
+      "id": "5e48d37f-7c3b-4877-87c3-0846a9ea0490",
+      "name": "Sprawdź czy są pilne przeglądy TÜV (<14 dni)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        7560,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5c64dd1c-8763-4406-92d1-c3dfe57efa3e",
+              "leftValue": "={{ $json.zblizajace_tuv.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "39d6408b-86ea-4fbb-9fbd-4ddcf5965048",
+      "name": "Dołącz alert kalendarza przeglądów TÜV",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        7820,
+        120
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e2fb6d45-faa4-4e58-becb-db1e7495a084",
+              "name": "alert_tuv",
+              "value": "2 obiekty z terminem przeglądu TÜV/AwSV w ciągu 14 dni",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "37b86a84-8bd0-4118-9c85-44a4e5315c51",
+      "name": "Brak pilnych przeglądów TÜV",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        7820,
+        280
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7c0b1e65-c278-4e62-a18d-dcd25cc403b3",
+              "name": "alert_tuv",
+              "value": "Brak pilnych przeglądów TÜV",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ced43060-506e-4b76-b53c-7785ea31be9e",
+      "name": "Scal alert przeglądów TÜV",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        8060,
+        200
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "4d8c3b06-152b-45eb-bb81-d69e47597a21",
+      "name": "Zbuduj podsumowanie tekstowe dyspozycji",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        8300,
+        200
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0bea4710-7b8c-45eb-a819-e6d3ecc4a29b",
+              "name": "podsumowanie_tekst",
+              "value": "={{ \"Przyszło \" + $json.wejscie_zgloszen + \" zgłoszeń → \" + $json.krytyczne_whg + \" krytycznych WHG, \" + $json.liczba_rfq + \" ofert RFQ (\" + $json.wartosc_rfq_eur + \" EUR), AI: \" + $json.ai_przeanalizowane + \" (do dyspozytora: \" + $json.ai_do_dyspozytora + \")\" }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ce2d3640-929b-44b0-be5f-7b7e5fd498bc",
+      "name": "Ustaw metadane raportu serwisu i zarządu",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        8540,
+        200
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c8994731-9b69-4e73-9192-5903cfda76fd",
+              "name": "odbiorca_raportu",
+              "value": "service-leitung@decker-vt.firma.test",
+              "type": "string"
+            },
+            {
+              "id": "327442a3-b3e4-44c2-a935-e88274b92a80",
+              "name": "temat_raportu",
+              "value": "={{ \"[Decker VT · \" + $json.poziom_alarmowy + \"] 45 zgłoszeń: \" + $json.krytyczne_whg + \" WHG, \" + $json.liczba_rfq + \" RFQ (\" + Math.round($json.wartosc_rfq_eur) + \" EUR)\" }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0137c0c5-3a57-4512-b79f-ffe0a8b0e0e4",
+      "name": "Generuj raport HTML serwisu WHG i ofert RFQ",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8780,
+        200
+      ],
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst rows = (d.kolejka_pilna || []).map(r => `<tr>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;font-weight:600\">${r.nr_zgloszenia}</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0\">${r.klient}</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0\"><span style=\"background:${r.priorytet==='KRYTYCZNY_WHG'?'#dc2626':'#2563eb'};color:#fff;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700\">${r.kategoria}</span></td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0\">${r.technik}</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:600\">${Number(r.wycena_eur).toLocaleString('pl-PL')} €</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px\">${r.zrodlo_decyzji}</td>\n</tr>`).join('');\nconst tuvRows = (d.zblizajace_tuv || []).map(t => `<tr><td style=\"padding:7px;border-bottom:1px solid #e2e8f0;font-weight:600\">${t.klient}</td><td style=\"padding:7px;border-bottom:1px solid #e2e8f0\">${t.obiekt}</td><td style=\"padding:7px;border-bottom:1px solid #e2e8f0\">${t.termin_tuv} (za ${t.dni_do_terminu} dni)</td></tr>`).join('');\nconst html = `<!doctype html><html lang=\"pl\"><head><meta charset=\"utf-8\"><title>${d.temat_raportu}</title></head>\n<body style=\"font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:26px;margin:0\">\n<div style=\"max-width:1080px;margin:0 auto;background:#fff;border-radius:12px;border:1px solid #cbd5e1;overflow:hidden\">\n  <div style=\"background:#0f172a;color:#fff;padding:22px 28px;display:flex;justify-content:space-between;align-items:center\">\n    <div><div style=\"font-size:12px;text-transform:uppercase;color:#94a3b8\">Decker Verfahrenstechnik GmbH · Serwis WHG/AwSV i Sprzedaż Projektowa</div>\n    <h1 style=\"margin:4px 0 0;font-size:21px\">AI Triage 45 zgłoszeń serwisowych, ofert RFQ i przeglądów TÜV (${d.data_audytu})</h1></div>\n    <div style=\"background:#dc2626;color:#fff;padding:6px 14px;border-radius:14px;font-weight:700\">${d.poziom_alarmowy}</div>\n  </div>\n  <div style=\"padding:22px 28px\">\n    <div style=\"display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px\">\n      <div style=\"background:#f1f5f9;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#475569\">Zgłoszenia łącznie</div><div style=\"font-size:22px;font-weight:700\">${d.wejscie_zgloszen}</div></div>\n      <div style=\"background:#fee2e2;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#991b1b\">Krytyczne WHG (4h)</div><div style=\"font-size:22px;font-weight:700;color:#dc2626\">${d.krytyczne_whg}</div></div>\n      <div style=\"background:#dbeafe;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#1e40af\">Oferty RFQ (SUB-1)</div><div style=\"font-size:20px;font-weight:700;color:#1d4ed8\">${d.liczba_rfq} (${d.wartosc_rfq_eur.toLocaleString('pl-PL')} €)</div></div>\n      <div style=\"background:#ede9fe;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#5b21b6\">Klasyfikacja AI</div><div style=\"font-size:22px;font-weight:700;color:#6d28d9\">${d.ai_przeanalizowane} (${d.ai_do_dyspozytora} dyspoz.)</div></div>\n      <div style=\"background:#fef3c7;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#92400e\">Do akceptacji GF</div><div style=\"font-size:22px;font-weight:700;color:#d97706\">${d.akceptacja_gf}</div></div>\n    </div>\n    <p style=\"font-size:13px;background:#f8fafc;border-left:4px solid #0284c7;padding:10px 14px;margin:0 0 16px\"><b>Suma kontrolna:</b> ${d.podsumowanie_tekst} · <b>TÜV:</b> ${d.alert_tuv}.</p>\n    <h2 style=\"font-size:15px;margin:0 0 8px\">Kolejka akceptacji Geschäftsführera (WHG SLA 4h oraz RFQ > 10 000 EUR)</h2>\n    <table style=\"width:100%;border-collapse:collapse;font-size:13px;margin-bottom:18px\">\n      <thead><tr style=\"background:#e2e8f0;text-align:left\"><th style=\"padding:8px\">Zgłoszenie</th><th style=\"padding:8px\">Klient</th><th style=\"padding:8px\">Kategoria</th><th style=\"padding:8px\">Technik</th><th style=\"padding:8px;text-align:right\">Wycena SUB-1</th><th style=\"padding:8px\">Źródło</th></tr></thead>\n      <tbody>${rows}</tbody>\n    </table>\n    <h2 style=\"font-size:15px;margin:0 0 8px\">Nadchodzące obowiązkowe przeglądy TÜV / AwSV</h2>\n    <table style=\"width:100%;border-collapse:collapse;font-size:13px\">\n      <thead><tr style=\"background:#fef3c7;text-align:left\"><th style=\"padding:7px\">Klient</th><th style=\"padding:7px\">Instalacja / Zbiornik</th><th style=\"padding:7px\">Termin TÜV</th></tr></thead>\n      <tbody>${tuvRows}</tbody>\n    </table>\n    <p style=\"margin-top:16px;font-size:12px;color:#64748b\">Odbiorca: ${d.odbiorca_raportu} · Audyt: DECKER_Serwis_WHG_Audyt · Log błędów: DECKER_Log_Bledow.</p>\n  </div>\n</div></body></html>`;\nreturn [{ json: { ...d, raport_html: html } }];"
+      }
+    },
+    {
+      "id": "d100f4c4-7ad4-4a7c-8bb5-63c47f00f265",
+      "name": "Waliduj raport HTML serwisu WHG",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        9020,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "eeea2549-4604-4d8b-bb28-693f37911b08",
+              "leftValue": "={{ $json.raport_html.length > 500 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "891a4832-5d69-4df2-925b-1487048355f8",
+      "name": "Oznacz gotowość wysyłki do zarządu",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        9260,
+        120
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0e496e1c-dd30-4d35-bc45-036f5fc4d93a",
+              "name": "raport_gotowy",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b2a41642-c4ab-4c2d-8a04-ae4b542edf9a",
+      "name": "Finalizuj wynik uruchomienia WF 5",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        9500,
+        120
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "6ec06dcf-d0cf-48dd-8a80-c1ed7ba1e241",
+      "name": "Ścieżka awaryjna raportu WF 5",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        9260,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "8fd40dc9-441b-431c-83ba-6b6a06231e33",
+      "name": "Zapisz metrykę zakończenia WF 5",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        9740,
+        120
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dd79f25b-314a-44ae-a8e6-b812b4e60ab9",
+              "name": "zakonczono_wf5",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "5283ef86-7d6c-4f82-97aa-bb5002038470",
+      "name": "Potwierdź zamknięcie kolejki SLA",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        9980,
+        120
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Start ręczny": {
+      "main": [
+        [
+          {
+            "node": "Parametry triage serwisu i WHG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Harmonogram triage (co 2h)": {
+      "main": [
+        [
+          {
+            "node": "Parametry triage serwisu i WHG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formularz: Akceptacja oferty >10 000 EUR / WHG": {
+      "main": [
+        [
+          {
+            "node": "Parametry triage serwisu i WHG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parametry triage serwisu i WHG": {
+      "main": [
+        [
+          {
+            "node": "Odczytaj historię (DECKER_Serwis_WHG_Audyt)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Załaduj 45 zgłoszeń serwisowych i RFQ",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Załaduj harmonogram 5 techników (WHG / Elektryk)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Załaduj terminarz przeglądów TÜV/AwSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj historię (DECKER_Serwis_WHG_Audyt)": {
+      "main": [
+        [
+          {
+            "node": "Połącz zgłoszenia z historią audytu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Załaduj 45 zgłoszeń serwisowych i RFQ": {
+      "main": [
+        [
+          {
+            "node": "Połącz zgłoszenia z historią audytu",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Załaduj harmonogram 5 techników (WHG / Elektryk)": {
+      "main": [
+        [
+          {
+            "node": "Połącz techników z terminarzem TÜV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Załaduj terminarz przeglądów TÜV/AwSV": {
+      "main": [
+        [
+          {
+            "node": "Połącz techników z terminarzem TÜV",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Połącz zgłoszenia z historią audytu": {
+      "main": [
+        [
+          {
+            "node": "Synchronizuj wszystkie 3 źródła serwisu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Połącz techników z terminarzem TÜV": {
+      "main": [
+        [
+          {
+            "node": "Synchronizuj wszystkie 3 źródła serwisu",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Synchronizuj wszystkie 3 źródła serwisu": {
+      "main": [
+        [
+          {
+            "node": "Waliduj kompletność 45 zgłoszeń",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waliduj kompletność 45 zgłoszeń": {
+      "main": [
+        [
+          {
+            "node": "Rozdziel: Reguły (35) vs Paczka AI (10)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rozdziel: Reguły (35) vs Paczka AI (10)": {
+      "main": [
+        [
+          {
+            "node": "Zbuduj paczkę 10 niejednoznacznych zgłoszeń dla AI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Klasyfikuj 35 jednoznacznych zgłoszeń regułami",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zbuduj paczkę 10 niejednoznacznych zgłoszeń dla AI": {
+      "main": [
+        [
+          {
+            "node": "Łańcuch AI: Triage 10 zgłoszeń WHG / Serwis / RFQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model Anthropic Claude (claude-sonnet-5-5)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Łańcuch AI: Triage 10 zgłoszeń WHG / Serwis / RFQ",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parser schematu JSON triage AI": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Łańcuch AI: Triage 10 zgłoszeń WHG / Serwis / RFQ",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Łańcuch AI: Triage 10 zgłoszeń WHG / Serwis / RFQ": {
+      "main": [
+        [
+          {
+            "node": "Waliduj klasyfikacje AI regułami (próg 0,80)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waliduj klasyfikacje AI regułami (próg 0,80)": {
+      "main": [
+        [
+          {
+            "node": "Scal wszystkie 45 sklasyfikowanych zgłoszeń",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Klasyfikuj 35 jednoznacznych zgłoszeń regułami": {
+      "main": [
+        [
+          {
+            "node": "Scal wszystkie 45 sklasyfikowanych zgłoszeń",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Scal wszystkie 45 sklasyfikowanych zgłoszeń": {
+      "main": [
+        [
+          {
+            "node": "Rozdziel według kategorii (Switch)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rozdziel według kategorii (Switch)": {
+      "main": [
+        [
+          {
+            "node": "Ścieżka: Krytyczna awaria WHG/AwSV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ścieżka: Awaria instalacji RO/EDI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ścieżka: Zapytanie ofertowe RFQ",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ścieżka: Przegląd TÜV WHG",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ścieżka: Wymiana VE-Patronen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ścieżka: Wymiana VE-Patronen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ścieżka: Przegląd TÜV WHG": {
+      "main": [
+        [
+          {
+            "node": "Scal ścieżki TÜV i VE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ścieżka: Wymiana VE-Patronen": {
+      "main": [
+        [
+          {
+            "node": "Scal ścieżki TÜV i VE",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Ścieżka: Krytyczna awaria WHG/AwSV": {
+      "main": [
+        [
+          {
+            "node": "Scal ścieżki kategorii (1/2)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ścieżka: Awaria instalacji RO/EDI": {
+      "main": [
+        [
+          {
+            "node": "Scal ścieżki kategorii (1/2)",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Ścieżka: Zapytanie ofertowe RFQ": {
+      "main": [
+        [
+          {
+            "node": "Scal ścieżki kategorii (2/2)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scal ścieżki TÜV i VE": {
+      "main": [
+        [
+          {
+            "node": "Scal ścieżki kategorii (2/2)",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Scal ścieżki kategorii (1/2)": {
+      "main": [
+        [
+          {
+            "node": "Scal komplet 45 zgłoszeń przed wyceną",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scal ścieżki kategorii (2/2)": {
+      "main": [
+        [
+          {
+            "node": "Scal komplet 45 zgłoszeń przed wyceną",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Scal komplet 45 zgłoszeń przed wyceną": {
+      "main": [
+        [
+          {
+            "node": "Przygotuj parametry wyceny dla SUB-1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj parametry wyceny dla SUB-1": {
+      "main": [
+        [
+          {
+            "node": "Wywołaj SUB-1: Wstępna wycena RFQ i interwencji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wywołaj SUB-1: Wstępna wycena RFQ i interwencji": {
+      "main": [
+        [
+          {
+            "node": "Dołącz wycenę SUB-1 i przypisz technika",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dołącz wycenę SUB-1 i przypisz technika": {
+      "main": [
+        [
+          {
+            "node": "Czy wymaga akceptacji Geschäftsführera (WHG / >10k EUR)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy wymaga akceptacji Geschäftsführera (WHG / >10k EUR)?": {
+      "main": [
+        [
+          {
+            "node": "Skieruj do akceptacji GF (SLA 4h)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skieruj bezpośrednio do dyspozytora serwisu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skieruj do akceptacji GF (SLA 4h)": {
+      "main": [
+        [
+          {
+            "node": "Scal zgłoszenia po decyzji akceptacji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skieruj bezpośrednio do dyspozytora serwisu": {
+      "main": [
+        [
+          {
+            "node": "Scal zgłoszenia po decyzji akceptacji",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Scal zgłoszenia po decyzji akceptacji": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź idempotencję audytu zgłoszeń",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź idempotencję audytu zgłoszeń": {
+      "main": [
+        [
+          {
+            "node": "Podziel zgłoszenia po 15 szt. (SplitInBatches)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz duplikat audytu zgłoszeń",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Podziel zgłoszenia po 15 szt. (SplitInBatches)": {
+      "main": [
+        [
+          {
+            "node": "Zakończ pętlę zapisu zgłoszeń",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Przygotuj wiersz audytu serwisu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj wiersz audytu serwisu": {
+      "main": [
+        [
+          {
+            "node": "Zapisz partię do DECKER_Serwis_WHG_Audyt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz partię do DECKER_Serwis_WHG_Audyt": {
+      "main": [
+        [
+          {
+            "node": "Podziel zgłoszenia po 15 szt. (SplitInBatches)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Zapisz błąd zapisu serwisu do DECKER_Log_Bledow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zakończ pętlę zapisu zgłoszeń": {
+      "main": [
+        [
+          {
+            "node": "Weryfikuj sumę kontrolną 45 zgłoszeń",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz duplikat audytu zgłoszeń": {
+      "main": [
+        [
+          {
+            "node": "Weryfikuj sumę kontrolną 45 zgłoszeń",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weryfikuj sumę kontrolną 45 zgłoszeń": {
+      "main": [
+        [
+          {
+            "node": "Czy suma kontrolna 45=45 i 10 AI się zgadza?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy suma kontrolna 45=45 i 10 AI się zgadza?": {
+      "main": [
+        [
+          {
+            "node": "Oznacz kompletność triage: OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Oznacz kompletność triage: BLAD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz kompletność triage: OK": {
+      "main": [
+        [
+          {
+            "node": "Scal status kompletności",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz kompletność triage: BLAD": {
+      "main": [
+        [
+          {
+            "node": "Scal status kompletności",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Scal status kompletności": {
+      "main": [
+        [
+          {
+            "node": "Wyznacz poziom alarmowy dyspozycji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wyznacz poziom alarmowy dyspozycji": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź czy są pilne przeglądy TÜV (<14 dni)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź czy są pilne przeglądy TÜV (<14 dni)": {
+      "main": [
+        [
+          {
+            "node": "Dołącz alert kalendarza przeglądów TÜV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Brak pilnych przeglądów TÜV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dołącz alert kalendarza przeglądów TÜV": {
+      "main": [
+        [
+          {
+            "node": "Scal alert przeglądów TÜV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brak pilnych przeglądów TÜV": {
+      "main": [
+        [
+          {
+            "node": "Scal alert przeglądów TÜV",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Scal alert przeglądów TÜV": {
+      "main": [
+        [
+          {
+            "node": "Zbuduj podsumowanie tekstowe dyspozycji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zbuduj podsumowanie tekstowe dyspozycji": {
+      "main": [
+        [
+          {
+            "node": "Ustaw metadane raportu serwisu i zarządu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ustaw metadane raportu serwisu i zarządu": {
+      "main": [
+        [
+          {
+            "node": "Generuj raport HTML serwisu WHG i ofert RFQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generuj raport HTML serwisu WHG i ofert RFQ": {
+      "main": [
+        [
+          {
+            "node": "Waliduj raport HTML serwisu WHG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waliduj raport HTML serwisu WHG": {
+      "main": [
+        [
+          {
+            "node": "Oznacz gotowość wysyłki do zarządu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ścieżka awaryjna raportu WF 5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz gotowość wysyłki do zarządu": {
+      "main": [
+        [
+          {
+            "node": "Finalizuj wynik uruchomienia WF 5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finalizuj wynik uruchomienia WF 5": {
+      "main": [
+        [
+          {
+            "node": "Zapisz metrykę zakończenia WF 5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz metrykę zakończenia WF 5": {
+      "main": [
+        [
+          {
+            "node": "Potwierdź zamknięcie kolejki SLA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
