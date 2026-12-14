@@ -138,28 +138,28 @@ Legenda: ✅ działa w Solvonie i spełnia twarde warunki · ⚠️ działa z ob
 
 ### 3. Trójstronne uzgadnianie faktur E-Rechnung, zamówień ERP i przelewów SEPA — MOCNO ZAAWANSOWANY (59 węzłów, AI)
 
-**✅ 60 faktur (`178 716 EUR`) + 56 zamówień ERP + 62 przelewy SEPA → `32` dopasowane, `8` do wyjaśnienia, `20` zablokowane (VAT/PO); wykryto `3` duplikaty SEPA, `4` niejasne tytuły przeanalizowane przez AI, `3` eskalacje 24h GF.**
+**✅ 60 faktur (`178 716 EUR`) + 58 zamówień ERP + 62 przelewy SEPA → `42` dopasowane (`70%`), `14` do wyjaśnienia, `4` zablokowane (2 nieaktywny VAT w VIES, 2 brak zamówienia PO); wykryto `3` duplikaty SEPA, `4` niejasne tytuły przeanalizowane przez AI, `2` eskalacje 24h GF.**
 
-**Co daje:** Asystentka zarządu i CFO nie muszą ręcznie sklejać wyciągów SEPA, faktur E-Rechnung i zamówień ERP — otrzymują gotową, zbilansowaną 60=60 kolejkę decyzji z zaznaczonymi blokadami VAT, duplikatami i eskalacjami powyżej 5 000 EUR.
+**Co daje:** Asystentka zarządu i CFO nie muszą ręcznie sklejać wyciągów SEPA, faktur E-Rechnung i zamówień ERP — otrzymują gotową, zbilansowaną 60=60 kolejkę decyzji z konkretnym poleceniem działania dla każdej pozycji (blokady VAT/PO, niedopłaty, duplikaty, odchylenia cenowe, eskalacje `>5 000 EUR`).
 
 **Przed → po:** ok. 6–8 h tygodniowo ręcznego uzgadniania płatności i niejasnych tytułów (~350 h/rok, ok. 14 000 EUR kosztu pracy) → **22 sekundy** automatycznie, człowiek decyduje wyłącznie o wyjątkach.
 
 ![Raport CFO — trójstronne uzgadnianie faktur E-Rechnung i SEPA](zrzuty/wf-03-prezes.png)
-*Co z tego wynika: luka kasowa 11 767,70 EUR i 28 pozycji wymagających akcji (w tym 3 eskalacje 24h dla kwot >5 000 EUR) są rozpisane co do eurocenta wraz ze źródłem decyzji (reguły vs AI).*
+*Co z tego wynika: luka kasowa 11 767,70 EUR i 18 pozycji wymagających akcji (w tym 2 eskalacje 24h dla kwot >5 000 EUR) są rozpisane co do eurocenta wraz ze źródłem decyzji (reguły vs AI) i jasnym poleceniem dla księgowości.*
 
 **Co robi:**
 1. Posiada 3 wyzwalacze (Start ręczny, Harmonogram codzienny 06:30, Formularz akceptacji CFO `>5 000 EUR`).
 2. Pobiera na żywo kursy ECB, bazę kontrahentów i historię audytu (`DECKER_Uzgadnianie_Audyt`).
-3. Łączy 3 źródła danych (60 faktur E-Rechnung, 56 zamówień ERP, 62 przelewy SEPA), wykrywa 3 podwójne przelewy SEPA i loguje je w `DECKER_Log_Bledow`.
+3. Łączy 3 źródła danych (60 faktur E-Rechnung, 58 zamówień ERP, 62 przelewy SEPA), wykrywa 3 podwójne przelewy SEPA i loguje je w `DECKER_Log_Bledow`.
 4. Wydziela 4 niejasne tytuły przelewów do **1 wywołania paczkowego Anthropic Claude (`claude-sonnet-5-5`)** z wymuszonym schematem JSON (`outputParserStructured`), a następnie weryfikuje wyniki regułami (`pewnosc >= 0,80`; niższe idą do człowieka).
 5. Rozdziela 60 faktur na `DOPASOWANA`, `DO_WYJASNIENIA` i `ZABLOKOWANA`, a pozycje `>5 000 EUR` oznacza flagą `ESKALACJA_24H_GF`.
-6. Zapisuje ślad audytowy partiami (`SplitInBatches` po 20 szt.) z idempotencją, sprawdza sumę kontrolną `60 = 32 + 8 + 20` i generuje raport HTML CFO.
+6. Zapisuje ślad audytowy partiami (`SplitInBatches` po 20 szt.) z idempotencją, sprawdza sumę kontrolną `60 = 42 + 14 + 4` i generuje raport HTML CFO.
 
 **Twarde warunki:**
-- ✅ Suma kontrolna: dokładnie `60` faktur wejściowych = `32` dopasowane + `8` do wyjaśnienia + `20` zablokowane (`suma_kontrolna_ok: true`).
+- ✅ Suma kontrolna: dokładnie `60` faktur wejściowych = `42` dopasowane + `14` do wyjaśnienia + `4` zablokowane (`suma_kontrolna_ok: true`).
 - ✅ Wykryto dokładnie `3` podwójne przelewy SEPA i zapisano je w `DECKER_Log_Bledow`.
 - ✅ Paczka `4` niejasnych tytułów sklasyfikowana w 1 wywołaniu AI (`claude-sonnet-5-5`) z walidacją JSON i progiem `0,80`.
-- ✅ Pozycje `>5 000 EUR` (`3` szt.) oznaczone jako `WYMAGA_AKCEPTACJI_24H`.
+- ✅ Pozycje `>5 000 EUR` (`2` szt.: `ER-2026-4050`, `ER-2026-4060`) oznaczone jako `WYMAGA_AKCEPTACJI_24H`.
 - ✅ Zapisano ślad audytowy w `DECKER_Uzgadnianie_Audyt` i wygenerowano raport HTML CFO.
 
 **Solvon kontra n8n:** — nie porównano (n8n 2.45.4 wymagał zalogowania).
@@ -184,7 +184,7 @@ Legenda: ✅ działa w Solvonie i spełnia twarde warunki · ⚠️ działa z ob
 *Łańcuch AI: Dopasowanie niejasnych przelewów — jedno paczkowe wywołanie Anthropic Claude ze schematem JSON.*
 
 ![Weryfikuj sumę kontrolną 60 faktur](zrzuty/wf-03-wezel-03.png)
-*Weryfikuj sumę kontrolną 60 faktur — twardy bilans `60 = 32 + 8 + 20` i wyliczenie luki kasowej.*
+*Weryfikuj sumę kontrolną 60 faktur — twardy bilans `60 = 42 + 14 + 4` i wyliczenie luki kasowej.*
 
 **Plik:** [workflowy/wf-03.json](workflowy/wf-03.json)
 
