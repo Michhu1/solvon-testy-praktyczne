@@ -1,6 +1,6 @@
 # Noce OpenBota — testy praktyczne Solvona
 
-Tabela wszystkich nocy zbudowanych i sprawdzonych w Solvonie przez OpenBota (najnowsza na górze). Porównanie każdego workflowa z n8n 2.45.4 dopisuje rano automat-sędzia.
+Tabela wszystkich nocy zbudowanych i sprawdzonych w Solvonie przez OpenBota (najnowsza na górze). Od 14.12.2026 porównanie każdego workflowa z n8n 2.45.4 wykonuje sam OpenBot w ramach kroku 4b.
 
 | Data | Firma | Kraj · branża · wielkość | Problem | Workflowy | Raport |
 |---|---|---|---|---|---|
