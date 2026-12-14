@@ -1,0 +1,472 @@
+{
+  "note": "Testowe dane; zgody poni?ej nale?? wy??cznie do scenariusza. Po imporcie nie uruchamiaj na prawdziwych us?ugach.",
+  "tables": [
+    {
+      "name": "DECKER_WF3_Decyzje_v2",
+      "columns": [
+        {
+          "name": "klucz_sprawy",
+          "type": "string"
+        },
+        {
+          "name": "nr_faktury",
+          "type": "string"
+        },
+        {
+          "name": "decyzja",
+          "type": "string"
+        },
+        {
+          "name": "zatwierdzil",
+          "type": "string"
+        },
+        {
+          "name": "data_decyzji",
+          "type": "string"
+        },
+        {
+          "name": "komentarz",
+          "type": "string"
+        }
+      ],
+      "rows": [
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4060",
+          "nr_faktury": "ER-2026-4060",
+          "decyzja": "ZATWIERDZ",
+          "zatwierdzil": "kierownik-test",
+          "data_decyzji": "2026-12-14T18:00:00Z",
+          "komentarz": "Jawna decyzja scenariusza testowego, nie zgoda rzeczywistego użytkownika."
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4050",
+          "nr_faktury": "ER-2026-4050",
+          "decyzja": "ZATWIERDZ",
+          "zatwierdzil": "kierownik-test",
+          "data_decyzji": "2026-12-14T18:00:00Z",
+          "komentarz": "Jawna decyzja scenariusza testowego, nie zgoda rzeczywistego użytkownika."
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4042",
+          "nr_faktury": "ER-2026-4042",
+          "decyzja": "ZATWIERDZ",
+          "zatwierdzil": "kierownik-test",
+          "data_decyzji": "2026-12-14T18:00:00Z",
+          "komentarz": "Jawna decyzja scenariusza testowego, nie zgoda rzeczywistego użytkownika."
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4041",
+          "nr_faktury": "ER-2026-4041",
+          "decyzja": "ZATWIERDZ",
+          "zatwierdzil": "kierownik-test",
+          "data_decyzji": "2026-12-14T18:00:00Z",
+          "komentarz": "Jawna decyzja scenariusza testowego, nie zgoda rzeczywistego użytkownika."
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4054",
+          "nr_faktury": "ER-2026-4054",
+          "decyzja": "ZATWIERDZ",
+          "zatwierdzil": "kierownik-test",
+          "data_decyzji": "2026-12-14T18:00:00Z",
+          "komentarz": "Jawna decyzja scenariusza testowego, nie zgoda rzeczywistego użytkownika."
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4053",
+          "nr_faktury": "ER-2026-4053",
+          "decyzja": "ZATWIERDZ",
+          "zatwierdzil": "kierownik-test",
+          "data_decyzji": "2026-12-14T18:00:00Z",
+          "komentarz": "Jawna decyzja scenariusza testowego, nie zgoda rzeczywistego użytkownika."
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4052",
+          "nr_faktury": "ER-2026-4052",
+          "decyzja": "ZATWIERDZ",
+          "zatwierdzil": "kierownik-test",
+          "data_decyzji": "2026-12-14T18:00:00Z",
+          "komentarz": "Jawna decyzja scenariusza testowego, nie zgoda rzeczywistego użytkownika."
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4058",
+          "nr_faktury": "ER-2026-4058",
+          "decyzja": "ZATWIERDZ",
+          "zatwierdzil": "kierownik-test",
+          "data_decyzji": "2026-12-14T18:00:00Z",
+          "komentarz": "Jawna decyzja scenariusza testowego, nie zgoda rzeczywistego użytkownika."
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4057",
+          "nr_faktury": "ER-2026-4057",
+          "decyzja": "ZATWIERDZ",
+          "zatwierdzil": "kierownik-test",
+          "data_decyzji": "2026-12-14T18:00:00Z",
+          "komentarz": "Jawna decyzja scenariusza testowego, nie zgoda rzeczywistego użytkownika."
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4059",
+          "nr_faktury": "ER-2026-4059",
+          "decyzja": "ZATWIERDZ",
+          "zatwierdzil": "kierownik-test",
+          "data_decyzji": "2026-12-14T18:00:00Z",
+          "komentarz": "Jawna decyzja scenariusza testowego, nie zgoda rzeczywistego użytkownika."
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4056",
+          "nr_faktury": "ER-2026-4056",
+          "decyzja": "ZATWIERDZ",
+          "zatwierdzil": "kierownik-test",
+          "data_decyzji": "2026-12-14T18:00:00Z",
+          "komentarz": "Jawna decyzja scenariusza testowego, nie zgoda rzeczywistego użytkownika."
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4055",
+          "nr_faktury": "ER-2026-4055",
+          "decyzja": "ZATWIERDZ",
+          "zatwierdzil": "kierownik-test",
+          "data_decyzji": "2026-12-14T18:00:00Z",
+          "komentarz": "Jawna decyzja scenariusza testowego, nie zgoda rzeczywistego użytkownika."
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4049",
+          "nr_faktury": "ER-2026-4049",
+          "decyzja": "ZATWIERDZ",
+          "zatwierdzil": "kierownik-test",
+          "data_decyzji": "2026-12-14T18:00:00Z",
+          "komentarz": "Jawna decyzja scenariusza testowego, nie zgoda rzeczywistego użytkownika."
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4051",
+          "nr_faktury": "ER-2026-4051",
+          "decyzja": "ZATWIERDZ",
+          "zatwierdzil": "kierownik-test",
+          "data_decyzji": "2026-12-14T18:00:00Z",
+          "komentarz": "Jawna decyzja scenariusza testowego, nie zgoda rzeczywistego użytkownika."
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4048",
+          "nr_faktury": "ER-2026-4048",
+          "decyzja": "ZATWIERDZ",
+          "zatwierdzil": "kierownik-test",
+          "data_decyzji": "2026-12-14T18:00:00Z",
+          "komentarz": "Jawna decyzja scenariusza testowego, nie zgoda rzeczywistego użytkownika."
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4047",
+          "nr_faktury": "ER-2026-4047",
+          "decyzja": "ZATWIERDZ",
+          "zatwierdzil": "kierownik-test",
+          "data_decyzji": "2026-12-14T18:00:00Z",
+          "komentarz": "Jawna decyzja scenariusza testowego, nie zgoda rzeczywistego użytkownika."
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4046",
+          "nr_faktury": "ER-2026-4046",
+          "decyzja": "BRAK",
+          "zatwierdzil": "kierownik-test",
+          "data_decyzji": "2026-12-14T18:00:00Z",
+          "komentarz": "Jawna decyzja scenariusza testowego, nie zgoda rzeczywistego użytkownika."
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4045",
+          "nr_faktury": "ER-2026-4045",
+          "decyzja": "ODRZUC",
+          "zatwierdzil": "kierownik-test",
+          "data_decyzji": "2026-12-14T18:00:00Z",
+          "komentarz": "Jawna decyzja scenariusza testowego, nie zgoda rzeczywistego użytkownika."
+        }
+      ]
+    },
+    {
+      "name": "DECKER_WF3_Potwierdzenia_v2",
+      "columns": [
+        {
+          "name": "klucz_sprawy",
+          "type": "string"
+        },
+        {
+          "name": "nr_faktury",
+          "type": "string"
+        },
+        {
+          "name": "waluta",
+          "type": "string"
+        },
+        {
+          "name": "czas",
+          "type": "string"
+        },
+        {
+          "name": "zrodlo",
+          "type": "string"
+        },
+        {
+          "name": "zdarzenie_id",
+          "type": "string"
+        },
+        {
+          "name": "typ",
+          "type": "string"
+        },
+        {
+          "name": "dane_json",
+          "type": "string"
+        }
+      ],
+      "rows": [
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4060",
+          "nr_faktury": "ER-2026-4060",
+          "waluta": "EUR",
+          "czas": "2026-12-14T19:00:00Z",
+          "zrodlo": "TEST_FIXTURE",
+          "zdarzenie_id": "TEST-EVENT-0",
+          "typ": "NUMER_PO",
+          "dane_json": "{\"potwierdzono\":true,\"dokument_id\":\"DOC-TEST-0\",\"numer_po\":\"PO-TEST-0\",\"ocena_ksiegowosci\":\"ZATWIERDZONA\",\"zatwierdzil\":\"kierownik-test\"}"
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4050",
+          "nr_faktury": "ER-2026-4050",
+          "waluta": "EUR",
+          "czas": "2026-12-14T19:00:00Z",
+          "zrodlo": "TEST_FIXTURE",
+          "zdarzenie_id": "TEST-EVENT-1",
+          "typ": "WPLATA",
+          "dane_json": "{\"kwota_grosze\":224000,\"transakcja_id\":\"BANK-TEST-1\"}"
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4042",
+          "nr_faktury": "ER-2026-4042",
+          "waluta": "EUR",
+          "czas": "2026-12-14T19:00:00Z",
+          "zrodlo": "TEST_FIXTURE",
+          "zdarzenie_id": "TEST-EVENT-2",
+          "typ": "DANE_VAT",
+          "dane_json": "{\"potwierdzono\":true,\"dokument_id\":\"DOC-TEST-2\",\"numer_po\":\"PO-TEST-2\",\"ocena_ksiegowosci\":\"ZATWIERDZONA\",\"zatwierdzil\":\"kierownik-test\"}"
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4041",
+          "nr_faktury": "ER-2026-4041",
+          "waluta": "EUR",
+          "czas": "2026-12-14T19:00:00Z",
+          "zrodlo": "TEST_FIXTURE",
+          "zdarzenie_id": "TEST-EVENT-3",
+          "typ": "DANE_VAT",
+          "dane_json": "{\"potwierdzono\":true,\"dokument_id\":\"DOC-TEST-3\",\"numer_po\":\"PO-TEST-3\",\"ocena_ksiegowosci\":\"ZATWIERDZONA\",\"zatwierdzil\":\"kierownik-test\"}"
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4054",
+          "nr_faktury": "ER-2026-4054",
+          "waluta": "EUR",
+          "czas": "2026-12-14T19:00:00Z",
+          "zrodlo": "TEST_FIXTURE",
+          "zdarzenie_id": "TEST-EVENT-4",
+          "typ": "JEDEN_WPLYW",
+          "dane_json": "{\"potwierdzono\":true,\"dokument_id\":\"DOC-TEST-4\",\"numer_po\":\"PO-TEST-4\",\"ocena_ksiegowosci\":\"ZATWIERDZONA\",\"zatwierdzil\":\"kierownik-test\"}"
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4053",
+          "nr_faktury": "ER-2026-4053",
+          "waluta": "EUR",
+          "czas": "2026-12-14T19:00:00Z",
+          "zrodlo": "TEST_FIXTURE",
+          "zdarzenie_id": "TEST-EVENT-5",
+          "typ": "JEDEN_WPLYW",
+          "dane_json": "{\"potwierdzono\":true,\"dokument_id\":\"DOC-TEST-5\",\"numer_po\":\"PO-TEST-5\",\"ocena_ksiegowosci\":\"ZATWIERDZONA\",\"zatwierdzil\":\"kierownik-test\"}"
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4052",
+          "nr_faktury": "ER-2026-4052",
+          "waluta": "EUR",
+          "czas": "2026-12-14T19:00:00Z",
+          "zrodlo": "TEST_FIXTURE",
+          "zdarzenie_id": "TEST-EVENT-6",
+          "typ": "JEDEN_WPLYW",
+          "dane_json": "{\"potwierdzono\":true,\"dokument_id\":\"DOC-TEST-6\",\"numer_po\":\"PO-TEST-6\",\"ocena_ksiegowosci\":\"ZATWIERDZONA\",\"zatwierdzil\":\"kierownik-test\"}"
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4058",
+          "nr_faktury": "ER-2026-4058",
+          "waluta": "EUR",
+          "czas": "2026-12-14T19:00:00Z",
+          "zrodlo": "TEST_FIXTURE",
+          "zdarzenie_id": "TEST-EVENT-7",
+          "typ": "CENA_UZGODNIONA",
+          "dane_json": "{\"potwierdzono\":true,\"dokument_id\":\"DOC-TEST-7\",\"numer_po\":\"PO-TEST-7\",\"ocena_ksiegowosci\":\"ZATWIERDZONA\",\"zatwierdzil\":\"kierownik-test\"}"
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4057",
+          "nr_faktury": "ER-2026-4057",
+          "waluta": "EUR",
+          "czas": "2026-12-14T19:00:00Z",
+          "zrodlo": "TEST_FIXTURE",
+          "zdarzenie_id": "TEST-EVENT-8",
+          "typ": "CENA_UZGODNIONA",
+          "dane_json": "{\"potwierdzono\":true,\"dokument_id\":\"DOC-TEST-8\",\"numer_po\":\"PO-TEST-8\",\"ocena_ksiegowosci\":\"ZATWIERDZONA\",\"zatwierdzil\":\"kierownik-test\"}"
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4059",
+          "nr_faktury": "ER-2026-4059",
+          "waluta": "EUR",
+          "czas": "2026-12-14T19:00:00Z",
+          "zrodlo": "TEST_FIXTURE",
+          "zdarzenie_id": "TEST-EVENT-9",
+          "typ": "NUMER_PO",
+          "dane_json": "{\"potwierdzono\":true,\"dokument_id\":\"DOC-TEST-9\",\"numer_po\":\"PO-TEST-9\",\"ocena_ksiegowosci\":\"ZATWIERDZONA\",\"zatwierdzil\":\"kierownik-test\"}"
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4056",
+          "nr_faktury": "ER-2026-4056",
+          "waluta": "EUR",
+          "czas": "2026-12-14T19:00:00Z",
+          "zrodlo": "TEST_FIXTURE",
+          "zdarzenie_id": "TEST-EVENT-10",
+          "typ": "WPLATA",
+          "dane_json": "{\"kwota_grosze\":385000,\"transakcja_id\":\"BANK-TEST-10\"}"
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4055",
+          "nr_faktury": "ER-2026-4055",
+          "waluta": "EUR",
+          "czas": "2026-12-14T19:00:00Z",
+          "zrodlo": "TEST_FIXTURE",
+          "zdarzenie_id": "TEST-EVENT-11",
+          "typ": "WPLATA",
+          "dane_json": "{\"kwota_grosze\":208500,\"transakcja_id\":\"BANK-TEST-11\"}"
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4049",
+          "nr_faktury": "ER-2026-4049",
+          "waluta": "EUR",
+          "czas": "2026-12-14T19:00:00Z",
+          "zrodlo": "TEST_FIXTURE",
+          "zdarzenie_id": "TEST-EVENT-12",
+          "typ": "WPLATA",
+          "dane_json": "{\"kwota_grosze\":134750,\"transakcja_id\":\"BANK-TEST-12\"}"
+        },
+        {
+          "klucz_sprawy": "DECKER-2026-12-14:ER-2026-4051",
+          "nr_faktury": "ER-2026-4051",
+          "waluta": "EUR",
+          "czas": "2026-12-14T19:00:00Z",
+          "zrodlo": "TEST_FIXTURE",
+          "zdarzenie_id": "TEST-EVENT-13",
+          "typ": "WPLATA",
+          "dane_json": "{\"kwota_grosze\":53795,\"transakcja_id\":\"BANK-TEST-13\"}"
+        }
+      ]
+    },
+    {
+      "name": "DECKER_WF3_Stan_v2",
+      "columns": [
+        {
+          "name": "klucz_sprawy",
+          "type": "string"
+        },
+        {
+          "name": "nr_faktury",
+          "type": "string"
+        },
+        {
+          "name": "wersja",
+          "type": "number"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "stan_json",
+          "type": "string"
+        }
+      ],
+      "rows": []
+    },
+    {
+      "name": "DECKER_WF3_Sprawy_v2",
+      "columns": [
+        {
+          "name": "nr_faktury",
+          "type": "string"
+        },
+        {
+          "name": "sprawa_json",
+          "type": "string"
+        }
+      ],
+      "rows": [
+        {
+          "nr_faktury": "ER-2026-4060",
+          "sprawa_json": "{\"do_zrobienia\":\"Potwierdź numer PO albo wyjątek od obowiązku PO. Następnie uzupełnij ERP; test nie zmienia ERP automatycznie.\",\"dowod\":\"Faktura: 6.400,00 EUR; przypisana wpłata: 6.400,00 EUR; saldo: 0,00 EUR.\",\"etykieta\":\"Brak numeru zamówienia klienta\",\"kontrahent\":\"ŠKODA AUTO a.s.\",\"kwota_dotyczy_eur\":6400,\"kwota_eur\":6400,\"mail\":{\"do\":\"ksiegowosc@firma.test\",\"temat\":\"Invoice ER-2026-4060: purchase order number missing\",\"tresc\":\"Dear Sir or Madam,\\n\\nwe have no purchase order number for invoice ER-2026-4060 (6.400,00 EUR). So that it can be processed quickly on your side, please send us the PO number.\\n\\nKind regards\\nAccounts Receivable, Decker Verfahrenstechnik GmbH\"},\"nr_faktury\":\"ER-2026-4060\",\"skutek\":\"Brak powiązania faktury z zamówieniem w testowym zbiorze ERP; wymaga potwierdzenia z opiekunem.\",\"status\":\"SZKIC_DO_ZATWIERDZENIA\",\"termin\":\"3 dni robocze\",\"typ\":\"BRAK_PO\",\"warunek_zamkniecia\":\"Potwierdzony numer zamówienia albo zgoda na jego brak.\",\"wlasciciel\":\"Sprzedaż / księgowość\",\"wymaga_akceptacji\":true,\"zrobiono\":\"Wskazano fakturę bez powiązanego PO i przygotowano pytanie do opiekuna zamówienia.\"}"
+        },
+        {
+          "nr_faktury": "ER-2026-4050",
+          "sprawa_json": "{\"do_zrobienia\":\"Sprawdź reklamację i nowe wpłaty, następnie zatwierdź szkic. Brak automatycznej wysyłki i windykacji.\",\"dowod\":\"Faktura: 6.400,00 EUR; przypisana wpłata: 4.160,00 EUR; saldo: 2.240,00 EUR.\",\"etykieta\":\"Klient zapłacił tylko część\",\"kontrahent\":\"ŠKODA AUTO a.s.\",\"kwota_dotyczy_eur\":2240,\"kwota_eur\":6400,\"mail\":{\"do\":\"ksiegowosc@firma.test\",\"temat\":\"Invoice ER-2026-4050: remaining 2.240,00 EUR open\",\"tresc\":\"Dear Sir or Madam,\\n\\nfor invoice ER-2026-4050 (6.400,00 EUR) we received a partial payment of 4.160,00 EUR. 2.240,00 EUR is still open. Please pay the remainder within 7 days, or let us know if there is an objection.\\n\\nKind regards\\nAccounts Receivable, Decker Verfahrenstechnik GmbH\"},\"nr_faktury\":\"ER-2026-4050\",\"skutek\":\"Do odzyskania 2.240,00 EUR (klient zapłacił 4.160,00 EUR z 6.400,00 EUR).\",\"status\":\"SZKIC_DO_ZATWIERDZENIA\",\"termin\":\"7 dni\",\"typ\":\"CZESCIOWA\",\"warunek_zamkniecia\":\"Wpłata rozliczająca pozostałe saldo.\",\"wlasciciel\":\"Księgowość\",\"wymaga_akceptacji\":true,\"zrobiono\":\"Policzono saldo do odzyskania i przygotowano szkic przypomnienia.\"}"
+        },
+        {
+          "nr_faktury": "ER-2026-4042",
+          "sprawa_json": "{\"do_zrobienia\":\"Sprawdź numer w VIES i warunki transakcji, a potem zatwierdź szkic prośby o potwierdzenie danych. Workflow niczego nie wysyła sam.\",\"dowod\":\"Faktura: 3.850,00 EUR; przypisana wpłata: 3.850,00 EUR; saldo: 0,00 EUR.\",\"etykieta\":\"Przygotowana weryfikacja danych VAT\",\"kontrahent\":\"Fikcyjny Kontrahent Testowy GmbH\",\"kwota_dotyczy_eur\":3850,\"kwota_eur\":3850,\"mail\":{\"do\":\"ksiegowosc@firma.test\",\"temat\":\"Rechnung ER-2026-4042: Bitte um Bestätigung Ihrer USt-IdNr.\",\"tresc\":\"Please confirm the billing details and VAT number associated with invoice ER-2026-4042. This is a test draft for review.\"},\"nr_faktury\":\"ER-2026-4042\",\"skutek\":\"Numer oznaczony jako niepoprawny w danych testowych. Nie potwierdzono tu statusu firmy w bieżącym zapytaniu do VIES. Nie wyliczamy domniemanej straty VAT.\",\"status\":\"SZKIC_DO_ZATWIERDZENIA\",\"termin\":\"5 dni roboczych\",\"typ\":\"VAT\",\"warunek_zamkniecia\":\"Aktualna weryfikacja numeru i ocena księgowości.\",\"wlasciciel\":\"Księgowość\",\"wymaga_akceptacji\":false,\"zrobiono\":\"Wskazano konkretną fakturę, numer VAT i ryzyko. Przygotowano szkic zapytania do weryfikacji przez księgowość.\"}"
+        },
+        {
+          "nr_faktury": "ER-2026-4041",
+          "sprawa_json": "{\"do_zrobienia\":\"Sprawdź numer w VIES i warunki transakcji, a potem zatwierdź szkic prośby o potwierdzenie danych. Workflow niczego nie wysyła sam.\",\"dowod\":\"Faktura: 3.367,00 EUR; przypisana wpłata: 3.367,00 EUR; saldo: 0,00 EUR.\",\"etykieta\":\"Przygotowana weryfikacja danych VAT\",\"kontrahent\":\"voestalpine Stahl GmbH\",\"kwota_dotyczy_eur\":3367,\"kwota_eur\":3367,\"mail\":{\"do\":\"ksiegowosc@firma.test\",\"temat\":\"Rechnung ER-2026-4041: Bitte um Bestätigung Ihrer USt-IdNr.\",\"tresc\":\"Please confirm the billing details and VAT number associated with invoice ER-2026-4041. This is a test draft for review.\"},\"nr_faktury\":\"ER-2026-4041\",\"skutek\":\"Numer oznaczony jako niepoprawny w danych testowych. Nie potwierdzono tu statusu firmy w bieżącym zapytaniu do VIES. Nie wyliczamy domniemanej straty VAT.\",\"status\":\"SZKIC_DO_ZATWIERDZENIA\",\"termin\":\"5 dni roboczych\",\"typ\":\"VAT\",\"warunek_zamkniecia\":\"Aktualna weryfikacja numeru i ocena księgowości.\",\"wlasciciel\":\"Księgowość\",\"wymaga_akceptacji\":false,\"zrobiono\":\"Wskazano konkretną fakturę, numer VAT i ryzyko. Przygotowano szkic zapytania do weryfikacji przez księgowość.\"}"
+        },
+        {
+          "nr_faktury": "ER-2026-4054",
+          "sprawa_json": "{\"do_zrobienia\":\"Potwierdź dwa niezależne wpływy i rachunek źródłowy. Dopiero potem zleć zwrot; test nie wykonuje operacji bankowej.\",\"dowod\":\"Faktura: 1.948,00 EUR; przypisana wpłata: 1.948,00 EUR; saldo: 0,00 EUR.\",\"etykieta\":\"Możliwa nadpłata: kontrola dwóch wpływów\",\"kontrahent\":\"VIGO Photonics S.A.\",\"kwota_dotyczy_eur\":1948,\"kwota_eur\":1948,\"mail\":{\"do\":\"ksiegowosc@firma.test\",\"temat\":\"Payment reference check: ER-2026-4054\",\"tresc\":\"Please confirm transaction references for invoice ER-2026-4054. We are checking a possible duplicate reference. No refund has been confirmed.\"},\"nr_faktury\":\"ER-2026-4054\",\"skutek\":\"Powtórzony rekord nie jest dowodem drugiego wpływu na rachunek.\",\"status\":\"SZKIC_DO_ZATWIERDZENIA\",\"termin\":\"3 dni robocze\",\"typ\":\"DUPLIKAT\",\"warunek_zamkniecia\":\"Potwierdzone dwa wpływy albo usunięte podwójne przypisanie.\",\"wlasciciel\":\"Księgowość\",\"wymaga_akceptacji\":false,\"zrobiono\":\"Wykryto możliwe podwójne powiązanie i przygotowano kontrolę nadpłaty.\"}"
+        },
+        {
+          "nr_faktury": "ER-2026-4053",
+          "sprawa_json": "{\"do_zrobienia\":\"Potwierdź dwa niezależne wpływy i rachunek źródłowy. Dopiero potem zleć zwrot; test nie wykonuje operacji bankowej.\",\"dowod\":\"Faktura: 1.811,00 EUR; przypisana wpłata: 1.811,00 EUR; saldo: 0,00 EUR.\",\"etykieta\":\"Możliwa nadpłata: kontrola dwóch wpływów\",\"kontrahent\":\"Robert Bosch GmbH\",\"kwota_dotyczy_eur\":1811,\"kwota_eur\":1811,\"mail\":{\"do\":\"ksiegowosc@firma.test\",\"temat\":\"Payment reference check: ER-2026-4053\",\"tresc\":\"Please confirm transaction references for invoice ER-2026-4053. We are checking a possible duplicate reference. No refund has been confirmed.\"},\"nr_faktury\":\"ER-2026-4053\",\"skutek\":\"Powtórzony rekord nie jest dowodem drugiego wpływu na rachunek.\",\"status\":\"SZKIC_DO_ZATWIERDZENIA\",\"termin\":\"3 dni robocze\",\"typ\":\"DUPLIKAT\",\"warunek_zamkniecia\":\"Potwierdzone dwa wpływy albo usunięte podwójne przypisanie.\",\"wlasciciel\":\"Księgowość\",\"wymaga_akceptacji\":false,\"zrobiono\":\"Wykryto możliwe podwójne powiązanie i przygotowano kontrolę nadpłaty.\"}"
+        },
+        {
+          "nr_faktury": "ER-2026-4052",
+          "sprawa_json": "{\"do_zrobienia\":\"Potwierdź dwa niezależne wpływy i rachunek źródłowy. Dopiero potem zleć zwrot; test nie wykonuje operacji bankowej.\",\"dowod\":\"Faktura: 1.674,00 EUR; przypisana wpłata: 1.674,00 EUR; saldo: 0,00 EUR.\",\"etykieta\":\"Możliwa nadpłata: kontrola dwóch wpływów\",\"kontrahent\":\"Siemens AG\",\"kwota_dotyczy_eur\":1674,\"kwota_eur\":1674,\"mail\":{\"do\":\"ksiegowosc@firma.test\",\"temat\":\"Payment reference check: ER-2026-4052\",\"tresc\":\"Please confirm transaction references for invoice ER-2026-4052. We are checking a possible duplicate reference. No refund has been confirmed.\"},\"nr_faktury\":\"ER-2026-4052\",\"skutek\":\"Powtórzony rekord nie jest dowodem drugiego wpływu na rachunek.\",\"status\":\"SZKIC_DO_ZATWIERDZENIA\",\"termin\":\"3 dni robocze\",\"typ\":\"DUPLIKAT\",\"warunek_zamkniecia\":\"Potwierdzone dwa wpływy albo usunięte podwójne przypisanie.\",\"wlasciciel\":\"Księgowość\",\"wymaga_akceptacji\":false,\"zrobiono\":\"Wykryto możliwe podwójne powiązanie i przygotowano kontrolę nadpłaty.\"}"
+        },
+        {
+          "nr_faktury": "ER-2026-4058",
+          "sprawa_json": "{\"do_zrobienia\":\"Sprawdź ofertę i zatwierdź właściwą cenę. Test nie wystawia korekty ani nie wysyła wiadomości.\",\"dowod\":\"Faktura: 2.496,00 EUR; zamówienie: 2.196,48 EUR; różnica: 299,52 EUR.\",\"etykieta\":\"Cena na fakturze różni się od zamówienia klienta\",\"kontrahent\":\"Robert Bosch GmbH\",\"kwota_dotyczy_eur\":299.52,\"kwota_eur\":2496,\"mail\":{\"do\":\"ksiegowosc@firma.test\",\"temat\":\"Rechnung ER-2026-4058: Preisabweichung zur Bestellung\",\"tresc\":\"Please confirm the agreed price for invoice ER-2026-4058 and the related purchase order before any adjustment.\"},\"nr_faktury\":\"ER-2026-4058\",\"skutek\":\"Rozbieżność ceny wymaga sprawdzenia uzgodnionej oferty.\",\"status\":\"SZKIC_DO_ZATWIERDZENIA\",\"termin\":\"5 dni roboczych\",\"typ\":\"ODCHYLENIE\",\"warunek_zamkniecia\":\"Potwierdzona uzgodniona cena.\",\"wlasciciel\":\"Sprzedaż\",\"wymaga_akceptacji\":false,\"zrobiono\":\"Policzono różnicę między fakturą a zamówieniem i przygotowano decyzję: potwierdzić cenę albo skorygować dokument.\"}"
+        },
+        {
+          "nr_faktury": "ER-2026-4057",
+          "sprawa_json": "{\"do_zrobienia\":\"Sprawdź ofertę i zatwierdź właściwą cenę. Test nie wystawia korekty ani nie wysyła wiadomości.\",\"dowod\":\"Faktura: 2.359,00 EUR; zamówienie: 2.075,92 EUR; różnica: 283,08 EUR.\",\"etykieta\":\"Cena na fakturze różni się od zamówienia klienta\",\"kontrahent\":\"Siemens AG\",\"kwota_dotyczy_eur\":283.08,\"kwota_eur\":2359,\"mail\":{\"do\":\"ksiegowosc@firma.test\",\"temat\":\"Rechnung ER-2026-4057: Preisabweichung zur Bestellung\",\"tresc\":\"Please confirm the agreed price for invoice ER-2026-4057 and the related purchase order before any adjustment.\"},\"nr_faktury\":\"ER-2026-4057\",\"skutek\":\"Rozbieżność ceny wymaga sprawdzenia uzgodnionej oferty.\",\"status\":\"SZKIC_DO_ZATWIERDZENIA\",\"termin\":\"5 dni roboczych\",\"typ\":\"ODCHYLENIE\",\"warunek_zamkniecia\":\"Potwierdzona uzgodniona cena.\",\"wlasciciel\":\"Sprzedaż\",\"wymaga_akceptacji\":false,\"zrobiono\":\"Policzono różnicę między fakturą a zamówieniem i przygotowano decyzję: potwierdzić cenę albo skorygować dokument.\"}"
+        },
+        {
+          "nr_faktury": "ER-2026-4059",
+          "sprawa_json": "{\"do_zrobienia\":\"Potwierdź numer PO albo wyjątek od obowiązku PO. Następnie uzupełnij ERP; test nie zmienia ERP automatycznie.\",\"dowod\":\"Faktura: 2.633,00 EUR; przypisana wpłata: 2.633,00 EUR; saldo: 0,00 EUR.\",\"etykieta\":\"Brak numeru zamówienia klienta\",\"kontrahent\":\"VIGO Photonics S.A.\",\"kwota_dotyczy_eur\":2633,\"kwota_eur\":2633,\"mail\":{\"do\":\"ksiegowosc@firma.test\",\"temat\":\"Invoice ER-2026-4059: purchase order number missing\",\"tresc\":\"Dear Sir or Madam,\\n\\nwe have no purchase order number for invoice ER-2026-4059 (2.633,00 EUR). So that it can be processed quickly on your side, please send us the PO number.\\n\\nKind regards\\nAccounts Receivable, Decker Verfahrenstechnik GmbH\"},\"nr_faktury\":\"ER-2026-4059\",\"skutek\":\"Brak powiązania faktury z zamówieniem w testowym zbiorze ERP; wymaga potwierdzenia z opiekunem.\",\"status\":\"SZKIC_DO_ZATWIERDZENIA\",\"termin\":\"3 dni robocze\",\"typ\":\"BRAK_PO\",\"warunek_zamkniecia\":\"Potwierdzony numer zamówienia albo zgoda na jego brak.\",\"wlasciciel\":\"Sprzedaż / księgowość\",\"wymaga_akceptacji\":false,\"zrobiono\":\"Wskazano fakturę bez powiązanego PO i przygotowano pytanie do opiekuna zamówienia.\"}"
+        },
+        {
+          "nr_faktury": "ER-2026-4056",
+          "sprawa_json": "{\"do_zrobienia\":\"Sprawdź podstawę naliczeń i zatwierdź szkic. Test nie wysyła wezwania ani nie uruchamia windykacji.\",\"dowod\":\"Faktura: 3.850,00 EUR; przypisana wpłata: 0,00 EUR; saldo: 3.850,00 EUR.\",\"etykieta\":\"Faktura po terminie, brak wpłaty\",\"kontrahent\":\"LANXESS Deutschland GmbH\",\"kwota_dotyczy_eur\":3850,\"kwota_eur\":3850,\"mail\":{\"do\":\"ksiegowosc@firma.test\",\"temat\":\"Payment reminder: ER-2026-4056\",\"tresc\":\"Please confirm the remaining balance of 3.850,00 EUR for invoice ER-2026-4056, or let us know about any dispute or recent payment.\"},\"nr_faktury\":\"ER-2026-4056\",\"skutek\":\"Saldo po terminie: 3.850,00 EUR. Odsetki i opłaty wymagają sprawdzenia podstawy.\",\"status\":\"SZKIC_DO_ZATWIERDZENIA\",\"termin\":\"7 dni\",\"typ\":\"PRZETERMINOWANA\",\"warunek_zamkniecia\":\"Wpłata lub uzgodnione rozliczenie.\",\"wlasciciel\":\"Księgowość\",\"wymaga_akceptacji\":false,\"zrobiono\":\"Policzono saldo i przygotowano szkic przypomnienia po terminie.\"}"
+        },
+        {
+          "nr_faktury": "ER-2026-4055",
+          "sprawa_json": "{\"do_zrobienia\":\"Sprawdź podstawę naliczeń i zatwierdź szkic. Test nie wysyła wezwania ani nie uruchamia windykacji.\",\"dowod\":\"Faktura: 2.085,00 EUR; przypisana wpłata: 0,00 EUR; saldo: 2.085,00 EUR.\",\"etykieta\":\"Faktura po terminie, brak wpłaty\",\"kontrahent\":\"ŠKODA AUTO a.s.\",\"kwota_dotyczy_eur\":2085,\"kwota_eur\":2085,\"mail\":{\"do\":\"ksiegowosc@firma.test\",\"temat\":\"Payment reminder: ER-2026-4055\",\"tresc\":\"Please confirm the remaining balance of 2.085,00 EUR for invoice ER-2026-4055, or let us know about any dispute or recent payment.\"},\"nr_faktury\":\"ER-2026-4055\",\"skutek\":\"Saldo po terminie: 2.085,00 EUR. Odsetki i opłaty wymagają sprawdzenia podstawy.\",\"status\":\"SZKIC_DO_ZATWIERDZENIA\",\"termin\":\"7 dni\",\"typ\":\"PRZETERMINOWANA\",\"warunek_zamkniecia\":\"Wpłata lub uzgodnione rozliczenie.\",\"wlasciciel\":\"Księgowość\",\"wymaga_akceptacji\":false,\"zrobiono\":\"Policzono saldo i przygotowano szkic przypomnienia po terminie.\"}"
+        },
+        {
+          "nr_faktury": "ER-2026-4049",
+          "sprawa_json": "{\"do_zrobienia\":\"Sprawdź reklamację i nowe wpłaty, następnie zatwierdź szkic. Brak automatycznej wysyłki i windykacji.\",\"dowod\":\"Faktura: 3.850,00 EUR; przypisana wpłata: 2.502,50 EUR; saldo: 1.347,50 EUR.\",\"etykieta\":\"Klient zapłacił tylko część\",\"kontrahent\":\"VIGO Photonics S.A.\",\"kwota_dotyczy_eur\":1347.5,\"kwota_eur\":3850,\"mail\":{\"do\":\"ksiegowosc@firma.test\",\"temat\":\"Invoice ER-2026-4049: remaining 1.347,50 EUR open\",\"tresc\":\"Dear Sir or Madam,\\n\\nfor invoice ER-2026-4049 (3.850,00 EUR) we received a partial payment of 2.502,50 EUR. 1.347,50 EUR is still open. Please pay the remainder within 7 days, or let us know if there is an objection.\\n\\nKind regards\\nAccounts Receivable, Decker Verfahrenstechnik GmbH\"},\"nr_faktury\":\"ER-2026-4049\",\"skutek\":\"Do odzyskania 1.347,50 EUR (klient zapłacił 2.502,50 EUR z 3.850,00 EUR).\",\"status\":\"SZKIC_DO_ZATWIERDZENIA\",\"termin\":\"7 dni\",\"typ\":\"CZESCIOWA\",\"warunek_zamkniecia\":\"Wpłata rozliczająca pozostałe saldo.\",\"wlasciciel\":\"Księgowość\",\"wymaga_akceptacji\":false,\"zrobiono\":\"Policzono saldo do odzyskania i przygotowano szkic przypomnienia.\"}"
+        },
+        {
+          "nr_faktury": "ER-2026-4051",
+          "sprawa_json": "{\"do_zrobienia\":\"Sprawdź reklamację i nowe wpłaty, następnie zatwierdź szkic. Brak automatycznej wysyłki i windykacji.\",\"dowod\":\"Faktura: 1.537,00 EUR; przypisana wpłata: 999,05 EUR; saldo: 537,95 EUR.\",\"etykieta\":\"Klient zapłacił tylko część\",\"kontrahent\":\"LANXESS Deutschland GmbH\",\"kwota_dotyczy_eur\":537.95,\"kwota_eur\":1537,\"mail\":{\"do\":\"ksiegowosc@firma.test\",\"temat\":\"Rechnung ER-2026-4051: Restbetrag 537,95 EUR offen\",\"tresc\":\"Sehr geehrte Damen und Herren,\\n\\nzu unserer Rechnung ER-2026-4051 (1.537,00 EUR) haben wir eine Teilzahlung von 999,05 EUR erhalten. Es sind noch 537,95 EUR offen. Bitte überweisen Sie den Restbetrag innerhalb von 7 Tagen, oder teilen Sie uns mit, falls ein Einwand vorliegt.\\n\\nMit freundlichen Grüßen\\nBuchhaltung, Decker Verfahrenstechnik GmbH\"},\"nr_faktury\":\"ER-2026-4051\",\"skutek\":\"Do odzyskania 537,95 EUR (klient zapłacił 999,05 EUR z 1.537,00 EUR).\",\"status\":\"SZKIC_DO_ZATWIERDZENIA\",\"termin\":\"7 dni\",\"typ\":\"CZESCIOWA\",\"warunek_zamkniecia\":\"Wpłata rozliczająca pozostałe saldo.\",\"wlasciciel\":\"Księgowość\",\"wymaga_akceptacji\":false,\"zrobiono\":\"Policzono saldo do odzyskania i przygotowano szkic przypomnienia.\"}"
+        },
+        {
+          "nr_faktury": "ER-2026-4048",
+          "sprawa_json": "{\"do_zrobienia\":\"Sprawdź reklamację i nowe wpłaty, następnie zatwierdź szkic. Brak automatycznej wysyłki i windykacji.\",\"dowod\":\"Faktura: 1.126,00 EUR; przypisana wpłata: 731,90 EUR; saldo: 394,10 EUR.\",\"etykieta\":\"Klient zapłacił tylko część\",\"kontrahent\":\"Robert Bosch GmbH\",\"kwota_dotyczy_eur\":394.1,\"kwota_eur\":1126,\"mail\":{\"do\":\"ksiegowosc@firma.test\",\"temat\":\"Rechnung ER-2026-4048: Restbetrag 394,10 EUR offen\",\"tresc\":\"Sehr geehrte Damen und Herren,\\n\\nzu unserer Rechnung ER-2026-4048 (1.126,00 EUR) haben wir eine Teilzahlung von 731,90 EUR erhalten. Es sind noch 394,10 EUR offen. Bitte überweisen Sie den Restbetrag innerhalb von 7 Tagen, oder teilen Sie uns mit, falls ein Einwand vorliegt.\\n\\nMit freundlichen Grüßen\\nBuchhaltung, Decker Verfahrenstechnik GmbH\"},\"nr_faktury\":\"ER-2026-4048\",\"skutek\":\"Do odzyskania 394,10 EUR (klient zapłacił 731,90 EUR z 1.126,00 EUR).\",\"status\":\"SZKIC_DO_ZATWIERDZENIA\",\"termin\":\"7 dni\",\"typ\":\"CZESCIOWA\",\"warunek_zamkniecia\":\"Wpłata rozliczająca pozostałe saldo.\",\"wlasciciel\":\"Księgowość\",\"wymaga_akceptacji\":false,\"zrobiono\":\"Policzono saldo do odzyskania i przygotowano szkic przypomnienia.\"}"
+        },
+        {
+          "nr_faktury": "ER-2026-4047",
+          "sprawa_json": "{\"do_zrobienia\":\"Sprawdź reklamację i nowe wpłaty, następnie zatwierdź szkic. Brak automatycznej wysyłki i windykacji.\",\"dowod\":\"Faktura: 989,00 EUR; przypisana wpłata: 642,85 EUR; saldo: 346,15 EUR.\",\"etykieta\":\"Klient zapłacił tylko część\",\"kontrahent\":\"Siemens AG\",\"kwota_dotyczy_eur\":346.15,\"kwota_eur\":989,\"mail\":{\"do\":\"ksiegowosc@firma.test\",\"temat\":\"Rechnung ER-2026-4047: Restbetrag 346,15 EUR offen\",\"tresc\":\"Sehr geehrte Damen und Herren,\\n\\nzu unserer Rechnung ER-2026-4047 (989,00 EUR) haben wir eine Teilzahlung von 642,85 EUR erhalten. Es sind noch 346,15 EUR offen. Bitte überweisen Sie den Restbetrag innerhalb von 7 Tagen, oder teilen Sie uns mit, falls ein Einwand vorliegt.\\n\\nMit freundlichen Grüßen\\nBuchhaltung, Decker Verfahrenstechnik GmbH\"},\"nr_faktury\":\"ER-2026-4047\",\"skutek\":\"Do odzyskania 346,15 EUR (klient zapłacił 642,85 EUR z 989,00 EUR).\",\"status\":\"SZKIC_DO_ZATWIERDZENIA\",\"termin\":\"7 dni\",\"typ\":\"CZESCIOWA\",\"warunek_zamkniecia\":\"Wpłata rozliczająca pozostałe saldo.\",\"wlasciciel\":\"Księgowość\",\"wymaga_akceptacji\":false,\"zrobiono\":\"Policzono saldo do odzyskania i przygotowano szkic przypomnienia.\"}"
+        },
+        {
+          "nr_faktury": "ER-2026-4046",
+          "sprawa_json": "{\"do_zrobienia\":\"Porównaj tytuł, kontrahenta i kwotę, potem zatwierdź albo odrzuć propozycję. AI nie księguje wpłaty.\",\"dowod\":\"Faktura: 4.052,00 EUR; przypisana wpłata: 4.052,00 EUR; saldo: 0,00 EUR.\",\"etykieta\":\"Przelew bez jasnego numeru faktury\",\"kontrahent\":\"LANXESS Deutschland GmbH\",\"kwota_dotyczy_eur\":4052,\"kwota_eur\":4052,\"mail\":{\"do\":\"ksiegowosc@firma.test\",\"temat\":\"Ihre Zahlung über 4.052,00 EUR: Bitte Rechnungsnummer bestätigen\",\"tresc\":\"Sehr geehrte Damen und Herren,\\n\\nwir haben Ihre Zahlung über 4.052,00 EUR erhalten, der Verwendungszweck enthält jedoch keine eindeutige Rechnungsnummer. Wir vermuten Rechnung ER-2026-4046. Bitte bestätigen Sie kurz, ob das korrekt ist.\\n\\nMit freundlichen Grüßen\\nBuchhaltung, Decker Verfahrenstechnik GmbH\"},\"nr_faktury\":\"ER-2026-4046\",\"skutek\":\"Wpłata 4.052,00 EUR leży nieprzypisana, faktura ER-2026-4046 wygląda na nieopłaconą.\",\"status\":\"SZKIC_DO_ZATWIERDZENIA\",\"termin\":\"3 dni robocze\",\"typ\":\"AI\",\"warunek_zamkniecia\":\"Potwierdzone powiązanie przelewu z fakturą.\",\"wlasciciel\":\"Księgowość\",\"wymaga_akceptacji\":false,\"zrobiono\":\"AI wskazało kandydata (ER-2026-4046, pewność 60%) i przygotowało pytanie kontrolne.\"}"
+        },
+        {
+          "nr_faktury": "ER-2026-4045",
+          "sprawa_json": "{\"do_zrobienia\":\"Porównaj tytuł, kontrahenta i kwotę, potem zatwierdź albo odrzuć propozycję. AI nie księguje wpłaty.\",\"dowod\":\"Faktura: 3.915,00 EUR; przypisana wpłata: 3.915,00 EUR; saldo: 0,00 EUR.\",\"etykieta\":\"Przelew bez jasnego numeru faktury\",\"kontrahent\":\"ŠKODA AUTO a.s.\",\"kwota_dotyczy_eur\":3915,\"kwota_eur\":3915,\"mail\":{\"do\":\"ksiegowosc@firma.test\",\"temat\":\"Your payment of 3.915,00 EUR: please confirm invoice number\",\"tresc\":\"Dear Sir or Madam,\\n\\nwe received your payment of 3.915,00 EUR but the reference does not contain a clear invoice number. We assume invoice ER-2026-4045. Please confirm briefly.\\n\\nKind regards\\nAccounts Receivable, Decker Verfahrenstechnik GmbH\"},\"nr_faktury\":\"ER-2026-4045\",\"skutek\":\"Wpłata 3.915,00 EUR leży nieprzypisana, faktura ER-2026-4045 wygląda na nieopłaconą.\",\"status\":\"SZKIC_DO_ZATWIERDZENIA\",\"termin\":\"3 dni robocze\",\"typ\":\"AI\",\"warunek_zamkniecia\":\"Potwierdzone powiązanie przelewu z fakturą.\",\"wlasciciel\":\"Księgowość\",\"wymaga_akceptacji\":false,\"zrobiono\":\"AI wskazało kandydata (ER-2026-4045, pewność 60%) i przygotowało pytanie kontrolne.\"}"
+        }
+      ]
+    }
+  ]
+}

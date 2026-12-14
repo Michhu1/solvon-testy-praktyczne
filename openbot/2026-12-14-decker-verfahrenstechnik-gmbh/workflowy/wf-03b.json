@@ -1,0 +1,578 @@
+{
+  "name": "[Noc 2026-12-14] 3B. Wykonanie zatwierdzeń i zamykanie spraw (systemy testowe)",
+  "nodes": [
+    {
+      "id": "2f745731-67b0-477f-9f62-a5a8575c3766",
+      "name": "Start ręczny",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        80,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "c0304507-7c39-4f9f-ad1a-a465e20bfc19",
+      "name": "Odczytaj zgody kierownika",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        340,
+        300
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "0581e3d6-18e9-483a-b89f-ce2b72df14f7",
+          "mode": "list",
+          "cachedResultName": "DECKER_WF3_Decyzje_v2"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "92312e04-1b05-452a-bd73-0b475f4112c8",
+      "name": "Odczytaj odpowiedzi i wpłaty testowe",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        600,
+        300
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "4decf069-2a4b-4025-b0be-06e2f0c949c9",
+          "mode": "list",
+          "cachedResultName": "DECKER_WF3_Potwierdzenia_v2"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "b5b64f0d-ef6f-4c16-9d84-2c0b487f0b58",
+      "name": "Odczytaj poprzedni stan spraw",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        860,
+        300
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "528d5664-8d83-431f-8402-3128bcc88d76",
+          "mode": "list",
+          "cachedResultName": "DECKER_WF3_Stan_v2"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "9b08222f-f186-4655-bd2a-a8dba1d44734",
+      "name": "Wykonaj testowe dyspozycje i zamknij po dowodzie",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        300
+      ],
+      "parameters": {
+        "jsCode": "﻿// Stateful business rules shared by Solvon, local verification and the n8n export.\nfunction processCases(cases, decisions, events, history, now) {\n  const outputs=[];\n  for(const a of cases){\n    const key='DECKER-2026-12-14:'+a.nr_faktury;\n    const prev=history.filter(h=>h.klucz_sprawy===key).sort((a,b)=>b.wersja-a.wersja)[0];\n    const s=prev?JSON.parse(prev.stan_json):{key,invoice:a.nr_faktury,type:a.typ,status:'DO_AKCEPTACJI',actions:[],proofs:[],rejected:[],audit:[],seen:[],version:0,amountCents:Math.round(a.kwota_dotyczy_eur*100)};\n    const before=JSON.stringify(s);\n    const log=(what,who,proof)=>s.audit.push({what,who,proof,when:now});\n    const ds=decisions.filter(d=>d.klucz_sprawy===key).sort((a,b)=>String(a.data_decyzji).localeCompare(String(b.data_decyzji)));\n    for(const d of ds){const id='D:'+d.id;if(s.seen.includes(id))continue;s.seen.push(id);\n      if(!['ksiegowosc-test','kierownik-test'].includes(d.zatwierdzil)||!d.data_decyzji){log('ODRZUCONO_DECYZJE','reguly',id);continue;}\n      if(a.kwota_eur>5000&&d.zatwierdzil!=='kierownik-test'){log('WYMAGANA_ZGODA_KIEROWNIKA','reguly',id);continue;}\n      if(d.decyzja==='ODRZUC'){if(!s.actions.length){s.status='ODRZUCONA';log('ODRZUCONO',d.zatwierdzil,id);}continue;}\n      if(d.decyzja!=='ZATWIERDZ'||s.status==='ZAMKNIETA'||s.actions.length)continue;\n      if(!a.mail?.do?.endsWith('@firma.test'))throw Error('Odbiorca spoza domeny testowej');\n      s.actions.push({id:key+':outbox:v1',system:'SKRZYNKA_TESTOWA',operation:'ZAPISANO_WIADOMOSC',payload:a.mail,when:now});\n      s.actions.push({id:key+':erp:open:v1',system:'ERP_TESTOWY',operation:'OTWARTO_SPRAWE',payload:{invoice:a.nr_faktury,type:a.typ},when:now});\n      s.status='CZEKA_NA_POTWIERDZENIE';s.approvedAt=d.data_decyzji;s.deadline=new Date(Date.parse(d.data_decyzji)+86400000).toISOString();\n      log('WYKONANO_W_SKRZYNCE_I_ERP_TESTOWYM',d.zatwierdzil,id);\n    }\n    const es=events.filter(e=>e.klucz_sprawy===key);\n    for(const e of es){const id='E:'+e.zdarzenie_id;if(s.seen.includes(id)||!s.actions.length)continue;s.seen.push(id);\n      let valid=e.waluta==='EUR'&&e.nr_faktury===a.nr_faktury&&e.zrodlo==='TEST_FIXTURE'&&Date.parse(e.czas)>=Date.parse(s.approvedAt)&&Date.parse(e.czas)<=Date.parse(now);\n      const p=JSON.parse(e.dane_json||'{}');\n      if(['CZESCIOWA','PRZETERMINOWANA'].includes(a.typ))valid=valid&&e.typ==='WPLATA'&&Number.isInteger(p.kwota_grosze)&&p.kwota_grosze>0&&!!p.transakcja_id;\n      else {const expected={VAT:'DANE_VAT',BRAK_PO:'NUMER_PO',ODCHYLENIE:'CENA_UZGODNIONA',DUPLIKAT:'JEDEN_WPLYW',AI:'POWIAZANIE_POTWIERDZONE'}[a.typ];valid=valid&&e.typ===expected&&p.potwierdzono===true&&!!p.dokument_id;\n        if(a.typ==='BRAK_PO')valid=valid&&typeof p.numer_po==='string'&&p.numer_po.length>2;\n        if(a.typ==='VAT')valid=valid&&p.ocena_ksiegowosci==='ZATWIERDZONA';\n        if(a.typ==='ODCHYLENIE')valid=valid&&p.zatwierdzil==='kierownik-test';\n      }\n      if(!valid){s.rejected.push(e.zdarzenie_id);log('ODRZUCONO_NIEPASUJACY_DOWOD','reguly',id);continue;}\n      if(e.typ==='WPLATA'&&s.proofs.some(x=>x.transaction===p.transakcja_id))continue;\n      s.proofs.push({id:e.zdarzenie_id,type:e.typ,cents:p.kwota_grosze||0,transaction:p.transakcja_id||null,document:p.dokument_id||null});\n      const paid=s.proofs.reduce((n,x)=>n+x.cents,0);\n      if(!['CZESCIOWA','PRZETERMINOWANA'].includes(a.typ)||paid>=s.amountCents){\n        if(s.status!=='ZAMKNIETA'){\n          s.status='ZAMKNIETA';s.closedAt=now;\n          s.actions.push({id:key+':erp:close:v1',system:'ERP_TESTOWY',operation:'ROZLICZONO_SPRAWE',payload:{proof:e.zdarzenie_id,paidCents:paid},when:now});\n          log('ZAMKNIETO_PO_POTWIERDZENIU','reguly',id);\n        }\n      } else log('WPLATA_CZESCIOWA_SPRAWA_OTWARTA','reguly',id);\n    }\n    if(s.status==='CZEKA_NA_POTWIERDZENIE'&&Date.parse(now)>Date.parse(s.deadline)&&!s.actions.some(x=>x.operation==='ESKALACJA')){s.actions.push({id:key+':escalation:v1',system:'ERP_TESTOWY',operation:'ESKALACJA',payload:{owner:'kierownik-test'},when:now});log('ESKALACJA_PO_24H','reguly',s.deadline);}\n    if(JSON.stringify(s)!==before||!prev){s.version++;outputs.push({klucz_sprawy:key,nr_faktury:a.nr_faktury,wersja:s.version,status:s.status,stan_json:JSON.stringify(s)});}\n  }\n  return outputs;\n}\n\r\n\nconst cases=$('Odczytaj przygotowane sprawy WF 3').all().filter(x=>x.json.sprawa_json).map(x=>JSON.parse(x.json.sprawa_json));\nconst decisions=$('Odczytaj zgody kierownika').all().map(x=>x.json);\nconst events=$('Odczytaj odpowiedzi i wpłaty testowe').all().map(x=>x.json);\nconst history=$input.all().map(x=>x.json).filter(x=>x.stan_json);\nreturn processCases(cases,decisions,events,history,new Date().toISOString()).map(x=>({json:x}));"
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "021cf5b1-b239-4f43-b805-8d0bd1f240cb",
+      "name": "Zapisz trwały stan i dziennik czynności",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1380,
+        300
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "528d5664-8d83-431f-8402-3128bcc88d76",
+          "mode": "list",
+          "cachedResultName": "DECKER_WF3_Stan_v2"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "klucz_sprawy": "={{ $json.klucz_sprawy }}",
+            "nr_faktury": "={{ $json.nr_faktury }}",
+            "wersja": "={{ $json.wersja }}",
+            "status": "={{ $json.status }}",
+            "stan_json": "={{ $json.stan_json }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "klucz_sprawy",
+              "displayName": "klucz_sprawy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nr_faktury",
+              "displayName": "nr_faktury",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "wersja",
+              "displayName": "wersja",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "stan_json",
+              "displayName": "stan_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4887b3d0-a273-4a6b-b03d-25ef2eab834e",
+      "name": "Pokaż zamknięte i oczekujące sprawy",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1640,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const r=$input.all().map(x=>x.json).filter(x=>x.stan_json);const all=$('Odczytaj poprzedni stan spraw').all().map(x=>x.json).filter(x=>x.stan_json).concat(r);const latest=new Map();for(const x of all)if(!latest.has(x.klucz_sprawy)||x.wersja>latest.get(x.klucz_sprawy).wersja)latest.set(x.klucz_sprawy,x);const s=[...latest.values()].map(x=>JSON.parse(x.stan_json));const esc=x=>String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');const html='<html lang=\"pl\"><meta charset=\"utf-8\"><title>Decker: wykonanie i zamykanie spraw</title><style>body{font:16px system-ui;background:#f1f5f9;color:#172338;margin:40px}header,article{background:white;border-radius:12px;padding:24px;margin:16px 0}h1{color:#123a5a}small{color:#536679}table{border-collapse:collapse;width:100%;background:white}td,th{padding:12px;border-bottom:1px solid #dce3ed;text-align:left}</style><header><small>DECKER · SYSTEMY TESTOWE · ŻADNYCH PRAWDZIWYCH WYSYŁEK ANI PRZELEWÓW</small><h1>'+s.filter(x=>x.status==='ZAMKNIETA').length+' spraw zamkniętych po dowodzie</h1><p>'+s.filter(x=>x.status==='CZEKA_NA_POTWIERDZENIE').length+' czekają na potwierdzenie. Pozostałe: bez zgody lub odrzucone.</p><p>Automat zapisuje zatwierdzony szkic w skrzynce testowej, otwiera sprawę w testowym ERP i zamyka ją po pasującym potwierdzeniu. Status zamknięcia nie oznacza odzyskania prawdziwych pieniędzy.</p></header><table><tr><th>Faktura</th><th>Stan sprawy</th><th>Wykonane czynności</th><th>Dowód zamknięcia</th></tr>'+s.map(x=>'<tr><td>'+esc(x.invoice)+'</td><td>'+esc(x.status)+'</td><td>'+x.actions.map(a=>esc(a.operation)).join('<br>')+'</td><td>'+x.proofs.map(p=>esc(p.document||p.transaction||p.id)).join('<br>')+'</td></tr>').join('')+'</table></html>';return [{json:{tryb:'TYLKO_SYSTEMY_TESTOWE',zmienione_sprawy:s.length,zamkniete:s.filter(x=>x.status==='ZAMKNIETA').length,oczekujace:s.filter(x=>x.status==='CZEKA_NA_POTWIERDZENIE').length,sprawy:s,raport_html:html}}];"
+      }
+    },
+    {
+      "id": "c7660262-04b2-4ac3-a8d5-8369b38f6ad2",
+      "name": "Formularz decyzji testowej kierownika",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        80,
+        600
+      ],
+      "parameters": {
+        "formTitle": "DECKER: decyzja testowa dla sprawy",
+        "formDescription": "Wyłącznie testowe systemy. Nie wykonuje przelewów ani nie wysyła wiadomości do ludzi. Wpisz identyfikator kierownik-test dla kwot ponad 5000 EUR.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "klucz_sprawy",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "nr_faktury",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "decyzja",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "ZATWIERDZ"
+                  },
+                  {
+                    "option": "ODRZUC"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "zatwierdzil",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "komentarz",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "fdfe5a3a-8db2-4d9c-94ce-870d1961dbff",
+      "name": "Oznacz czas i zakres decyzji testowej",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        340,
+        600
+      ],
+      "parameters": {
+        "jsCode": "const d=$input.first().json;if(!['kierownik-test','ksiegowosc-test'].includes(d.zatwierdzil))throw Error('Tylko tożsamości scenariusza testowego. Formularz nie jest uwierzytelnianiem produkcyjnym.');return [{json:{...d,data_decyzji:new Date().toISOString(),komentarz:'FORMULARZ TESTOWY: '+(d.komentarz||'')}}];"
+      }
+    },
+    {
+      "id": "a77f09bd-6fbd-4c4a-99ac-21ff9eee1f6d",
+      "name": "Zapisz decyzję testową kierownika",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        600,
+        600
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "0581e3d6-18e9-483a-b89f-ce2b72df14f7",
+          "mode": "list",
+          "cachedResultName": "DECKER_WF3_Decyzje_v2"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "klucz_sprawy": "={{ $json.klucz_sprawy }}",
+            "nr_faktury": "={{ $json.nr_faktury }}",
+            "decyzja": "={{ $json.decyzja }}",
+            "zatwierdzil": "={{ $json.zatwierdzil }}",
+            "data_decyzji": "={{ $json.data_decyzji }}",
+            "komentarz": "={{ $json.komentarz }}"
+          },
+          "schema": [
+            {
+              "id": "klucz_sprawy",
+              "displayName": "klucz_sprawy",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nr_faktury",
+              "displayName": "nr_faktury",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "decyzja",
+              "displayName": "decyzja",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "zatwierdzil",
+              "displayName": "zatwierdzil",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_decyzji",
+              "displayName": "data_decyzji",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "komentarz",
+              "displayName": "komentarz",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "matchingColumns": [],
+          "attemptToConvertTypes": true
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "54c5a5b3-3199-477c-b7f4-ae9e20843402",
+      "name": "Odczytaj przygotowane sprawy WF 3",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        80,
+        300
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "746d6cf5-e15a-4154-a851-1f6a9f5653ad",
+          "mode": "list",
+          "cachedResultName": "DECKER_WF3_Sprawy_v2"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "438c1961-2e5f-492f-adb8-357187ec9dbd",
+      "name": "Czy zmienił się stan sprawy?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1400,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fdd1e804-3e40-4b33-b1bc-aa0da3a285ed",
+              "leftValue": "={{ !!$json.stan_json }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "951e6a44-7c7d-424a-8af4-4463a95fe7d1",
+      "name": "Monitoring co 15 minut",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        80
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start ręczny": {
+      "main": [
+        [
+          {
+            "node": "Odczytaj przygotowane sprawy WF 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj zgody kierownika": {
+      "main": [
+        [
+          {
+            "node": "Odczytaj odpowiedzi i wpłaty testowe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj odpowiedzi i wpłaty testowe": {
+      "main": [
+        [
+          {
+            "node": "Odczytaj poprzedni stan spraw",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj poprzedni stan spraw": {
+      "main": [
+        [
+          {
+            "node": "Wykonaj testowe dyspozycje i zamknij po dowodzie",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wykonaj testowe dyspozycje i zamknij po dowodzie": {
+      "main": [
+        [
+          {
+            "node": "Czy zmienił się stan sprawy?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz trwały stan i dziennik czynności": {
+      "main": [
+        [
+          {
+            "node": "Pokaż zamknięte i oczekujące sprawy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formularz decyzji testowej kierownika": {
+      "main": [
+        [
+          {
+            "node": "Oznacz czas i zakres decyzji testowej",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznacz czas i zakres decyzji testowej": {
+      "main": [
+        [
+          {
+            "node": "Zapisz decyzję testową kierownika",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz decyzję testową kierownika": {
+      "main": [
+        [
+          {
+            "node": "Odczytaj przygotowane sprawy WF 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odczytaj przygotowane sprawy WF 3": {
+      "main": [
+        [
+          {
+            "node": "Odczytaj zgody kierownika",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy zmienił się stan sprawy?": {
+      "main": [
+        [
+          {
+            "node": "Zapisz trwały stan i dziennik czynności",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pokaż zamknięte i oczekujące sprawy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monitoring co 15 minut": {
+      "main": [
+        [
+          {
+            "node": "Odczytaj przygotowane sprawy WF 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "exportedFrom": "moj-n8n"
+  },
+  "tags": []
+}

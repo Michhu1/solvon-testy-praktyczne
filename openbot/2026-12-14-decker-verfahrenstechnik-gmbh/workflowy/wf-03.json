@@ -1,8 +1,8 @@
-﻿{
+{
   "name": "[Noc 2026-12-14] 3. Trójstronne uzgadnianie faktur E-Rechnung, zamówień ERP i przelewów SEPA",
   "nodes": [
     {
-      "id": "c152c4bc-ac21-46bf-a817-b90d10af6034",
+      "id": "27fe6c48-dd99-4ee3-aba5-f57d8b5231e0",
       "name": "Start ręczny",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
@@ -13,7 +13,7 @@
       "parameters": {}
     },
     {
-      "id": "6c0f7a36-b7e6-410a-8766-2d4b6a345503",
+      "id": "2403c039-9b3d-4a18-9882-9f861201b4bb",
       "name": "Harmonogram codzienny 06:30",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -33,7 +33,7 @@
       }
     },
     {
-      "id": "061c1bbd-93a1-416f-a263-c5d274679b22",
+      "id": "0152f25a-1680-4503-a727-f10d26ded4c8",
       "name": "Formularz: Akceptacja Geschäftsführera (>5000 EUR)",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
@@ -67,7 +67,7 @@
       }
     },
     {
-      "id": "cd4509e7-ba9c-44dc-8518-f5ad190c65c4",
+      "id": "bebb0fe6-63ae-4032-b7a5-bc441d5a2980",
       "name": "Parametry sesji uzgadniania",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -82,31 +82,31 @@
         "assignments": {
           "assignments": [
             {
-              "id": "ecd43e17-b874-4d7f-89a8-2dbd69d68995",
+              "id": "149bb264-af4b-4905-aebc-dbe5a81780c5",
               "name": "data_audytu",
               "value": "2026-12-14",
               "type": "string"
             },
             {
-              "id": "f6ad6060-e5b9-45e0-af90-66a731bf65de",
+              "id": "839b9a78-d3e7-4622-abc7-0f32bb68e62d",
               "name": "prog_akceptacji_eur",
               "value": 5000,
               "type": "number"
             },
             {
-              "id": "9040c718-fe6f-426e-a738-e1be221ba5a7",
+              "id": "4c834e90-a805-444f-adb4-fb3ce67d1054",
               "name": "tolerancja_pct",
               "value": 3,
               "type": "number"
             },
             {
-              "id": "031ba1d0-ef93-448b-8da6-98ee06c8fa1e",
+              "id": "5023e7ca-3298-440c-8ed0-050c5b7517d0",
               "name": "prog_pewnosci_ai",
               "value": 0.8,
               "type": "number"
             },
             {
-              "id": "c893a44b-1179-4d9b-8d77-edf6005bc82a",
+              "id": "a58425c0-86d6-436e-9646-789c1b5e0227",
               "name": "sla_godziny",
               "value": 24,
               "type": "number"
@@ -116,7 +116,7 @@
       }
     },
     {
-      "id": "89ea9b66-0a46-45ea-aad9-efee9bf1767a",
+      "id": "87423ebb-86ed-4733-af30-21387342b067",
       "name": "Pobierz kursy ECB (EUR/CHF/PLN/CZK/USD)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
@@ -136,7 +136,7 @@
       "waitBetweenTries": 1000
     },
     {
-      "id": "c1d62158-36a2-45cb-8edd-463b99e05587",
+      "id": "e00084c1-a855-40a7-8622-cfc5a1a91578",
       "name": "Odczytaj historię (DECKER_Uzgadnianie_Audyt)",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
@@ -159,7 +159,7 @@
       "executeOnce": true
     },
     {
-      "id": "ec4a1da9-da0f-4cd2-95b6-1dfba1530119",
+      "id": "60e7d237-a06b-4853-aef6-93150396cfcc",
       "name": "Odczytaj kontrahentów (DECKER_Kontrahenci)",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
@@ -182,7 +182,7 @@
       "executeOnce": true
     },
     {
-      "id": "39872f38-f78b-4be3-89a3-5621bd231d39",
+      "id": "11420461-91e3-4095-8954-fa24d35fcca5",
       "name": "Wyciągnij ostatnie kursy ECB",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -195,7 +195,7 @@
       }
     },
     {
-      "id": "24341f1a-cc77-42b1-9338-83ff16d4c473",
+      "id": "94a2b7dc-9eff-41f7-b0c8-77276ed52c46",
       "name": "Załaduj 60 faktur E-Rechnung (XRechnung/ZUGFeRD)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -208,7 +208,7 @@
       }
     },
     {
-      "id": "20ab327c-033b-4545-b25c-5374ab3fd5c8",
+      "id": "ea941a24-14d8-495c-9277-1ee4218198d3",
       "name": "Załaduj 58 zamówień ERP",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -221,7 +221,7 @@
       }
     },
     {
-      "id": "7d33693a-6dee-4d4e-ae68-37e626b87426",
+      "id": "44799671-548f-44a1-8dc9-a88503c54e8e",
       "name": "Załaduj 62 przelewy SEPA (z 3 duplikatami)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -234,7 +234,7 @@
       }
     },
     {
-      "id": "9ed77b91-b10d-49e5-b356-55739effedda",
+      "id": "5f57caed-d9b7-42ab-894e-74c0743cb650",
       "name": "Połącz faktury z kursami ECB",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
@@ -249,7 +249,7 @@
       }
     },
     {
-      "id": "f45981a3-604c-46b5-baf7-02a4623faa6d",
+      "id": "762f2d33-411a-4017-b903-0380b85fc669",
       "name": "Połącz zamówienia ERP z przelewami SEPA",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
@@ -264,7 +264,7 @@
       }
     },
     {
-      "id": "1587035e-f29c-4fdf-bef7-b08e1a31caff",
+      "id": "91b879c1-0268-4595-a95c-6395e10c5da7",
       "name": "Synchronizuj wszystkie 3 źródła (Faza 1 → 2)",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
@@ -279,7 +279,7 @@
       }
     },
     {
-      "id": "46de7bb2-acca-4bac-8467-01ef05ea2725",
+      "id": "f6a3097b-3238-4665-95cd-6db193872f92",
       "name": "Wykryj duplikaty przelewów SEPA",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -292,7 +292,7 @@
       }
     },
     {
-      "id": "f325585d-a349-4fa0-8ac2-1511345d96bc",
+      "id": "5f211406-a3ea-40a4-b926-4e172733a609",
       "name": "Czy wykryto duplikaty SEPA?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -310,7 +310,7 @@
           },
           "conditions": [
             {
-              "id": "aaccad5b-8c19-446d-8723-af424f634525",
+              "id": "774e7a53-f703-4dd4-b072-f04606b5f73b",
               "leftValue": "={{ $json.liczba_duplikatow }}",
               "rightValue": 0,
               "operator": {
@@ -324,7 +324,7 @@
       }
     },
     {
-      "id": "01be5009-cddc-4266-9565-523ec5ef396d",
+      "id": "84a40439-6420-4962-a8b0-29301d096459",
       "name": "Przygotuj log duplikatów SEPA",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -337,7 +337,7 @@
       }
     },
     {
-      "id": "35545697-b99f-401c-8865-77e6112939fa",
+      "id": "daed1b09-a953-4dae-93ac-0dca45bdb852",
       "name": "Zapisz duplikaty SEPA do DECKER_Log_Bledow",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
@@ -433,7 +433,7 @@
       }
     },
     {
-      "id": "9dcc5678-ff0c-4dfc-8851-e8614aea6cd8",
+      "id": "fd094a00-2786-42e9-b14e-d17403953544",
       "name": "Przelicz faktury walutowe wg kursu ECB",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -446,7 +446,7 @@
       }
     },
     {
-      "id": "fcbfa716-6491-41d1-ac5e-0a2379d7ab41",
+      "id": "42e28214-9eef-4d48-af37-1cd045ddf89c",
       "name": "Waliduj format E-Rechnung i VAT kontrahenta",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -459,7 +459,7 @@
       }
     },
     {
-      "id": "302895d1-63af-46b5-bccd-5e4c000460a2",
+      "id": "80cdd5c5-60d4-4ca2-a3c1-013a554e5fbd",
       "name": "Silnik trójstronnego uzgadniania (FV ↔ PO ↔ SEPA)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -468,11 +468,11 @@
         460
       ],
       "parameters": {
-        "jsCode": "const poList = $('Załaduj 58 zamówień ERP').all().map(i => i.json);\nconst sepaList = $('Załaduj 62 przelewy SEPA (z 3 duplikatami)').all().map(i => i.json).filter(p => !p.czy_duplikat);\nconst poMap = Object.fromEntries(poList.map(p => [p.nr_faktury, p]));\nconst sepaMap = Object.fromEntries(sepaList.filter(s => s.nr_faktury_ref).map(s => [s.nr_faktury_ref, s]));\nconst niejasneSepa = sepaList.filter(s => !s.nr_faktury_ref);\nlet nIdx = 0;\n\nreturn $input.all().map(it => {\n  const f = it.json;\n  const po = poMap[f.nr_faktury] || null;\n  let sepa = sepaMap[f.nr_faktury] || null;\n  let tytulNiejasny = null;\n  let idPrzelewu = sepa ? sepa.id_przelewu : null;\n  if (f.czy_niejasny && niejasneSepa[nIdx]) {\n    sepa = niejasneSepa[nIdx++];\n    tytulNiejasny = sepa.tytul;\n    idPrzelewu = sepa.id_przelewu;\n  }\n  const wplata = sepa ? Number(sepa.kwota_wplaty_eur) : 0;\n  const roznica = Number((f.kwota_eur - wplata).toFixed(2));\n  const odchPoPct = po ? Number((Math.abs(f.kwota_eur - po.kwota_po_eur) / po.kwota_po_eur * 100).toFixed(2)) : 100;\n\n  let status = 'DOPASOWANA';\n  let powod = 'Zgodna 3-stronnie (FV=PO=SEPA)';\n  if (!f.vat_poprawny) { status = 'ZABLOKOWANA'; powod = 'Wstrzymaj przelew: kontrahent ma nieaktywny numer VAT UE (' + f.vat_id + ') w rejestrze VIES — poproś o wyjaśnienie lub korektę'; }\n  else if (!po) { status = 'ZABLOKOWANA'; powod = 'Wstrzymaj księgowanie: brak powiązanego zamówienia zakupu (PO) w ERP — potwierdź zlecenie z działem zakupów'; }\n  else if (odchPoPct > 3.0) { status = 'DO_WYJASNIENIA'; powod = 'Zweryfikuj cenę z dostawcą: kwota faktury odbiega o ' + odchPoPct + '% od zamówienia ERP (limit 3%)'; }\n  else if (f.dni_po_terminie > 30) { status = 'DO_WYJASNIENIA'; powod = 'Wyślij wezwanie do zapłaty: faktura przeterminowana o ' + f.dni_po_terminie + ' dni — brak wpłaty SEPA'; }\n  else if (f.czy_niejasny) { status = 'OCZEKUJE_AI'; powod = 'Niejasny tytuł przelewu — skierowano do paczki AI'; }\n  else if (f.czy_czesciowa) { status = 'DO_WYJASNIENIA'; powod = 'Wyjaśnij niedopłatę ' + roznica + ' EUR: wpłynęła płatność częściowa (65%) — skontaktuj się z kontrahentem'; }\n  else if (f.czy_duplikat_sepa) { status = 'DO_WYJASNIENIA'; powod = 'Zleć zwrot nadpłaty: wykryto podwójny przelew SEPA dla tej samej faktury — potwierdź rachunek do zwrotu'; }\n\n  return { json: {\n    ...f, id_przelewu: idPrzelewu, tytul_niejasny: tytulNiejasny, wplata_eur: wplata,\n    roznica_eur: roznica, odchylenie_po_pct: odchPoPct, status_wstepny: status, powod_wstepny: powod\n  }};\n});"
+        "jsCode": "const poList = $('Załaduj 58 zamówień ERP').all().map(i => i.json);\nconst sepaList = $('Załaduj 62 przelewy SEPA (z 3 duplikatami)').all().map(i => i.json).filter(p => !p.czy_duplikat);\nconst poMap = Object.fromEntries(poList.map(p => [p.nr_faktury, p]));\nconst sepaMap = Object.fromEntries(sepaList.filter(s => s.nr_faktury_ref).map(s => [s.nr_faktury_ref, s]));\nconst niejasneSepa = sepaList.filter(s => !s.nr_faktury_ref);\nlet nIdx = 0;\n\nreturn $input.all().map(it => {\n  const f = it.json;\n  const po = poMap[f.nr_faktury] || null;\n  let sepa = sepaMap[f.nr_faktury] || null;\n  let tytulNiejasny = null;\n  let idPrzelewu = sepa ? sepa.id_przelewu : null;\n  if (f.czy_niejasny && niejasneSepa[nIdx]) {\n    sepa = niejasneSepa[nIdx++];\n    tytulNiejasny = sepa.tytul;\n    idPrzelewu = sepa.id_przelewu;\n  }\n  const wplata = sepa ? Number(sepa.kwota_wplaty_eur) : 0;\n  const roznica = Number((f.kwota_eur - wplata).toFixed(2));\n  const odchPoPct = po ? Number((Math.abs(f.kwota_eur - po.kwota_po_eur) / po.kwota_po_eur * 100).toFixed(2)) : 100;\n\n  let status = 'DOPASOWANA';\n  let powod = 'Zgodna 3-stronnie (FV=PO=SEPA)';\n  if (!f.vat_poprawny) { status = 'ZABLOKOWANA'; powod = 'Wstrzymaj fakturę z 0% VAT: numer VAT klienta (' + f.vat_id + ') jest nieważny w VIES — poproś o poprawny numer'; }\n  else if (!po) { status = 'ZABLOKOWANA'; powod = 'Wstrzymaj księgowanie: brak powiązanego zamówienia zakupu (PO) w ERP — potwierdź zlecenie z działem zakupów'; }\n  else if (odchPoPct > 3.0) { status = 'DO_WYJASNIENIA'; powod = 'Zweryfikuj cenę z dostawcą: kwota faktury odbiega o ' + odchPoPct + '% od zamówienia ERP (limit 3%)'; }\n  else if (f.dni_po_terminie > 30) { status = 'DO_WYJASNIENIA'; powod = 'Wyślij wezwanie do zapłaty: faktura przeterminowana o ' + f.dni_po_terminie + ' dni — brak wpłaty SEPA'; }\n  else if (f.czy_niejasny) { status = 'OCZEKUJE_AI'; powod = 'Niejasny tytuł przelewu — skierowano do paczki AI'; }\n  else if (f.czy_czesciowa) { status = 'DO_WYJASNIENIA'; powod = 'Wyjaśnij niedopłatę ' + roznica + ' EUR: wpłynęła płatność częściowa (65%) — skontaktuj się z kontrahentem'; }\n  else if (f.czy_duplikat_sepa) { status = 'DO_WYJASNIENIA'; powod = 'Zleć zwrot nadpłaty: wykryto podwójny przelew SEPA dla tej samej faktury — potwierdź rachunek do zwrotu'; }\n\n  return { json: {\n    ...f, id_przelewu: idPrzelewu, tytul_niejasny: tytulNiejasny, wplata_eur: wplata,\n    kwota_po_eur: po ? po.kwota_po_eur : null, roznica_eur: roznica, odchylenie_po_pct: odchPoPct, status_wstepny: status, powod_wstepny: powod\n  }};\n});"
       }
     },
     {
-      "id": "a1af21d3-d728-44e9-a16a-6acdba3a0d40",
+      "id": "ce47f405-feab-495d-8d71-fc87cb414f1f",
       "name": "Oznacz flagę eskalacji kwotowej (>5000 EUR)",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -487,7 +487,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "4a341b52-3026-4c84-8161-63986552774a",
+              "id": "7aa7063e-a9e1-41e1-8029-4ecc7c651f7d",
               "name": "przekracza_prog_cfo",
               "value": "={{ $json.kwota_eur > 5000 }}",
               "type": "boolean"
@@ -497,7 +497,7 @@
       }
     },
     {
-      "id": "d4e9127c-2d60-43fc-988f-b1fd56bf0ee2",
+      "id": "05f63ff4-3d6f-44ea-a253-e00b425041fd",
       "name": "Policz statystyki wstępne Fazy 2",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -510,7 +510,7 @@
       }
     },
     {
-      "id": "0ad786ac-3825-4f00-a055-2e043ad94d46",
+      "id": "5b165941-3cb0-4ebd-941a-4605f5996a45",
       "name": "Wydziel 4 niejasne tytuły do paczki AI",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -523,7 +523,7 @@
       }
     },
     {
-      "id": "701f6f5c-65fe-4054-a75b-c9da91ed6f2b",
+      "id": "980a0bc4-5495-4d08-8009-bd71e56d109d",
       "name": "Czy są niejasne tytuły do AI?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -541,7 +541,7 @@
           },
           "conditions": [
             {
-              "id": "3e453bfb-3294-4223-952b-fb526082a590",
+              "id": "de872869-93d4-4b23-a4b3-0864f3c219b6",
               "leftValue": "={{ $json.ma_niejasne }}",
               "rightValue": true,
               "operator": {
@@ -556,7 +556,7 @@
       }
     },
     {
-      "id": "4b542441-2b7c-4a44-ab0e-842fc0bd17ce",
+      "id": "7c355734-d2e3-4962-8778-3d48a23a0bd1",
       "name": "Łańcuch AI: Dopasowanie niejasnych przelewów",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.7,
@@ -574,7 +574,7 @@
       }
     },
     {
-      "id": "e264e1ce-f6cc-4a98-b231-4a8cdcb4bd0a",
+      "id": "fae0fbc7-6ee0-4436-b191-f02c07a76977",
       "name": "Model Anthropic Claude (claude-sonnet-5-5)",
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
       "typeVersion": 1.3,
@@ -592,16 +592,10 @@
           "temperature": 0.1,
           "maxTokensToSample": 1500
         }
-      },
-      "credentials": {
-        "anthropicApi": {
-          "id": "ANTHROPIC_CREDENTIAL_ID",
-          "name": "Anthropic account"
-        }
       }
     },
     {
-      "id": "fcd37247-472e-4e32-9979-bb29bf513d2a",
+      "id": "36f397d8-b13f-41d3-b538-42037e880295",
       "name": "Parser JSON odpowiedzi AI (Structured Output)",
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
@@ -615,7 +609,7 @@
       }
     },
     {
-      "id": "c1a966ae-bbb5-4e39-b55c-057f35dea3b3",
+      "id": "ab3bfe04-d147-49c6-b2cf-82a9901185a2",
       "name": "Waliduj decyzje AI regułami (próg 0,80)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -628,7 +622,7 @@
       }
     },
     {
-      "id": "ec9b1c00-2799-4163-9531-690ecec24237",
+      "id": "acf9000d-f3f9-44ea-afb6-cbc87fcbab28",
       "name": "Brak paczki AI (ścieżka pusta)",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -643,13 +637,13 @@
         "assignments": {
           "assignments": [
             {
-              "id": "e883e643-cfad-4a7b-a4df-58975595431d",
+              "id": "8c737556-73f9-4748-90ed-24f96ca4af73",
               "name": "ai_wywolano",
               "value": false,
               "type": "boolean"
             },
             {
-              "id": "8cd956cb-8867-4cb1-b041-26ab2319010c",
+              "id": "5c0e259e-3ab5-452e-9cd3-dcf635781759",
               "name": "liczba_ai",
               "value": 0,
               "type": "number"
@@ -659,7 +653,7 @@
       }
     },
     {
-      "id": "6ee476a9-faf7-474b-90d2-9f97f643bdf8",
+      "id": "ff9b4ebe-fc2a-43b0-88c8-211f48981bc8",
       "name": "Połącz wynik AI z pełną listą 60 faktur",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
@@ -674,7 +668,7 @@
       }
     },
     {
-      "id": "9ead1eec-407e-4baa-8964-ec1f80eb435d",
+      "id": "7fca1f40-f58e-4970-bf2c-2a501e56d9a5",
       "name": "Scal wyniki AI i zastosuj reguły ostateczne",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -683,11 +677,11 @@
         360
       ],
       "parameters": {
-        "jsCode": "const aiNode = $('Waliduj decyzje AI regułami (próg 0,80)').all();\nconst aiLista = (aiNode[0]?.json?.wyniki_ai) || [];\nconst aiMap = Object.fromEntries(aiLista.map(a => [a.id_przelewu, a]));\nconst wszystkie = $('Policz statystyki wstępne Fazy 2').all().map(i => i.json);\nconst historia = $('Odczytaj historię (DECKER_Uzgadnianie_Audyt)').all().map(i => i.json).filter(h => h && h.klucz_audytu);\nconst widziane = new Set(historia.map(h => h.klucz_audytu));\n\nreturn wszystkie.map(f => {\n  let status = f.status_wstepny;\n  let powod = f.powod_wstepny;\n  let zrodlo = 'REGULY';\n  let pewnoscAi = null;\n\n  if (status === 'OCZEKUJE_AI') {\n    const a = aiMap[f.id_przelewu];\n    if (a && a.akceptacja_regul && a.dopasowana_faktura === f.nr_faktury) {\n      status = 'DOPASOWANA';\n      zrodlo = 'AI_ZATWIERDZONE_REGULAMI';\n      pewnoscAi = a.pewnosc;\n      powod = 'AI dopasowało tytuł (' + a.pewnosc.toFixed(2) + '): ' + a.uzasadnienie;\n    } else {\n      status = 'DO_WYJASNIENIA';\n      zrodlo = 'AI_KOLEJKA_CZLOWIEKA';\n      pewnoscAi = a ? a.pewnosc : 0;\n      powod = 'Przypisz przelew ręcznie: niejednoznaczny tytuł wpłaty (pewność AI ' + (pewnoscAi || 0).toFixed(2) + ' < 0,80) — potwierdź numer faktury z kontrahentem';\n    }\n  }\n\n  const wymagaAkceptacji = (status !== 'DOPASOWANA' && f.kwota_eur > 5000) || (f.kwota_eur > 5000 && status === 'ZABLOKOWANA');\n  const klucz = f.nr_faktury + '|2026-12-14';\n  return { json: {\n    klucz_audytu: klucz,\n    nr_faktury: f.nr_faktury,\n    kontrahent: f.kontrahent,\n    vat_id: f.vat_id,\n    waluta: f.waluta,\n    kwota_eur: f.kwota_eur,\n    wplata_eur: f.wplata_eur,\n    roznica_eur: f.roznica_eur,\n    status,\n    zrodlo_decyzji: zrodlo,\n    pewnosc_ai: pewnoscAi,\n    wymaga_akceptacji: wymagaAkceptacji,\n    sla_eskalacja: wymagaAkceptacji ? 'ESKALACJA_24H_GF' : 'BRAK',\n    powod,\n    data_audytu: '2026-12-14',\n    czy_duplikat_audytu: widziane.has(klucz)\n  }};\n});"
+        "jsCode": "const aiNode = $('Waliduj decyzje AI regułami (próg 0,80)').all();\nconst aiLista = (aiNode[0]?.json?.wyniki_ai) || [];\nconst aiMap = Object.fromEntries(aiLista.map(a => [a.id_przelewu, a]));\nconst wszystkie = $('Policz statystyki wstępne Fazy 2').all().map(i => i.json);\nconst historia = $('Odczytaj historię (DECKER_Uzgadnianie_Audyt)').all().map(i => i.json).filter(h => h && h.klucz_audytu);\nconst widziane = new Set(historia.map(h => h.klucz_audytu));\n\nreturn wszystkie.map(f => {\n  let status = f.status_wstepny;\n  let powod = f.powod_wstepny;\n  let zrodlo = 'REGULY';\n  let pewnoscAi = null;\n\n  if (status === 'OCZEKUJE_AI') {\n    const a = aiMap[f.id_przelewu];\n    if (a && a.akceptacja_regul && a.dopasowana_faktura === f.nr_faktury) {\n      status = 'DOPASOWANA';\n      zrodlo = 'AI_ZATWIERDZONE_REGULAMI';\n      pewnoscAi = a.pewnosc;\n      powod = 'AI dopasowało tytuł (' + a.pewnosc.toFixed(2) + '): ' + a.uzasadnienie;\n    } else {\n      status = 'DO_WYJASNIENIA';\n      zrodlo = 'AI_KOLEJKA_CZLOWIEKA';\n      pewnoscAi = a ? a.pewnosc : 0;\n      powod = 'Przypisz przelew ręcznie: niejednoznaczny tytuł wpłaty (pewność AI ' + (pewnoscAi || 0).toFixed(2) + ' < 0,80) — potwierdź numer faktury z kontrahentem';\n    }\n  }\n\n  const wymagaAkceptacji = (status !== 'DOPASOWANA' && f.kwota_eur > 5000) || (f.kwota_eur > 5000 && status === 'ZABLOKOWANA');\n  const klucz = f.nr_faktury + '|2026-12-14';\n  return { json: {\n    klucz_audytu: klucz,\n    nr_faktury: f.nr_faktury,\n    kontrahent: f.kontrahent,\n    vat_id: f.vat_id,\n    waluta: f.waluta,\n    kwota_eur: f.kwota_eur,\n    wplata_eur: f.wplata_eur,\n    roznica_eur: f.roznica_eur,\n    kwota_po_eur: f.kwota_po_eur,\n    status,\n    zrodlo_decyzji: zrodlo,\n    pewnosc_ai: pewnoscAi,\n    wymaga_akceptacji: wymagaAkceptacji,\n    sla_eskalacja: wymagaAkceptacji ? 'ESKALACJA_24H_GF' : 'BRAK',\n    powod,\n    data_audytu: '2026-12-14',\n    czy_duplikat_audytu: widziane.has(klucz)\n  }};\n});"
       }
     },
     {
-      "id": "25914b74-eeef-420a-8e28-774189ad5199",
+      "id": "fbdb36df-5f0f-44cb-a133-6fd2772cca6a",
       "name": "Rozdziel według statusu końcowego (Switch)",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -703,7 +697,7 @@
                 "combinator": "and",
                 "conditions": [
                   {
-                    "id": "8aa2a79b-d58b-4d95-80cd-728aea076d07",
+                    "id": "5b62e4f2-955f-4f6c-9958-10874a874145",
                     "leftValue": "={{ $json.status }}",
                     "operator": {
                       "type": "string",
@@ -727,7 +721,7 @@
                 "combinator": "and",
                 "conditions": [
                   {
-                    "id": "6856626d-7c66-4004-b53d-0a8c8679409d",
+                    "id": "1e783de4-9ed6-4361-a35a-97c27c6774c9",
                     "leftValue": "={{ $json.status }}",
                     "operator": {
                       "type": "string",
@@ -751,7 +745,7 @@
                 "combinator": "and",
                 "conditions": [
                   {
-                    "id": "91db84d6-7bd4-46ed-bd39-2c84fc79800a",
+                    "id": "23bb2c5b-4163-4382-8803-a1042d45b97d",
                     "leftValue": "={{ $json.status }}",
                     "operator": {
                       "type": "string",
@@ -778,7 +772,7 @@
       }
     },
     {
-      "id": "ac0e2f4c-1d50-45ac-aa38-2a78a3f29287",
+      "id": "77b92c33-e056-4e91-8603-8dee81cb89bb",
       "name": "Oznacz ścieżkę: Dopasowane automatycznie",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -793,7 +787,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "3abd5192-def4-4006-9070-bded73b4412d",
+              "id": "eb8fce73-ade1-436c-ac4a-eae17ecb1028",
               "name": "kolejka",
               "value": "ARCHIWUM_OK",
               "type": "string"
@@ -803,7 +797,7 @@
       }
     },
     {
-      "id": "5ffa9e95-3001-484f-bebe-5a397817e805",
+      "id": "0e30b6ba-e16a-4072-b1e4-b95cb9b8b418",
       "name": "Oznacz ścieżkę: Do wyjaśnienia (księgowość)",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -818,7 +812,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "540f1696-c8bf-44e4-ab9a-3f387b9c5ba2",
+              "id": "3738238b-37c0-4ea2-997f-efa9b08780ef",
               "name": "kolejka",
               "value": "KOLEJKA_KSIEGOWOSC",
               "type": "string"
@@ -828,7 +822,7 @@
       }
     },
     {
-      "id": "400a15c1-1368-4b58-8212-8c0affe1a4f5",
+      "id": "c54bd093-a72a-4669-aacb-6b353ba5da75",
       "name": "Oznacz ścieżkę: Zablokowane (VAT / brak PO)",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -843,7 +837,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "2a7c4fab-bc10-4b06-8383-0043465f554e",
+              "id": "a7176687-6084-4c22-a0fe-360dc24d8863",
               "name": "kolejka",
               "value": "BLOKADA_PLATNOSCI",
               "type": "string"
@@ -853,7 +847,7 @@
       }
     },
     {
-      "id": "ac5d06c8-fbd1-4740-8c20-d75728d45851",
+      "id": "23d53d97-86f9-4172-8cdd-661f43a0cb26",
       "name": "Sprawdź próg akceptacji CFO (>5000 EUR)",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -871,7 +865,7 @@
           },
           "conditions": [
             {
-              "id": "930e0957-041f-4d3c-b5e9-e5e4629c7833",
+              "id": "4124e9d0-b8b2-472d-a4ed-4d8c046fabb0",
               "leftValue": "={{ $json.wymaga_akceptacji }}",
               "rightValue": true,
               "operator": {
@@ -886,7 +880,7 @@
       }
     },
     {
-      "id": "40219a0a-ac55-45c9-80c5-3e464a000dd2",
+      "id": "e34e6676-8a19-4b3f-82ab-8037ef0a3c44",
       "name": "Przygotuj eskalację 24h do Geschäftsführera",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -901,13 +895,13 @@
         "assignments": {
           "assignments": [
             {
-              "id": "6b0335ed-b7cf-487d-8187-27908654fe3c",
+              "id": "0a1269e4-f9a2-4ec7-9223-600d88efb3c3",
               "name": "adresat_eskalacji",
               "value": "geschaeftsfuehrung@decker-vt.firma.test",
               "type": "string"
             },
             {
-              "id": "a9bd90bf-11fd-4b85-80c4-dd546721213d",
+              "id": "32eff9e9-21c0-4c21-869e-fb6b3270a3be",
               "name": "status_eskalacji",
               "value": "WYMAGA_AKCEPTACJI_24H",
               "type": "string"
@@ -917,7 +911,7 @@
       }
     },
     {
-      "id": "509d13ad-060e-4f22-9cc0-ac7acc823b7f",
+      "id": "b191a0ea-480c-459d-9342-33a936c0687d",
       "name": "Pozostaw w kolejce standardowej",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -932,13 +926,13 @@
         "assignments": {
           "assignments": [
             {
-              "id": "7d137ecb-22d6-4b3d-b075-214a2c060e65",
+              "id": "0233b6d5-ceee-4a2d-af88-82557e004aa4",
               "name": "adresat_eskalacji",
               "value": "buchhaltung@decker-vt.firma.test",
               "type": "string"
             },
             {
-              "id": "5b616beb-aa71-420e-b048-521141e09fee",
+              "id": "0559f876-df80-4738-a19b-f19854f2cd0e",
               "name": "status_eskalacji",
               "value": "STANDARD",
               "type": "string"
@@ -948,7 +942,7 @@
       }
     },
     {
-      "id": "c6210805-74e1-407f-8dc0-78f8629bdc1d",
+      "id": "7a40a25f-2e97-4d86-83d0-8aff8fb1192a",
       "name": "Scal ścieżki z kolejki wyjaśniania i blokad",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
@@ -961,7 +955,7 @@
       }
     },
     {
-      "id": "2188ca7d-90ae-42e3-b699-511873206fab",
+      "id": "8f083b15-e78d-441d-8b7f-b991f0370c61",
       "name": "Scal wszystkie 60 rekordów do zapisu audytu",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
@@ -974,7 +968,7 @@
       }
     },
     {
-      "id": "e580e0f6-e87b-4b44-af16-8de821d9dd9e",
+      "id": "14ad7d97-2132-4819-9539-1ff1f33212bf",
       "name": "Odfiltruj rekordy już zapisane w audycie",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -992,7 +986,7 @@
           },
           "conditions": [
             {
-              "id": "37c64169-bfda-4165-a69f-1f793774371a",
+              "id": "0be18444-f1ad-4198-a38e-1138cc478d94",
               "leftValue": "={{ !$json.czy_duplikat_audytu }}",
               "rightValue": true,
               "operator": {
@@ -1007,7 +1001,7 @@
       }
     },
     {
-      "id": "bb09906e-9046-4cb4-a748-652e36be5fca",
+      "id": "1f74c440-5d66-4cf8-98f2-945b13b3fa0d",
       "name": "Podziel na partie po 20 rekordów (SplitInBatches)",
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
@@ -1021,7 +1015,7 @@
       }
     },
     {
-      "id": "0616ad0b-3cef-4af4-b69e-77e24451e37d",
+      "id": "a31c7bf8-ab8e-4a22-8754-0cf210478324",
       "name": "Przygotuj wiersz audytu",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -1036,7 +1030,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "3dda47fc-d225-49e3-9f94-d26ec0ba3dbb",
+              "id": "0d1838fb-b75c-4b08-94ca-8a16cc2649a3",
               "name": "audyt_gotowy",
               "value": true,
               "type": "boolean"
@@ -1046,7 +1040,7 @@
       }
     },
     {
-      "id": "c927b2fe-a2ae-4317-b6eb-c12309a09964",
+      "id": "a957779d-6731-49df-8ac5-6ac018378e98",
       "name": "Zapisz partię do DECKER_Uzgadnianie_Audyt",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
@@ -1176,7 +1170,7 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "20798ba3-2ba9-434a-95a2-a2b8b9a41aa7",
+      "id": "a995dada-d0a2-482a-8ed0-bbc1dc9cf13a",
       "name": "Zapisz błąd zapisu audytu do DECKER_Log_Bledow",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
@@ -1272,7 +1266,7 @@
       }
     },
     {
-      "id": "842ff121-d335-413b-bafa-0e2632473667",
+      "id": "0fce5b4e-5ea0-42d5-8ff4-7c17aaf9c5c7",
       "name": "Oznacz duplikaty audytu (idempotencja)",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -1287,7 +1281,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "d195c2b2-3fa4-4624-a134-ccc7972a2303",
+              "id": "c168eea0-50e9-4512-ac51-bb3eda244554",
               "name": "zapisano_teraz",
               "value": false,
               "type": "boolean"
@@ -1297,7 +1291,7 @@
       }
     },
     {
-      "id": "207fb2ee-bbcd-4896-b2cc-62bd89123924",
+      "id": "5cdc033b-4d1b-48df-a7d5-7130957ed684",
       "name": "Zakończ pętlę partii audytu",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
@@ -1308,7 +1302,7 @@
       "parameters": {}
     },
     {
-      "id": "aef90b50-0275-412e-87c8-7ff316984cac",
+      "id": "e1ca58f4-b542-4d25-a491-05f44471fcaf",
       "name": "Weryfikuj sumę kontrolną 60 faktur",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -1317,11 +1311,11 @@
         140
       ],
       "parameters": {
-        "jsCode": "const all = $('Scal wyniki AI i zastosuj reguły ostateczne').all().map(i => i.json);\nconst dopasowane = all.filter(r => r.status === 'DOPASOWANA');\nconst doWyjasnienia = all.filter(r => r.status === 'DO_WYJASNIENIA');\nconst zablokowane = all.filter(r => r.status === 'ZABLOKOWANA');\nconst eskalacje = all.filter(r => r.wymaga_akceptacji);\nconst aiObsluzone = all.filter(r => r.zrodlo_decyzji && r.zrodlo_decyzji.startsWith('AI_'));\nconst sumaEur = Number(all.reduce((s, r) => s + Number(r.kwota_eur || 0), 0).toFixed(2));\nconst sumaWplat = Number(all.reduce((s, r) => s + Number(r.wplata_eur || 0), 0).toFixed(2));\nconst sumaKontrolnaOk = (dopasowane.length + doWyjasnienia.length + zablokowane.length) === all.length && all.length === 60;\nconst sepaInfo = $('Wykryj duplikaty przelewów SEPA').first().json;\nreturn [{ json: {\n  firma: 'Decker Verfahrenstechnik GmbH',\n  data_audytu: '2026-12-14',\n  wejscie_faktur: all.length,\n  dopasowane: dopasowane.length,\n  do_wyjasnienia: doWyjasnienia.length,\n  zablokowane: zablokowane.length,\n  eskalacje_cfo_24h: eskalacje.length,\n  duplikaty_sepa: sepaInfo.liczba_duplikatow,\n  ai_przeanalizowane: aiObsluzone.length,\n  suma_faktur_eur: sumaEur,\n  suma_wplat_eur: sumaWplat,\n  luka_kasowa_eur: Number((sumaEur - sumaWplat).toFixed(2)),\n  suma_kontrolna_ok: sumaKontrolnaOk,\n  kolejka_decyzji: [...zablokowane, ...doWyjasnienia].slice(0, 18)\n}}];"
+        "jsCode": "const all = $('Scal wyniki AI i zastosuj reguły ostateczne').all().map(i => i.json);\nconst dopasowane = all.filter(r => r.status === 'DOPASOWANA');\nconst doWyjasnienia = all.filter(r => r.status === 'DO_WYJASNIENIA');\nconst zablokowane = all.filter(r => r.status === 'ZABLOKOWANA');\nconst eskalacje = all.filter(r => r.wymaga_akceptacji);\nconst aiObsluzone = all.filter(r => r.zrodlo_decyzji && r.zrodlo_decyzji.startsWith('AI_'));\nconst sumaEur = Number(all.reduce((s, r) => s + Number(r.kwota_eur || 0), 0).toFixed(2));\nconst sumaWplat = Number(all.reduce((s, r) => s + Number(r.wplata_eur || 0), 0).toFixed(2));\nconst sumaKontrolnaOk = (dopasowane.length + doWyjasnienia.length + zablokowane.length) === all.length && all.length === 60;\nconst sepaInfo = $('Wykryj duplikaty przelewów SEPA').first().json;\nreturn [{ json: {\n  firma: 'Decker Verfahrenstechnik GmbH',\n  data_audytu: '2026-12-14',\n  wejscie_faktur: all.length,\n  dopasowane: dopasowane.length,\n  dopasowane_eur: Number(dopasowane.reduce((s, r) => s + Number(r.kwota_eur || 0), 0).toFixed(2)),\n  do_wyjasnienia: doWyjasnienia.length,\n  zablokowane: zablokowane.length,\n  eskalacje_cfo_24h: eskalacje.length,\n  duplikaty_sepa: sepaInfo.liczba_duplikatow,\n  ai_przeanalizowane: aiObsluzone.length,\n  suma_faktur_eur: sumaEur,\n  suma_wplat_eur: sumaWplat,\n  luka_kasowa_eur: Number((sumaEur - sumaWplat).toFixed(2)),\n  suma_kontrolna_ok: sumaKontrolnaOk,\n  kolejka_decyzji: [...zablokowane, ...doWyjasnienia].slice(0, 18)\n}}];"
       }
     },
     {
-      "id": "892c20ca-713d-46e0-97de-a63a0a6b6ccd",
+      "id": "07405cf3-1073-4d86-b8a6-ebd854ae1c0c",
       "name": "Czy suma kontrolna 60=60 się zgadza?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -1339,7 +1333,7 @@
           },
           "conditions": [
             {
-              "id": "1ef8062e-5fab-45ee-954e-fa6111afe862",
+              "id": "bf15ba0c-1382-41be-9074-e28e7311896b",
               "leftValue": "={{ $json.suma_kontrolna_ok }}",
               "rightValue": true,
               "operator": {
@@ -1354,7 +1348,7 @@
       }
     },
     {
-      "id": "52ec7571-7cc4-4c6f-a3d1-43f5a3d7b94d",
+      "id": "bd7bb1e8-f7ea-4f4b-b490-f194b699dff0",
       "name": "Oznacz status kontroli: ZGODNA",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -1369,7 +1363,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "4c6bf16f-1754-4676-9869-8a91e54fef15",
+              "id": "d0e08a96-1d7e-45b2-9074-7d82750f7a10",
               "name": "alert_kontrolny",
               "value": "OK",
               "type": "string"
@@ -1379,7 +1373,7 @@
       }
     },
     {
-      "id": "d574a3ea-11ee-475f-a488-0ea9e0d00e61",
+      "id": "90ae6931-fe26-48e2-9881-b0064a0f1d5f",
       "name": "Oznacz status kontroli: ROZBIEŻNOŚĆ",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -1394,7 +1388,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "23e02a3e-1170-4535-a1a1-7acaf7996166",
+              "id": "394c68e8-65d1-4aa2-b9ac-ed97178aaeff",
               "name": "alert_kontrolny",
               "value": "ALARM",
               "type": "string"
@@ -1404,7 +1398,7 @@
       }
     },
     {
-      "id": "5215cda7-7e4c-4cba-9c01-5d723fc0f3db",
+      "id": "0556280a-4142-4485-af30-38f368973989",
       "name": "Scal wynik sumy kontrolnej",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
@@ -1417,7 +1411,7 @@
       }
     },
     {
-      "id": "e6e8de6e-690f-4fac-b59e-a86e97955055",
+      "id": "22bcc765-39bf-427d-8b73-15a7929b31c1",
       "name": "Wyznacz progi KPI dla zarządu",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -1430,7 +1424,7 @@
       }
     },
     {
-      "id": "7b771877-ce75-4951-9f64-b7aed8b1c023",
+      "id": "454dba2b-d7e4-4c04-8e19-378db0258279",
       "name": "Formatuj podsumowanie tekstowe audytu",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -1445,7 +1439,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "ed65697b-d620-408e-9500-5066e5cb8ced",
+              "id": "9638218e-0ce1-4701-8b12-1198f20b3593",
               "name": "podsumowanie_tekst",
               "value": "={{ \"Przyszło \" + $json.wejscie_faktur + \" faktur → dopasowane \" + $json.dopasowane + \", do wyjaśnienia \" + $json.do_wyjasnienia + \", zablokowane \" + $json.zablokowane + \" (duplikaty SEPA: \" + $json.duplikaty_sepa + \", AI: \" + $json.ai_przeanalizowane + \")\" }}",
               "type": "string"
@@ -1455,7 +1449,7 @@
       }
     },
     {
-      "id": "7270e842-e96f-4dd0-8122-8e07bcbfc3cf",
+      "id": "144b8691-538e-44b1-a560-e190fbdce102",
       "name": "Przygotuj metadane wysyłki raportu CFO",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -1470,13 +1464,13 @@
         "assignments": {
           "assignments": [
             {
-              "id": "6de719e5-0a82-4115-86a5-698f8887cf3f",
+              "id": "42af8d90-c68a-4542-bbf6-b8f4acc852f3",
               "name": "odbiorca_raportu",
               "value": "geschaeftsfuehrung@decker-vt.firma.test",
               "type": "string"
             },
             {
-              "id": "15fd9dd7-c6fa-4b3c-9cb7-777943dfc3d5",
+              "id": "b074fe8d-2603-4f55-a4cc-6b68b46da33c",
               "name": "temat_raportu",
               "value": "={{ \"[Decker VT] Uzgadnianie 60 faktur E-Rechnung: \" + $json.dopasowane + \" OK, \" + $json.do_wyjasnienia + \" do wyjaśnienia, \" + $json.zablokowane + \" zablokowane\" }}",
               "type": "string"
@@ -1486,7 +1480,7 @@
       }
     },
     {
-      "id": "48325664-a3a1-4a55-a55c-266794afea3d",
+      "id": "79b4a9ad-f7e8-4758-8f2a-500c000f969c",
       "name": "Generuj raport HTML dla Geschäftsführera (CFO)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -1495,11 +1489,11 @@
         140
       ],
       "parameters": {
-        "jsCode": "const d = $input.first().json;\nconst badge = s => s === 'ZABLOKOWANA' ? '<span style=\"background:#dc2626;color:#fff;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700\">ZABLOKOWANA</span>'\n  : '<span style=\"background:#d97706;color:#fff;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700\">DO WYJAŚNIENIA</span>';\nconst zrodloLabel = z => z === 'AI_KOLEJKA_CZLOWIEKA' ? 'AI → księgowość' : z === 'AI_ZATWIERDZONE_REGULAMI' ? 'AI (zatwierdzone)' : 'Reguły księgowe';\nconst headerBadgeBg = d.ocena_globalna === 'ALARM' ? '#dc2626' : d.ocena_globalna === 'UWAGA' ? '#d97706' : '#15803d';\nconst rows = (d.kolejka_decyzji || []).map(r => `<tr>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;font-weight:600;white-space:nowrap\">${r.nr_faktury}</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0\">${r.kontrahent}</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap\">${Number(r.kwota_eur).toLocaleString('pl-PL')} EUR</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;white-space:nowrap\">${badge(r.status)}</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;font-size:13px;white-space:nowrap\">${zrodloLabel(r.zrodlo_decyzji)}</td>\n  <td style=\"padding:8px;border-bottom:1px solid #e2e8f0;font-size:13px\">${r.powod}${r.wymaga_akceptacji ? ' <b>[ESKALACJA 24H GF]</b>' : ''}</td>\n</tr>`).join('');\nconst html = `<!doctype html><html lang=\"pl\"><head><meta charset=\"utf-8\"><title>${d.temat_raportu}</title></head>\n<body style=\"font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:26px;margin:0\">\n<div style=\"max-width:1080px;margin:0 auto;background:#fff;border-radius:12px;border:1px solid #cbd5e1;overflow:hidden\">\n  <div style=\"background:#0f172a;color:#fff;padding:22px 28px;display:flex;justify-content:space-between;align-items:center\">\n    <div><div style=\"font-size:12px;text-transform:uppercase;color:#94a3b8\">Decker Verfahrenstechnik GmbH · Finanse i Controlling (E-Rechnung / SEPA)</div>\n    <h1 style=\"margin:4px 0 0;font-size:21px\">Raport CFO — trójstronne uzgadnianie 60 faktur (${d.data_audytu})</h1></div>\n    <div style=\"background:${headerBadgeBg};color:#fff;padding:6px 14px;border-radius:14px;font-weight:700\">${d.ocena_globalna} · ${d.skutecznosc_pct}% OK</div>\n  </div>\n  <div style=\"padding:22px 28px\">\n    <div style=\"display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px\">\n      <div style=\"background:#f1f5f9;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#475569\">Faktury wejściowe</div><div style=\"font-size:22px;font-weight:700\">${d.wejscie_faktur} (${d.suma_faktur_eur.toLocaleString('pl-PL')} €)</div></div>\n      <div style=\"background:#dcfce7;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#166534\">Dopasowane 3-stronnie</div><div style=\"font-size:22px;font-weight:700;color:#15803d\">${d.dopasowane}</div></div>\n      <div style=\"background:#fef3c7;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#92400e\">Do wyjaśnienia</div><div style=\"font-size:22px;font-weight:700;color:#d97706\">${d.do_wyjasnienia}</div></div>\n      <div style=\"background:#fee2e2;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#991b1b\">Zablokowane (VAT/PO)</div><div style=\"font-size:22px;font-weight:700;color:#dc2626\">${d.zablokowane}</div></div>\n      <div style=\"background:#ede9fe;padding:12px;border-radius:8px\"><div style=\"font-size:11px;color:#5b21b6\">AI + Eskalacje 24h</div><div style=\"font-size:22px;font-weight:700;color:#6d28d9\">${d.ai_przeanalizowane} AI · ${d.eskalacje_cfo_24h} GF</div></div>\n    </div>\n    <p style=\"font-size:13px;background:#f8fafc;border-left:4px solid #0284c7;padding:10px 14px;margin:0 0 18px\"><b>Suma kontrolna:</b> ${d.podsumowanie_tekst} · Luka kasowa: <b>${d.luka_kasowa_eur.toLocaleString('pl-PL')} EUR</b>.</p>\n    <h2 style=\"font-size:16px;margin:0 0 10px\">Kolejka pozycji do decyzji księgowości i Geschäftsführera</h2>\n    <table style=\"width:100%;border-collapse:collapse;font-size:13px\">\n      <thead><tr style=\"background:#e2e8f0;text-align:left\"><th style=\"padding:8px\">Faktura</th><th style=\"padding:8px\">Kontrahent</th><th style=\"padding:8px;text-align:right\">Kwota EUR</th><th style=\"padding:8px\">Status</th><th style=\"padding:8px\">Źródło</th><th style=\"padding:8px\">Powód / akcja</th></tr></thead>\n      <tbody>${rows}</tbody>\n    </table>\n    <p style=\"margin-top:16px;font-size:12px;color:#64748b\">Odbiorca: ${d.odbiorca_raportu} · Audyt: DECKER_Uzgadnianie_Audyt · Log błędów: DECKER_Log_Bledow.</p>\n  </div>\n</div></body></html>`;\nreturn [{ json: { ...d, raport_html: html } }];"
+        "jsCode": "﻿const d=$input.first().json;\nconst esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');\nconst eur=n=>Number(n).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2})+' EUR';\nconst box=(title,value,sub)=>`<div class=\"box\"><small>${title}</small><strong>${value}</strong><small>${sub}</small></div>`;\nconst cards=d.akcje.map(a=>`<article><div class=\"head\"><div><small>${esc(a.nr_faktury)} · ${esc(a.kontrahent)}</small><h2>${esc(a.etykieta)}</h2></div><b>${eur(a.kwota_dotyczy_eur)}</b></div><p class=\"proof\"><b>Podstawa:</b> ${esc(a.dowod)}</p><p><b>Przygotowano:</b> ${esc(a.zrobiono)}</p><p><b>Decyzja do podjęcia:</b> ${esc(a.do_zrobienia)}</p><p class=\"muted\"><b>Warunek zamknięcia:</b> ${esc(a.warunek_zamkniecia)}</p><div class=\"meta\">${esc(a.wlasciciel)} · Proponowany termin: ${esc(a.termin)}${a.wymaga_akceptacji?' · Wymagana zgoda kierownika':''}</div><details><summary>Otwórz gotowy szkic wiadomości</summary><p>Adres testowy: ${esc(a.mail.do)}. Odbiorcę należy zweryfikować przed użyciem.</p><pre>Temat: ${esc(a.mail.temat)}\\n\\n${esc(a.mail.tresc)}</pre></details></article>`).join('');\nconst html=`<!doctype html><html lang=\"pl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>Decker: przygotowane sprawy księgowości</title><style>*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#172338;font:15px/1.5 system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:32px}header{background:#13273e;color:white;padding:30px;border-radius:16px}h1{font-size:30px;line-height:1.2;margin:8px 0 12px}header p{color:#d3e1ef}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}.box{background:white;border:1px solid #dbe2ec;padding:18px;border-radius:12px}.box small{display:block;color:#56657a}.box strong{display:block;font-size:25px;margin:8px 0}.intro{background:#e6eef9;padding:20px;border-radius:12px}article{background:white;border:1px solid #dbe2ec;border-radius:12px;padding:24px;margin:18px 0}.head{display:flex;justify-content:space-between;gap:20px}.head h2{font-size:19px;margin:4px 0}.head small,.muted,.meta{color:#5b687b}.head>b{white-space:nowrap}.proof{background:#f3f6fa;border-radius:8px;padding:12px}.meta{font-size:12px}summary{cursor:pointer;color:#1e5ea5;font-weight:600;padding:14px 0}pre{white-space:pre-wrap;background:#f4f7fb;padding:18px;border-radius:8px;font:14px/1.6 system-ui}footer{font-size:12px;color:#58687d;margin:26px 0}@media(max-width:800px){.grid{grid-template-columns:1fr 1fr}.head{display:block}}</style></head><body><main><header><small>DECKER VERFAHRENSTECHNIK · ${esc(d.data_audytu)} · DANE TESTOWE</small><h1>${d.dopasowane} faktury uzgodnione.<br>${d.akcje.length} spraw przygotowanych do decyzji.</h1><p>Faktury, zamówienia i przelewy porównane w jednym przebiegu. Przy wyjątkach masz dowód, wyliczenie i szkic wiadomości.</p></header><div class=\"grid\">${box('Bez rozbieżności',d.dopasowane+' / '+d.wejscie_faktur,eur(d.dopasowane_eur)+' dopasowane; bez księgowania w ERP')}${box('Pozostałe saldo',eur(d.kpi.do_odzyskania_eur),'Niedopłaty i zaległości do potwierdzenia')}${box('Sprawy do decyzji',d.akcje.length,'Uzasadnienie i warunek zamknięcia')}${box('Gotowe szkice',d.kpi.liczba_gotowych_maili,'Nic nie wysłano')}</div><div class=\"intro\"><b>Co zyskuje księgowość?</b> Nie zestawia ponownie 60 faktur z zamówieniami i przelewami. Otwiera przygotowane sprawy, sprawdza wskazany dowód i podejmuje konkretną decyzję. To wykonanie nie mierzy oszczędności czasu ani odzyskanych pieniędzy.</div><h2>Przygotowane sprawy</h2><p class=\"muted\">Najpierw sprawy wymagające zgody kierownika. Po zatwierdzeniu działanie wykonuje się we właściwym systemie. Test nie obsługuje wysyłki, banku ani zmian w ERP.</p>${cards}<footer>Suma kontrolna: ${d.wejscie_faktur} = ${d.dopasowane} dopasowane + ${d.do_wyjasnienia} do wyjaśnienia + ${d.zablokowane} oznaczone blokadą. Numery VAT i scenariusze wyjątków pochodzą z danych testowych. Nazwy firm nie oznaczają rzeczywistych zaległości ani problemów tych firm.</footer></main></body></html>`;\nreturn [{json:{...d,raport_html:html}}];\r\n"
       }
     },
     {
-      "id": "aae88dc6-835a-434b-a928-f6bbe04c3393",
+      "id": "143198ff-9001-47e5-ad6f-aa908f1db64d",
       "name": "Sprawdź kompletność raportu HTML",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -1517,7 +1511,7 @@
           },
           "conditions": [
             {
-              "id": "bfb4b632-c296-4dda-a226-3559f25e4e88",
+              "id": "2901f69e-5ba6-489c-a910-ede57cc10519",
               "leftValue": "={{ $json.raport_html.length > 500 }}",
               "rightValue": true,
               "operator": {
@@ -1532,7 +1526,7 @@
       }
     },
     {
-      "id": "b2be6241-2a51-4b94-a0c6-45a4d882fdcf",
+      "id": "0ccec690-f953-43f6-860b-49c718200d86",
       "name": "Finalizuj wynik uruchomienia WF 3",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
@@ -1541,8 +1535,94 @@
         140
       ],
       "parameters": {}
+    },
+    {
+      "id": "abd4b126-a880-48a0-afbc-d97c03a54410",
+      "name": "Przygotuj gotowe akcje i szkice maili dla każdego wyjątku",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8800,
+        320
+      ],
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst kolejka = d.kolejka_decyzji || [];\nconst eur = n => Number(n).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' EUR';\nconst slug = s => String(s).toLowerCase().replace(/[^a-z]/g, '').slice(0, 14) || 'klient';\nconst DE = v => /^(DE|AT)/.test(v || '');\nconst STOPKA_DE = 'Mit freundlichen Grüßen\\nBuchhaltung, Decker Verfahrenstechnik GmbH';\nconst STOPKA_EN = 'Kind regards\\nAccounts Receivable, Decker Verfahrenstechnik GmbH';\n\nfunction typ(r) {\n  const p = r.powod || '';\n  if (/VIES/.test(p)) return 'VAT';\n  if (/odbiega/.test(p)) return 'ODCHYLENIE';\n  if (/brak powiązanego zamówienia/.test(p)) return 'BRAK_PO';\n  if (/przeterminowana/.test(p)) return 'PRZETERMINOWANA';\n  if (/niedopłat/.test(p)) return 'CZESCIOWA';\n  if (/podwójny/.test(p)) return 'DUPLIKAT';\n  return 'AI';\n}\n\nconst akcje = kolejka.map(r => {\n  const t = typ(r);\n  const de = DE(r.vat_id);\n  const kw = Number(r.kwota_eur);\n  const roz = Number(r.roznica_eur || 0);\n  const pctM = /o ([0-9.]+)%/.exec(r.powod || '');\n  const pct = pctM ? Number(pctM[1]) : 0;\n  const kwPo = pct ? Number((kw / (1 + pct / 100)).toFixed(2)) : kw;\n  const do_ = 'rechnungswesen@' + slug(r.kontrahent) + '.firma.test';\n  const st = de ? STOPKA_DE : STOPKA_EN;\n  const nr = r.nr_faktury;\n  let o = { typ: t, nr_faktury: nr, kontrahent: r.kontrahent, kwota_eur: kw, wymaga_akceptacji: !!r.wymaga_akceptacji };\n\n  if (t === 'VAT') {\n    o = { ...o, etykieta: 'Nieważny numer VAT klienta', kwota_dotyczy_eur: Number((kw * 0.19).toFixed(2)),\n      skutek: 'Gdyby faktura poszła z 0% VAT, urząd może doliczyć 19% VAT: ' + eur(kw * 0.19) + ' z kieszeni firmy.',\n      zrobiono: 'Wskazano konkretną fakturę, numer VAT i ryzyko. Przygotowano szkic zapytania do weryfikacji przez księgowość.',\n      do_zrobienia: 'Sprawdź numer w VIES i warunki transakcji, a potem zatwierdź szkic prośby o potwierdzenie danych. Workflow niczego nie wysyła sam.',\n      termin: '5 dni roboczych', wlasciciel: 'Księgowość',\n      mail: de ? { do: do_, temat: 'Rechnung ' + nr + ': Bitte um Bestätigung Ihrer USt-IdNr.',\n        tresc: 'Sehr geehrte Damen und Herren,\\n\\nbei der Prüfung unserer Rechnung ' + nr + ' über ' + eur(kw) + ' wird Ihre USt-IdNr. ' + r.vat_id + ' im EU-System VIES nicht als gültig angezeigt. Ohne gültige Nummer dürfen wir die Lieferung nicht steuerfrei abrechnen.\\n\\nBitte senden Sie uns bis zum ' + 'Ende der Woche Ihre korrekte USt-IdNr. Bis zur Klärung halten wir die Rechnung zurück.\\n\\n' + st }\n        : { do: do_, temat: 'Invoice ' + nr + ': please confirm your VAT number',\n        tresc: 'Dear Sir or Madam,\\n\\nthe VAT number ' + r.vat_id + ' on invoice ' + nr + ' (' + eur(kw) + ') is not shown as valid in the EU VIES system. Without a valid number we cannot invoice the delivery VAT-free.\\n\\nPlease send us the correct VAT number within 5 working days. We keep the invoice on hold until then.\\n\\n' + st } };\n  } else if (t === 'BRAK_PO') {\n    o = { ...o, etykieta: 'Brak numeru zamówienia klienta', kwota_dotyczy_eur: kw,\n      skutek: 'Klient ' + r.kontrahent + ' zwykle odrzuca faktury bez numeru zamówienia, płatność ' + eur(kw) + ' może się przesunąć o tygodnie.',\n      zrobiono: 'Wskazano fakturę bez powiązanego PO i przygotowano pytanie do opiekuna zamówienia.',\n      do_zrobienia: 'Potwierdź numer PO albo wyjątek od obowiązku PO. Następnie uzupełnij ERP; test nie zmienia ERP automatycznie.',\n      termin: '3 dni robocze', wlasciciel: 'Sprzedaż / księgowość',\n      mail: de ? { do: do_, temat: 'Rechnung ' + nr + ': Bestellnummer fehlt',\n        tresc: 'Sehr geehrte Damen und Herren,\\n\\nfür unsere Rechnung ' + nr + ' über ' + eur(kw) + ' liegt uns keine Bestellnummer vor. Damit die Rechnung bei Ihnen zügig verarbeitet werden kann, bitten wir um Mitteilung der Bestellnummer.\\n\\n' + st }\n        : { do: do_, temat: 'Invoice ' + nr + ': purchase order number missing',\n        tresc: 'Dear Sir or Madam,\\n\\nwe have no purchase order number for invoice ' + nr + ' (' + eur(kw) + '). So that it can be processed quickly on your side, please send us the PO number.\\n\\n' + st } };\n  } else if (t === 'ODCHYLENIE') {\n    const rozn = Number((kw - kwPo).toFixed(2));\n    o = { ...o, etykieta: 'Cena na fakturze różni się od zamówienia klienta', kwota_dotyczy_eur: rozn,\n      skutek: 'Klient zapłaci według zamówienia (' + eur(kwPo) + ') albo odeśle fakturę: spór o ' + eur(rozn) + ' (' + pct + '%).',\n      zrobiono: 'Policzono różnicę między fakturą a zamówieniem i przygotowano decyzję: potwierdzić cenę albo skorygować dokument.',\n      do_zrobienia: 'Sprawdź ofertę i zatwierdź właściwą cenę. Test nie wystawia korekty ani nie wysyła wiadomości.',\n      termin: '5 dni roboczych', wlasciciel: 'Sprzedaż',\n      mail: de ? { do: do_, temat: 'Rechnung ' + nr + ': Preisabweichung zur Bestellung',\n        tresc: 'Sehr geehrte Damen und Herren,\\n\\nunsere Rechnung ' + nr + ' lautet auf ' + eur(kw) + ', Ihre Bestellung auf ' + eur(kwPo) + ' (Differenz ' + eur(rozn) + ', ' + pct + ' %). Gemäß unserem Angebot gilt der Rechnungsbetrag; bitte bestätigen Sie die Preisanpassung oder teilen Sie uns Ihre abweichende Vereinbarung mit.\\n\\n' + st }\n        : { do: do_, temat: 'Invoice ' + nr + ': price differs from your order',\n        tresc: 'Dear Sir or Madam,\\n\\ninvoice ' + nr + ' is for ' + eur(kw) + ', your order for ' + eur(kwPo) + ' (difference ' + eur(rozn) + ', ' + pct + ' %). Please confirm the price or tell us about a different agreement.\\n\\n' + st } };\n  } else if (t === 'CZESCIOWA') {\n    o = { ...o, etykieta: 'Klient zapłacił tylko część', kwota_dotyczy_eur: roz,\n      skutek: 'Do odzyskania ' + eur(roz) + ' (klient zapłacił ' + eur(kw - roz) + ' z ' + eur(kw) + ').',\n      zrobiono: 'Policzono saldo do odzyskania i przygotowano szkic przypomnienia.',\n      do_zrobienia: 'Sprawdź reklamację i nowe wpłaty, następnie zatwierdź szkic. Brak automatycznej wysyłki i windykacji.',\n      termin: '7 dni', wlasciciel: 'Księgowość',\n      mail: de ? { do: do_, temat: 'Rechnung ' + nr + ': Restbetrag ' + eur(roz) + ' offen',\n        tresc: 'Sehr geehrte Damen und Herren,\\n\\nzu unserer Rechnung ' + nr + ' (' + eur(kw) + ') haben wir eine Teilzahlung von ' + eur(kw - roz) + ' erhalten. Es sind noch ' + eur(roz) + ' offen. Bitte überweisen Sie den Restbetrag innerhalb von 7 Tagen, oder teilen Sie uns mit, falls ein Einwand vorliegt.\\n\\n' + st }\n        : { do: do_, temat: 'Invoice ' + nr + ': remaining ' + eur(roz) + ' open',\n        tresc: 'Dear Sir or Madam,\\n\\nfor invoice ' + nr + ' (' + eur(kw) + ') we received a partial payment of ' + eur(kw - roz) + '. ' + eur(roz) + ' is still open. Please pay the remainder within 7 days, or let us know if there is an objection.\\n\\n' + st } };\n  } else if (t === 'DUPLIKAT') {\n    o = { ...o, etykieta: 'Klient zapłacił dwa razy', kwota_dotyczy_eur: kw,\n      skutek: 'Na koncie leży cudza nadpłata ' + eur(kw) + '. Im dłużej, tym większe ryzyko pretensji i rozbieżności w saldach.',\n      zrobiono: 'Wykryto możliwe podwójne powiązanie i przygotowano kontrolę nadpłaty.',\n      do_zrobienia: 'Potwierdź dwa niezależne wpływy i rachunek źródłowy. Dopiero potem zleć zwrot; test nie wykonuje operacji bankowej.',\n      termin: '3 dni robocze', wlasciciel: 'Księgowość',\n      mail: de ? { do: do_, temat: 'Doppelte Zahlung zu Rechnung ' + nr + ': Rückerstattung',\n        tresc: 'Sehr geehrte Damen und Herren,\\n\\nzu Rechnung ' + nr + ' haben wir Ihre Zahlung über ' + eur(kw) + ' zweimal erhalten. Wir erstatten den doppelten Betrag auf das Konto zurück, von dem die Zahlung kam, und bitten um kurze Bestätigung.\\n\\n' + st }\n        : { do: do_, temat: 'Duplicate payment for invoice ' + nr + ': refund',\n        tresc: 'Dear Sir or Madam,\\n\\nwe received your payment of ' + eur(kw) + ' for invoice ' + nr + ' twice. We will refund the duplicate to the originating account and ask for brief confirmation.\\n\\n' + st } };\n  } else if (t === 'PRZETERMINOWANA') {\n    const dni = (/o ([0-9]+) dni/.exec(r.powod) || [0, 42])[1];\n    const odsetki = Number((roz * 0.11 * Number(dni) / 365).toFixed(2));\n    const ryczalt = 40;\n    o = { ...o, etykieta: 'Faktura po terminie, brak wpłaty', kwota_dotyczy_eur: roz,\n      skutek: 'Klient zalega ' + eur(roz) + ' od ' + dni + ' dni. Do tego przysługują odsetki ok. ' + eur(odsetki) + ' i ryczałt 40 EUR (założenie: odsetki ustawowe B2B ok. 11% rocznie).',\n      zrobiono: 'Policzono saldo i przygotowano szkic przypomnienia po terminie.',\n      do_zrobienia: 'Sprawdź podstawę naliczeń i zatwierdź szkic. Test nie wysyła wezwania ani nie uruchamia windykacji.',\n      termin: '7 dni', wlasciciel: 'Księgowość',\n      mail: de ? { do: do_, temat: 'Zahlungserinnerung Rechnung ' + nr + ': ' + eur(roz + odsetki + ryczalt) + ' fällig',\n        tresc: 'Sehr geehrte Damen und Herren,\\n\\nunsere Rechnung ' + nr + ' über ' + eur(roz) + ' ist seit ' + dni + ' Tagen überfällig. Wir berechnen Verzugszinsen von ' + eur(odsetki) + ' sowie die gesetzliche Pauschale von 40,00 EUR. Gesamtbetrag: ' + eur(roz + odsetki + ryczalt) + '. Bitte zahlen Sie innerhalb von 7 Tagen.\\n\\n' + st }\n        : { do: do_, temat: 'Payment reminder invoice ' + nr + ': ' + eur(roz + odsetki + ryczalt) + ' due',\n        tresc: 'Dear Sir or Madam,\\n\\ninvoice ' + nr + ' (' + eur(roz) + ') is ' + dni + ' days overdue. Default interest of ' + eur(odsetki) + ' and a flat fee of 40.00 EUR apply. Total: ' + eur(roz + odsetki + ryczalt) + '. Please pay within 7 days.\\n\\n' + st } };\n  } else {\n    const pew = r.pewnosc_ai != null ? Math.round(Number(r.pewnosc_ai) * 100) : 0;\n    o = { ...o, etykieta: 'Przelew bez jasnego numeru faktury', kwota_dotyczy_eur: kw,\n      skutek: 'Wpłata ' + eur(kw) + ' leży nieprzypisana, faktura ' + nr + ' wygląda na nieopłaconą.',\n      zrobiono: 'AI wskazało kandydata (' + nr + ', pewność ' + pew + '%) i przygotowało pytanie kontrolne.',\n      do_zrobienia: 'Porównaj tytuł, kontrahenta i kwotę, potem zatwierdź albo odrzuć propozycję. AI nie księguje wpłaty.',\n      termin: '3 dni robocze', wlasciciel: 'Księgowość',\n      mail: de ? { do: do_, temat: 'Ihre Zahlung über ' + eur(kw) + ': Bitte Rechnungsnummer bestätigen',\n        tresc: 'Sehr geehrte Damen und Herren,\\n\\nwir haben Ihre Zahlung über ' + eur(kw) + ' erhalten, der Verwendungszweck enthält jedoch keine eindeutige Rechnungsnummer. Wir vermuten Rechnung ' + nr + '. Bitte bestätigen Sie kurz, ob das korrekt ist.\\n\\n' + st }\n        : { do: do_, temat: 'Your payment of ' + eur(kw) + ': please confirm invoice number',\n        tresc: 'Dear Sir or Madam,\\n\\nwe received your payment of ' + eur(kw) + ' but the reference does not contain a clear invoice number. We assume invoice ' + nr + '. Please confirm briefly.\\n\\n' + st } };\n  }\n  o.dowod = 'Faktura: ' + eur(kw) + '; przypisana wpłata: ' + eur(r.wplata_eur || 0) + '; saldo: ' + eur(r.roznica_eur || 0) + '.';\n  o.warunek_zamkniecia = ({VAT:'Aktualna weryfikacja numeru i ocena księgowości.', BRAK_PO:'Potwierdzony numer zamówienia albo zgoda na jego brak.', ODCHYLENIE:'Potwierdzona uzgodniona cena.', CZESCIOWA:'Wpłata rozliczająca pozostałe saldo.', PRZETERMINOWANA:'Wpłata lub uzgodnione rozliczenie.', DUPLIKAT:'Potwierdzone dwa wpływy albo usunięte podwójne przypisanie.', AI:'Potwierdzone powiązanie przelewu z fakturą.'})[t];\n  o.mail.do = 'ksiegowosc@firma.test';\n  if (t === 'VAT') {\n    o.kwota_dotyczy_eur = kw;\n    o.etykieta = 'Przygotowana weryfikacja danych VAT';\n    o.skutek = 'Numer oznaczony jako niepoprawny w danych testowych. Nie potwierdzono tu statusu firmy w bieżącym zapytaniu do VIES. Nie wyliczamy domniemanej straty VAT.';\n    o.mail.tresc = 'Please confirm the billing details and VAT number associated with invoice ' + nr + '. This is a test draft for review.';\n  }\n  if (t === 'BRAK_PO') o.skutek = 'Brak powiązania faktury z zamówieniem w testowym zbiorze ERP; wymaga potwierdzenia z opiekunem.';\n  if (t === 'ODCHYLENIE') {\n    const actual = r.kwota_po_eur;\n    o.kwota_dotyczy_eur = actual == null ? 0 : Number((kw - actual).toFixed(2));\n    o.dowod = actual == null ? 'Brak źródłowej kwoty zamówienia w tym wykonaniu.' : 'Faktura: ' + eur(kw) + '; zamówienie: ' + eur(actual) + '; różnica: ' + eur(o.kwota_dotyczy_eur) + '.';\n    o.skutek = 'Rozbieżność ceny wymaga sprawdzenia uzgodnionej oferty.';\n    o.mail.tresc = 'Please confirm the agreed price for invoice ' + nr + ' and the related purchase order before any adjustment.';\n  }\n  if (t === 'DUPLIKAT') {\n    o.etykieta = 'Możliwa nadpłata: kontrola dwóch wpływów';\n    o.skutek = 'Powtórzony rekord nie jest dowodem drugiego wpływu na rachunek.';\n    o.mail.temat = 'Payment reference check: ' + nr;\n    o.mail.tresc = 'Please confirm transaction references for invoice ' + nr + '. We are checking a possible duplicate reference. No refund has been confirmed.';\n  }\n  if (t === 'PRZETERMINOWANA') {\n    o.skutek = 'Saldo po terminie: ' + eur(roz) + '. Odsetki i opłaty wymagają sprawdzenia podstawy.';\n    o.mail.temat = 'Payment reminder: ' + nr;\n    o.mail.tresc = 'Please confirm the remaining balance of ' + eur(roz) + ' for invoice ' + nr + ', or let us know about any dispute or recent payment.';\n  }\n  o.status = 'SZKIC_DO_ZATWIERDZENIA';\n  return o;\n});\n\nconst rank = { VAT: 1, DUPLIKAT: 2, ODCHYLENIE: 3, BRAK_PO: 4, PRZETERMINOWANA: 5, CZESCIOWA: 6, AI: 7 };\nakcje.sort((a, b) => (b.wymaga_akceptacji - a.wymaga_akceptacji) || (rank[a.typ] - rank[b.typ]) || (b.kwota_dotyczy_eur - a.kwota_dotyczy_eur));\n\nconst suma = typy => Number(akcje.filter(a => typy.includes(a.typ)).reduce((s, a) => s + a.kwota_dotyczy_eur, 0).toFixed(2));\nconst minuty_reczne = d.dopasowane * 4 + akcje.length * 12;\nconst kpi = {\n  zaksiegowane_auto_eur: d.dopasowane_eur,\n  do_odzyskania_eur: suma(['CZESCIOWA', 'PRZETERMINOWANA']),\n  do_zwrotu_klientom_eur: suma(['DUPLIKAT']),\n  ryzyko_vat_eur: suma(['VAT']),\n  faktury_zagrozone_eur: suma(['BRAK_PO', 'ODCHYLENIE', 'AI']),\n  liczba_gotowych_maili: akcje.length,\n  oszczednosc_minut: minuty_reczne\n};\nreturn [{ json: { ...d, akcje, kpi } }];\n"
+      }
+    },
+    {
+      "id": "4a56ef55-28da-431a-9531-319f133ace62",
+      "name": "Przekaż wyjątki do obsługi wykonawczej",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8920,
+        550
+      ],
+      "parameters": {
+        "jsCode": "return $input.first().json.akcje.map(a=>({json:{nr_faktury:a.nr_faktury,sprawa_json:JSON.stringify(a)}}));"
+      }
+    },
+    {
+      "id": "73b2c348-504f-40a8-9030-3956ae922212",
+      "name": "Zapisz sprawy do DECKER_WF3_Sprawy_v2",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        9180,
+        550
+      ],
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "746d6cf5-e15a-4154-a851-1f6a9f5653ad",
+          "mode": "list",
+          "cachedResultName": "DECKER_WF3_Sprawy_v2"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "nr_faktury",
+              "condition": "eq",
+              "keyValue": "={{ $json.nr_faktury }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "nr_faktury": "={{ $json.nr_faktury }}",
+            "sprawa_json": "={{ $json.sprawa_json }}"
+          },
+          "schema": [
+            {
+              "id": "nr_faktury",
+              "displayName": "nr_faktury",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "sprawa_json",
+              "displayName": "sprawa_json",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "matchingColumns": [],
+          "attemptToConvertTypes": true
+        },
+        "options": {}
+      }
     }
   ],
+  "pinData": {},
   "connections": {
     "Start ręczny": {
       "main": [
@@ -2206,7 +2286,23 @@
       "main": [
         [
           {
+            "node": "Przygotuj gotowe akcje i szkice maili dla każdego wyjątku",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Przygotuj gotowe akcje i szkice maili dla każdego wyjątku": {
+      "main": [
+        [
+          {
             "node": "Generuj raport HTML dla Geschäftsführera (CFO)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Przekaż wyjątki do obsługi wykonawczej",
             "type": "main",
             "index": 0
           }
@@ -2234,10 +2330,25 @@
           }
         ]
       ]
+    },
+    "Przekaż wyjątki do obsługi wykonawczej": {
+      "main": [
+        [
+          {
+            "node": "Zapisz sprawy do DECKER_WF3_Sprawy_v2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
   "settings": {
     "executionOrder": "v1"
-  }
+  },
+  "meta": {
+    "exportedFrom": "moj-n8n"
+  },
+  "tags": []
 }
